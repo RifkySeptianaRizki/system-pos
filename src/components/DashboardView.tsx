@@ -470,19 +470,16 @@ export default function DashboardView({
   };
 
   return (
-    <div className="space-y-6 font-sans bg-[#FAFAFA]" id="dashboard-view">
+    <div className="space-y-6 font-sans" id="dashboard-view">
       
       {/* ── Page Header ── */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-[#000000] tracking-tight">Dashboard</h2>
-          <p className="text-[11px] font-bold text-[#000000] uppercase tracking-widest mt-0.5 opacity-70">Fenina Barbershop</p>
+          <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight">Dashboard</h2>
+          <p className="text-xs font-medium text-zinc-500 mt-0.5">Ringkasan operasional harian Fenina Barbershop</p>
         </div>
-        <div className="flex items-center gap-2 bg-white border border-[#E5E5E5] rounded-full px-3 py-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
-          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isOnline ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-600">
-            {isOnline ? 'Supabase Terhubung' : 'Mode Offline'}
-          </span>
+        <div className="bg-white border border-[#E5E5E5] rounded-full px-4 py-2 text-xs font-bold text-[#000000]">
+          {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })}
         </div>
       </div>
       
@@ -497,91 +494,91 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* ────────────────── 1. KPI ROW ────────────────── */}
+      {/* ────────────────── 1. KPI ROW (Bento Rounded-3xl) ────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         
         {/* KPI 1: Daily Revenue */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E5E5E5] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col gap-3 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-200">
+        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col gap-3 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Pendapatan Hari Ini</span>
-            <div className="w-7 h-7 rounded-lg bg-[#E6E2D3] flex items-center justify-center">
-              <TrendingUp className="w-3.5 h-3.5 text-[#000000]" />
+            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Pendapatan Hari Ini</span>
+            <div className="w-8 h-8 rounded-full bg-[#E6E2D3] flex items-center justify-center">
+              <TrendingUp className="w-4 h-4 text-[#000000]" />
             </div>
           </div>
-          <div className="text-xl font-extrabold text-[#000000] tracking-tight leading-none">
+          <div className="text-2xl font-extrabold text-[#000000] tracking-tight leading-none">
             Rp {totalSalesToday.toLocaleString('id-ID')}
           </div>
           {revenueGrowthPercentage > 0 ? (
-            <span className="text-[10px] font-semibold text-green-600 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 text-green-600" /> +{revenueGrowthPercentage.toFixed(1)}% dari kemarin
+            <span className="inline-flex w-fit items-center gap-1 text-[10px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full">
+              <TrendingUp className="w-3 h-3" /> +{revenueGrowthPercentage.toFixed(1)}% kemarin
             </span>
           ) : revenueGrowthPercentage < 0 ? (
-            <span className="text-[10px] font-semibold text-red-600 flex items-center gap-1">
-              <TrendingDown className="w-3.5 h-3.5 text-red-600" /> {revenueGrowthPercentage.toFixed(1)}% dari kemarin
+            <span className="inline-flex w-fit items-center gap-1 text-[10px] font-bold bg-red-50 text-red-600 px-2.5 py-0.5 rounded-full">
+              <TrendingDown className="w-3 h-3" /> {revenueGrowthPercentage.toFixed(1)}% kemarin
             </span>
           ) : (
-            <span className="text-[10px] font-semibold text-zinc-400 flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5 text-zinc-400" /> +0% dari kemarin
+            <span className="inline-flex w-fit items-center gap-1 text-[10px] font-bold bg-[#EEEEEE] text-zinc-500 px-2.5 py-0.5 rounded-full">
+              <Activity className="w-3 h-3" /> 0% kemarin
             </span>
           )}
         </div>
 
         {/* KPI 2: Transaction Count */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E5E5E5] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col gap-3 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-200">
+        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col gap-3 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Total Transaksi</span>
-            <div className="w-7 h-7 rounded-lg bg-[#E6E2D3] flex items-center justify-center">
-              <Receipt className="w-3.5 h-3.5 text-[#000000]" />
+            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Total Transaksi</span>
+            <div className="w-8 h-8 rounded-full bg-[#E6E2D3] flex items-center justify-center">
+              <Receipt className="w-4 h-4 text-[#000000]" />
             </div>
           </div>
-          <div className="text-xl font-extrabold text-[#000000] tracking-tight leading-none">
+          <div className="text-2xl font-extrabold text-[#000000] tracking-tight leading-none">
             {successTransactionsCount}
           </div>
           {transactionGrowthDiff > 0 ? (
-            <span className="text-[10px] font-semibold text-green-600 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 text-green-600" /> +{transactionGrowthDiff} kemarin
+            <span className="inline-flex w-fit items-center gap-1 text-[10px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full">
+              <TrendingUp className="w-3 h-3" /> +{transactionGrowthDiff} kemarin
             </span>
           ) : transactionGrowthDiff < 0 ? (
-            <span className="text-[10px] font-semibold text-red-600 flex items-center gap-1">
-              <TrendingDown className="w-3.5 h-3.5 text-red-600" /> {transactionGrowthDiff} kemarin
+            <span className="inline-flex w-fit items-center gap-1 text-[10px] font-bold bg-red-50 text-red-600 px-2.5 py-0.5 rounded-full">
+              <TrendingDown className="w-3 h-3" /> {transactionGrowthDiff} kemarin
             </span>
           ) : (
-            <span className="text-[10px] font-semibold text-zinc-400 flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5 text-zinc-400" /> +0 kemarin
+            <span className="inline-flex w-fit items-center gap-1 text-[10px] font-bold bg-[#EEEEEE] text-zinc-500 px-2.5 py-0.5 rounded-full">
+              <Activity className="w-3 h-3" /> +0 kemarin
             </span>
           )}
         </div>
 
         {/* KPI 3: Average Ticket */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E5E5E5] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col gap-3 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-200">
+        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col gap-3 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Rata-rata Kunjungan</span>
-            <div className="w-7 h-7 rounded-lg bg-[#E6E2D3] flex items-center justify-center">
-              <Wallet className="w-3.5 h-3.5 text-[#000000]" />
+            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Rata-rata Nota</span>
+            <div className="w-8 h-8 rounded-full bg-[#E6E2D3] flex items-center justify-center">
+              <Wallet className="w-4 h-4 text-[#000000]" />
             </div>
           </div>
-          <div className="text-xl font-extrabold text-[#000000] tracking-tight leading-none">
+          <div className="text-2xl font-extrabold text-[#000000] tracking-tight leading-none">
             Rp {averageTicketSize.toLocaleString('id-ID')}
           </div>
-          <span className="text-[10px] font-semibold text-gray-400">
+          <span className="text-[10px] font-semibold text-zinc-400">
             Per sesi checkout
           </span>
         </div>
 
         {/* KPI 4: Queue Health */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E5E5E5] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col gap-3 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-200">
+        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col gap-3 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Antrean Mutasi</span>
-            <div className="w-7 h-7 rounded-lg bg-[#E6E2D3] flex items-center justify-center">
-              <Database className="w-3.5 h-3.5 text-[#000000]" />
+            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Antrean Sync</span>
+            <div className="w-8 h-8 rounded-full bg-[#E6E2D3] flex items-center justify-center">
+              <Database className="w-4 h-4 text-[#000000]" />
             </div>
           </div>
-          <div className="text-xl font-extrabold text-[#000000] tracking-tight leading-none">
+          <div className="text-2xl font-extrabold text-[#000000] tracking-tight leading-none">
             {queueCount > 0 ? `${queueCount}` : '0'}
           </div>
-          <span className={`text-[10px] font-bold flex items-center gap-1 ${
-            syncStatus === 'HEALTHY' ? 'text-green-600' :
-            syncStatus === 'WARNING' ? 'text-amber-600' : 'text-red-600'
+          <span className={`inline-flex w-fit items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+            syncStatus === 'HEALTHY' ? 'bg-green-50 text-green-700' :
+            syncStatus === 'WARNING' ? 'bg-[#E6E2D3] text-[#000000]' : 'bg-red-50 text-red-600'
           }`}>
             {syncStatus === 'HEALTHY' ? '● Sync Sehat' :
              syncStatus === 'WARNING' ? '▲ Menunggu Sync' : '■ Perlu Tindakan'}
@@ -589,17 +586,17 @@ export default function DashboardView({
         </div>
 
         {/* KPI 5: Active Shift */}
-        <div className="bg-white rounded-2xl p-5 border border-[#E5E5E5] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col gap-3 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-200">
+        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col gap-3 transition-all duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Shift Aktif</span>
-            <div className="w-7 h-7 rounded-lg bg-[#E6E2D3] flex items-center justify-center">
-              <Clock className="w-3.5 h-3.5 text-[#000000]" />
+            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Shift Aktif</span>
+            <div className="w-8 h-8 rounded-full bg-[#E6E2D3] flex items-center justify-center">
+              <Clock className="w-4 h-4 text-[#000000]" />
             </div>
           </div>
-          <div className="text-base font-extrabold text-[#000000] truncate leading-none">
+          <div className="text-lg font-extrabold text-[#000000] truncate leading-none">
             {shiftSummary.shiftStatus === 'Open' ? shiftSummary.operatorName : 'Tutup'}
           </div>
-          <span className="text-[10px] font-bold text-[#000000] font-mono">
+          <span className="inline-flex w-fit items-center text-[10px] font-bold bg-[#EEEEEE] text-[#000000] px-2.5 py-0.5 rounded-full font-mono">
             {shiftSummary.shiftStatus === 'Open' ? `⏱ ${shiftSummary.shiftDuration}` : 'Tidak ada shift'}
           </span>
         </div>
@@ -608,14 +605,16 @@ export default function DashboardView({
 
       {/* ────────────────── 2. REVENUE & PERFORMANCE ANALYTICS ────────────────── */}
       {userRole === 'Owner/Manager' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           
-          {/* Revenue Trend Line Chart */}
-          <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-[#E5E5E5] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col justify-between min-h-[350px]">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b border-[#E5E5E5] pb-3">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="w-4 h-4 text-[#000000]" />
-                <h3 className="text-sm font-bold text-[#000000]">
+          {/* HERO DARK CARD: Revenue Trend Line Chart (#000000 + Ivory #E6E2D3) */}
+          <div className="lg:col-span-2 bg-[#000000] text-white rounded-3xl p-6 border border-zinc-800 flex flex-col justify-between min-h-[360px]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b border-zinc-800 pb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center">
+                  <CalendarDays className="w-4 h-4 text-[#E6E2D3]" />
+                </div>
+                <h3 className="text-sm font-bold text-white">
                   {timeScale === 'keseluruhan' ? 'Grafik Pendapatan' :
                    timeScale === 'harian' ? 'Grafik Pendapatan Hari Ini' :
                    timeScale === 'mingguan' ? 'Grafik Pendapatan Minggu Ini' :
@@ -625,16 +624,15 @@ export default function DashboardView({
               </div>
               
               <div className="flex items-center gap-2 flex-wrap">
-                {trendBadge}
-                <div className="flex bg-[#E6E2D3] p-0.5 rounded-lg border border-[#E5E5E5]">
+                <div className="flex bg-zinc-900 p-1 rounded-full border border-zinc-800">
                   {(['keseluruhan', 'harian', 'mingguan', 'bulanan', 'tahunan'] as const).map((scale) => (
                     <button
                       key={scale}
                       onClick={() => setTimeScale(scale)}
-                      className={`text-[9px] font-bold px-2.5 py-1 rounded-md transition-all uppercase tracking-wider cursor-pointer ${
+                      className={`text-[10px] font-bold px-3 min-h-[36px] rounded-full transition-all uppercase tracking-wider cursor-pointer ${
                         timeScale === scale
-                          ? 'bg-[#000000] text-white shadow-[0_2px_8px_rgba(0,0,0,0.30)]'
-                          : 'text-[#000000]/60 hover:text-[#000000] hover:bg-white/80'
+                          ? 'bg-[#E6E2D3] text-[#000000]'
+                          : 'text-zinc-400 hover:text-white'
                       }`}
                     >
                       {scale === 'keseluruhan' ? 'Semua' : scale === 'harian' ? 'Hari' : scale === 'mingguan' ? 'Minggu' : scale === 'bulanan' ? 'Bulan' : 'Tahun'}
@@ -650,8 +648,8 @@ export default function DashboardView({
                   <svg viewBox="0 0 500 130" className="w-full h-full overflow-visible">
                     <defs>
                       <linearGradient id="revenueAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#000000" stopOpacity="0.25" />
-                        <stop offset="100%" stopColor="#000000" stopOpacity="0.0" />
+                        <stop offset="0%" stopColor="#E6E2D3" stopOpacity="0.35" />
+                        <stop offset="100%" stopColor="#E6E2D3" stopOpacity="0.0" />
                       </linearGradient>
                     </defs>
 
@@ -665,7 +663,7 @@ export default function DashboardView({
                             y1={y} 
                             x2="485" 
                             y2={y} 
-                            stroke="#E5E5E5" 
+                            stroke="#27272A" 
                             strokeWidth="1" 
                             strokeDasharray="4,4" 
                             opacity="1"
@@ -674,8 +672,8 @@ export default function DashboardView({
                             x="45" 
                             y={y + 3} 
                             textAnchor="end" 
-                            fill="#000000" 
-                            className="text-[9px] font-mono font-bold opacity-60"
+                            fill="#E6E2D3" 
+                            className="text-[9px] font-mono font-bold opacity-75"
                           >
                             {formatYLabel(maxRevenueValue * (1 - ratio))}
                           </text>
@@ -686,11 +684,11 @@ export default function DashboardView({
                     {/* Shaded Area under path */}
                     <path d={lineChartPoints.area} fill="url(#revenueAreaGrad)" />
 
-                    {/* Smooth trendline */}
+                    {/* Smooth Ivory trendline */}
                     <path 
                       d={lineChartPoints.path} 
                       fill="none" 
-                      stroke="#000000" 
+                      stroke="#E6E2D3" 
                       strokeWidth="2.5" 
                       strokeLinecap="round" 
                       strokeLinejoin="round" 
@@ -702,11 +700,11 @@ export default function DashboardView({
                         <circle 
                           cx={p.x} 
                           cy={p.y} 
-                          r="3" 
-                          fill="#FFFFFF" 
-                          stroke="#000000" 
+                          r="3.5" 
+                          fill="#000000" 
+                          stroke="#E6E2D3" 
                           strokeWidth="2"
-                          className="transition-all duration-150 group-hover/dot:fill-[#000000]"
+                          className="transition-all duration-150 group-hover/dot:fill-[#E6E2D3]"
                         />
                         
                         <foreignObject 
@@ -716,9 +714,9 @@ export default function DashboardView({
                           height="28" 
                           className="pointer-events-none opacity-0 group-hover/dot:opacity-100 transition-opacity duration-150 z-50 overflow-visible"
                         >
-                          <div className="bg-[#000000] text-white text-[9px] px-1.5 py-0.5 rounded-lg shadow-[0_4px_12px_rgba(192,54,90,0.30)] text-center leading-none font-bold">
+                          <div className="bg-[#E6E2D3] text-[#000000] text-[9px] px-1.5 py-0.5 rounded-lg shadow-md text-center leading-none font-bold">
                             <span className="block opacity-80">{p.label}</span>
-                            <span className="block mt-0.5 text-[#E6E2D3]">{p.raw}</span>
+                            <span className="block mt-0.5 font-extrabold">{p.raw}</span>
                           </div>
                         </foreignObject>
                       </g>
@@ -731,8 +729,8 @@ export default function DashboardView({
                         x={p.x} 
                         y="125" 
                         textAnchor="middle" 
-                        fill="#000000" 
-                        className="text-[9px] font-bold opacity-60"
+                        fill="#A1A1AA" 
+                        className="text-[9px] font-bold"
                       >
                         {p.label}
                       </text>
@@ -741,8 +739,8 @@ export default function DashboardView({
                 </div>
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-zinc-400 text-sm space-y-2 py-10">
-                  <TrendingUp className="w-8 h-8 text-zinc-300 animate-pulse" />
-                  <span className="text-xs font-medium">
+                  <TrendingUp className="w-8 h-8 text-[#E6E2D3]/60 animate-pulse" />
+                  <span className="text-xs font-medium text-zinc-400">
                     {timeScale === 'keseluruhan' ? 'Belum ada data pendapatan keseluruhan' :
                      timeScale === 'harian' ? 'Belum ada data pendapatan hari ini' :
                      timeScale === 'mingguan' ? 'Belum ada data pendapatan minggu ini' :
@@ -753,7 +751,7 @@ export default function DashboardView({
               )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-[#E5E5E5] flex items-center justify-between text-[10px] text-[#000000] font-medium opacity-70">
+            <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between text-[10px] text-zinc-400 font-medium">
               <span>
                 {timeScale === 'keseluruhan' ? 'Ikhtisar tren pendapatan tahunan keseluruhan.' :
                  timeScale === 'harian' ? 'Ikhtisar tren pendapatan kumulatif per jam.' :
@@ -761,14 +759,14 @@ export default function DashboardView({
                  timeScale === 'bulanan' ? 'Ikhtisar tren pendapatan mingguan bulan ini.' :
                  'Ikhtisar tren pendapatan bulanan tahun ini.'}
               </span>
-              <span className="text-[#000000] font-bold flex items-center gap-1 uppercase">
+              <span className="text-[#E6E2D3] font-bold flex items-center gap-1 uppercase">
                 <Info className="w-3.5 h-3.5" /> Sync Engine Connected
               </span>
             </div>
           </div>
 
           {/* Donut Chart: Top Services */}
-          <div className="bg-white rounded-2xl p-6 border border-[#E5E5E5] shadow-[0_2px_8px_rgba(0,0,0,0.06)] flex flex-col justify-between">
+          <div className="bg-white rounded-3xl p-6 border border-[#E5E5E5] flex flex-col justify-between">
             <div>
               <div className="flex justify-between items-center mb-4 border-b border-[#E5E5E5] pb-3">
                 <h3 className="text-sm font-bold text-[#000000] flex items-center gap-1.5">
@@ -867,10 +865,10 @@ export default function DashboardView({
       )}
 
       {/* ────────────────── 3. APPOINTMENTS + QUEUE HEALTH + SHIFT OPERATION ────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         
         {/* Active Shift Controls */}
-        <div className="bg-white rounded-2xl p-6 shadow-premium-md flex flex-col justify-between min-h-[220px]">
+        <div className="bg-white rounded-3xl p-6 border border-[#E5E5E5] flex flex-col justify-between min-h-[220px]">
           <div>
             <h3 className="text-sm font-semibold text-[#000000] mb-4 uppercase tracking-wider flex items-center gap-1.5">
               <Unlock className="w-4 h-4 text-[#000000]" />
@@ -900,7 +898,7 @@ export default function DashboardView({
                       setConfirmChecked(false);
                       setIsCloseShiftModalOpen(true);
                     }}
-                    className="bg-primary text-white hover:bg-opacity-90 text-[10px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-xl transition-all shadow-premium-sm cursor-pointer"
+                    className="bg-[#000000] text-white hover:bg-zinc-800 text-[10px] font-bold uppercase tracking-wider px-4 min-h-[48px] rounded-full transition-all cursor-pointer"
                   >
                     Tutup Shift
                   </button>
@@ -917,7 +915,7 @@ export default function DashboardView({
         </div>
 
         {/* Sync Status & Queue Health */}
-        <div className="bg-white rounded-2xl p-6 shadow-premium-md flex flex-col justify-between min-h-[220px]">
+        <div className="bg-white rounded-3xl p-6 border border-[#E5E5E5] flex flex-col justify-between min-h-[220px]">
           <div>
             <h3 className="text-sm font-semibold text-[#000000] mb-4 uppercase tracking-wider flex items-center gap-1.5">
               <Database className="w-4 h-4 text-[#000000]" />
@@ -936,7 +934,7 @@ export default function DashboardView({
                         window.dispatchEvent(new CustomEvent('pos-queue-updated'));
                       }
                     }}
-                    className="bg-white border border-[#E5E5E5] text-[#000000] hover:bg-[#EEEEEE] text-[10px] font-bold uppercase tracking-wider px-3.5 py-2 rounded-xl transition-all cursor-pointer"
+                    className="bg-[#000000] text-white hover:bg-zinc-800 text-[10px] font-bold uppercase tracking-wider px-4 min-h-[48px] rounded-full transition-all cursor-pointer"
                   >
                     Sync Queue
                   </button>
@@ -958,7 +956,7 @@ export default function DashboardView({
         </div>
 
         {/* Appointments Booking Stats */}
-        <div className="bg-white rounded-2xl p-6 shadow-premium-md flex flex-col justify-between min-h-[220px]">
+        <div className="bg-white rounded-3xl p-6 border border-[#E5E5E5] flex flex-col justify-between min-h-[220px]">
           <div>
             <h3 className="text-sm font-semibold text-[#000000] mb-4 uppercase tracking-wider flex items-center gap-1.5">
               <CalendarDays className="w-4 h-4 text-[#000000]" />

@@ -110,7 +110,7 @@ export default function WalkInQueueView({
   return (
     <div className="space-y-6 font-sans" id="walkin-queue-view">
       {/* Header */}
-      <div className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-[#E5E5E5] rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-extrabold text-[#000000] flex items-center gap-2">
             <Scissors className="w-5 h-5 text-[#000000]" />
@@ -121,17 +121,17 @@ export default function WalkInQueueView({
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-[#E6E2D3] text-[#000000]">
+          <span className="text-xs font-bold px-3.5 py-2 rounded-full bg-[#E6E2D3] text-[#000000]">
             Menunggu: {counts.Menunggu}
           </span>
-          <span className="text-xs font-bold px-3 py-1.5 rounded-full bg-[#000000] text-white">
+          <span className="text-xs font-bold px-3.5 py-2 rounded-full bg-[#000000] text-white">
             Dilayani: {counts['Sedang Dilayani']}
           </span>
           {counts.Selesai > 0 && (
             <button
               type="button"
               onClick={onClearDone}
-              className="text-xs font-bold px-3.5 py-2 rounded-full bg-[#EEEEEE] text-zinc-700 hover:bg-zinc-300 border border-zinc-300 cursor-pointer min-h-[40px]"
+              className="text-xs font-bold px-4 py-2 rounded-full bg-[#EEEEEE] text-zinc-700 hover:bg-zinc-300 border border-[#E5E5E5] cursor-pointer min-h-[48px]"
             >
               Bersihkan Selesai ({counts.Selesai})
             </button>
@@ -141,17 +141,17 @@ export default function WalkInQueueView({
 
       {/* Status Kursi Kapster */}
       {activeTherapists.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {activeTherapists.map((kapster) => {
             const activeTicket = busyTherapistMap[kapster.id];
             const isBusy = Boolean(activeTicket);
             return (
               <div
                 key={kapster.id}
-                className={`rounded-2xl p-4 border transition-all ${
+                className={`rounded-3xl p-5 border transition-all ${
                   isBusy
-                    ? 'bg-[#000000] text-white border-[#000000] shadow-md'
-                    : 'bg-white text-[#000000] border-zinc-200 shadow-sm'
+                    ? 'bg-[#000000] text-white border-[#000000]'
+                    : 'bg-white text-[#000000] border-[#E5E5E5]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -178,7 +178,7 @@ export default function WalkInQueueView({
       {/* Form Tambah Antrean Cepat */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white border border-zinc-200 rounded-2xl p-5 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
+        className="bg-white border border-[#E5E5E5] rounded-3xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end"
       >
         <div className="space-y-1.5">
           <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-600 block">
@@ -189,7 +189,7 @@ export default function WalkInQueueView({
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Walk-in"
-            className="w-full min-h-[44px] bg-[#EEEEEE] border border-zinc-300 rounded-xl px-3.5 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000]"
+            className="w-full min-h-[48px] bg-[#EEEEEE] border border-[#E5E5E5] rounded-2xl px-4 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000]"
           />
         </div>
 
@@ -200,7 +200,7 @@ export default function WalkInQueueView({
           <select
             value={selectedServiceId}
             onChange={(e) => setSelectedServiceId(e.target.value)}
-            className="w-full min-h-[44px] bg-[#EEEEEE] border border-zinc-300 rounded-xl px-3 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
+            className="w-full min-h-[48px] bg-[#EEEEEE] border border-[#E5E5E5] rounded-2xl px-3.5 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
           >
             <option value="">-- Pilih di Kasir --</option>
             {treatments
@@ -220,7 +220,7 @@ export default function WalkInQueueView({
           <select
             value={selectedTherapistId}
             onChange={(e) => setSelectedTherapistId(e.target.value)}
-            className="w-full min-h-[44px] bg-[#EEEEEE] border border-zinc-300 rounded-xl px-3 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
+            className="w-full min-h-[48px] bg-[#EEEEEE] border border-[#E5E5E5] rounded-2xl px-3.5 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
           >
             <option value="">-- Bebas / Pilih Nanti --</option>
             <option value="__AUTO__">⚡ Otomatis (Kapster Tersedia)</option>
@@ -234,7 +234,7 @@ export default function WalkInQueueView({
 
         <button
           type="submit"
-          className="w-full min-h-[44px] bg-[#000000] text-white font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+          className="w-full min-h-[48px] bg-[#000000] text-white font-bold text-xs uppercase tracking-wider rounded-full hover:bg-zinc-800 transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Tambah Antrean
@@ -248,10 +248,10 @@ export default function WalkInQueueView({
             key={tab}
             type="button"
             onClick={() => setStatusFilter(tab)}
-            className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`min-h-[48px] px-5 py-2.5 rounded-full text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               statusFilter === tab
-                ? 'bg-[#000000] text-white shadow-sm'
-                : 'bg-white text-zinc-600 border border-zinc-200 hover:bg-[#E6E2D3] hover:text-[#000000]'
+                ? 'bg-[#000000] text-white'
+                : 'bg-white text-zinc-600 border border-[#E5E5E5] hover:bg-[#E6E2D3] hover:text-[#000000]'
             }`}
           >
             {tab}
@@ -261,7 +261,7 @@ export default function WalkInQueueView({
 
       {/* Daftar Kartu Antrean */}
       {filteredTickets.length === 0 ? (
-        <div className="bg-white border border-zinc-200 rounded-2xl p-10 text-center space-y-2 shadow-sm">
+        <div className="bg-white border border-[#E5E5E5] rounded-3xl p-10 text-center space-y-2">
           <Sparkles className="w-8 h-8 text-zinc-400 mx-auto" />
           <p className="text-sm font-bold text-[#000000]">Belum ada antrean pada filter ini</p>
           <p className="text-xs text-zinc-500">
@@ -279,14 +279,14 @@ export default function WalkInQueueView({
             return (
               <div
                 key={ticket.id}
-                className="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-4"
+                className="bg-white border border-[#E5E5E5] rounded-3xl p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-extrabold font-mono bg-[#E6E2D3] text-[#000000] px-2.5 py-1 rounded-lg">
+                    <span className="text-sm font-extrabold font-mono bg-[#E6E2D3] text-[#000000] px-3 py-1 rounded-full">
                       {ticket.queue_number}
                     </span>
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${getStatusBadge(ticket.status)}`}>
+                    <span className={`text-[10px] font-bold px-3 py-1 rounded-full ${getStatusBadge(ticket.status)}`}>
                       {ticket.status}
                     </span>
                   </div>
@@ -298,7 +298,7 @@ export default function WalkInQueueView({
                     </p>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1 border-t border-[#EEEEEE]">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-2 border-t border-[#EEEEEE]">
                     <span className="font-semibold text-[#000000] flex items-center gap-1">
                       <UserCheck className="w-3.5 h-3.5" />
                       {ticket.therapist_name || 'Kapster belum dipilih'}
@@ -315,7 +315,7 @@ export default function WalkInQueueView({
                     <button
                       type="button"
                       onClick={() => onUpdateStatus(ticket.id, 'Sedang Dilayani')}
-                      className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#E6E2D3] text-[#000000] font-bold text-xs hover:bg-[#DCD7C5] cursor-pointer transition-colors"
+                      className="flex-1 min-h-[48px] px-4 rounded-full bg-[#E6E2D3] text-[#000000] font-bold text-xs hover:bg-[#DCD7C5] cursor-pointer transition-colors"
                     >
                       Mulai Layani
                     </button>
@@ -325,9 +325,9 @@ export default function WalkInQueueView({
                     <button
                       type="button"
                       onClick={() => onUpdateStatus(ticket.id, 'Selesai')}
-                      className="flex-1 min-h-[44px] px-3 rounded-xl bg-green-600 text-white font-bold text-xs hover:bg-green-700 cursor-pointer flex items-center justify-center gap-1 transition-colors"
+                      className="flex-1 min-h-[48px] px-4 rounded-full bg-green-600 text-white font-bold text-xs hover:bg-green-700 cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
                     >
-                      <CheckCircle className="w-3.5 h-3.5" />
+                      <CheckCircle className="w-4 h-4" />
                       Selesai
                     </button>
                   )}
@@ -336,9 +336,9 @@ export default function WalkInQueueView({
                     <button
                       type="button"
                       onClick={() => onSettleWalkIn(ticket)}
-                      className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#000000] text-white font-bold text-xs hover:bg-zinc-800 cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
+                      className="flex-1 min-h-[48px] px-4 rounded-full bg-[#000000] text-white font-bold text-xs hover:bg-zinc-800 cursor-pointer flex items-center justify-center gap-1.5 transition-colors"
                     >
-                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <ShoppingBag className="w-4 h-4" />
                       Masuk Kasir
                     </button>
                   )}
@@ -347,7 +347,7 @@ export default function WalkInQueueView({
                     type="button"
                     onClick={() => onRemoveTicket(ticket.id)}
                     aria-label="Hapus antrean"
-                    className="min-w-[44px] min-h-[44px] rounded-xl bg-[#EEEEEE] text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
+                    className="min-w-[48px] min-h-[48px] rounded-full bg-[#EEEEEE] text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
