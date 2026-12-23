@@ -87,7 +87,26 @@
 ## 📋 Progres Pengembangan
 
 Transformasi aplikasi menjadi **Fenina Barbershop POS** dicatat per commit di [docs/perkembangan/README.md](docs/perkembangan/README.md):
-- **2 commit selesai** (Commit 1: Setup Fork & Fix Auth/RLS `310d34f`; Commit 2: Rebrand UI & Terminologi Barbershop — siap di-commit).
+
+| Tahap / Commit | Status | Ringkasan |
+| :--- | :---: | :--- |
+| Commit 1 (`310d34f`) | ✅ | Setup Fork, komentar RLS `schema.sql`, & penerusan token sesi `useAuth.ts` |
+| Commit 2 (`30a7fbd`) | ✅ | Rebrand UI **Fenina Barbershop**, logo WebP (`6.1 KB`), & terminologi Barbershop |
+| Commit 3 (`ddb2b6d`) | ✅ | Fix `shift_id`, sync offline, `No. Nota` unik (`INV-XXXXXXXX`), `expected_cash`, Dashboard Owner, total `price * quantity`, & proteksi Void Owner |
+
+### Yang Diperbaiki
+- Komentar RLS `storage.objects` di `supabase/schema.sql` dan penerusan `refresh_token` / `setSession` di `useAuth.ts` (`310d34f`).
+- Rebrand penuh menjadi **Fenina Barbershop** dengan logo WebP (`6.1 KB`), palet **Black / Ivory / Off-White / White**, dan terminologi Barbershop (`30a7fbd`).
+- Pelacakan `shift_id` pada transaksi online & offline, perbaikan alur sinkronisasi offline (`App.tsx`, `syncEngine.js`, `src/sw.js`), dan pembersihan data shift dummy `bbbbbbbb-...`.
+- Perbaikan `No. Nota` unik di `ReceiptModal.tsx` (`INV-XXXXXXXX`), perhitungan ulang `expected_cash` saat tutup shift (`starting_cash + transaksi Tunai shift aktif`), agregasi Dashboard Owner seluruh toko berbasis WIB, rumus total server `price * quantity`, serta proteksi tombol **Void** dengan otorisasi akun/PIN Owner + perbaikan *Rules of Hooks*.
+
+### Yang Belum Selesai
+- Perbaikan `ReceiptModal.tsx` (sinkronisasi ID CSS print & label metode bayar dinamis) serta penerusan prop `isMobile` di `App.tsx`.
+- Atribusi **Kapster** per item transaksi & laporan komisi dasar.
+- Papan antrean *walk-in*, *split payment*, stok produk retail, dan penyesuaian layout tablet Android (`800×1280` / `1280×800`).
+
+### Penggunaan AI
+- Dibantu AI assistant (Antigravity) untuk audit kode awal, penyusunan dokumentasi analisis & log progres (`docs/analysis/`, `docs/perkembangan/`), rebrand UI, serta debugging, perbaikan, dan verifikasi bug `shift_id`, sinkronisasi offline, `No. Nota`, `expected_cash`, Dashboard Owner, rumus total server, dan proteksi Void Owner.
 
 ---
 
