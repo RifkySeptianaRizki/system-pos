@@ -16,6 +16,7 @@
 | Tahap 1 | `310d34f` | Setup Fork, komentar RLS `schema.sql`, & penerusan token sesi `useAuth.ts` ([01-fix-supabase-auth.md](01-fix-supabase-auth.md)) | [x] |
 | Tahap 2 | `30a7fbd` | Rebrand UI, logo `/fenina-logo.webp`, palet Black/Ivory/Off-White, & terminologi Barbershop ([02-rebrand-barbershop.md](02-rebrand-barbershop.md)) | [x] |
 | Tahap 3 | `ddb2b6d` | Fix `shift_id`, sync offline, `No. Nota` unik, `expected_cash`, Dashboard Owner, total `price * quantity`, & proteksi Void Owner ([03-fix-pos-bugs.md](03-fix-pos-bugs.md)) | [x] |
+| Tahap 4 | `3ffaa47` | Pilih **Kapster** per item keranjang & papan **Antrean Walk-in** 1-klik masuk kasir ([04-kapster-and-walkin-queue.md](04-kapster-and-walkin-queue.md)) | [x] |
 
 ---
 
