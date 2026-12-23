@@ -67,15 +67,15 @@ export default function ReceiptModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 font-sans">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-[#261C1D]/40 backdrop-blur-md" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-md" onClick={onClose} />
       
       {/* Modal Container */}
-      <div className="relative bg-white text-[#6B3A44] max-w-sm w-full rounded-3xl p-6 shadow-premium-lg border border-[#F5E1E4] max-h-[90vh] overflow-y-auto anim-zoom-in">
+      <div className="relative bg-white text-[#000000] max-w-sm w-full rounded-3xl p-6 shadow-premium-lg border border-[#EEEEEE] max-h-[90vh] overflow-y-auto anim-zoom-in">
         
         {/* Success Header */}
         <div className="flex flex-col items-center text-center no-print">
-          <CheckCircle className="text-[#4F8A6B] w-12 h-12 mb-3 animate-bounce" />
-          <h3 className="text-base font-bold text-[#6B3A44]">Transaksi Sukses!</h3>
+          <CheckCircle className="text-green-600 w-12 h-12 mb-3 animate-bounce" />
+          <h3 className="text-base font-bold text-[#000000]">Transaksi Sukses!</h3>
           <p className="text-[10px] text-zinc-500 font-semibold mt-1">
             {isOnline
               ? 'Struk dicetak & data disinkronkan langsung ke database cloud.'
@@ -95,37 +95,42 @@ export default function ReceiptModal({
           >
             {/* Header */}
             <div className="flex flex-col items-center mb-2">
-              <h1 className="text-[12px] font-bold text-center uppercase tracking-[0.08em] text-zinc-900 font-serif leading-tight mt-1">
-                FENINA SALON &amp; REFLEXOLOGY
+              <img
+                src="/fenina-logo.webp"
+                alt="Fenina Barbershop"
+                className="w-10 h-10 rounded-lg object-contain mb-1 grayscale contrast-200"
+              />
+              <h1 className="text-[12px] font-bold text-center uppercase tracking-[0.08em] text-black font-serif leading-tight mt-1">
+                FENINA BARBERSHOP
               </h1>
               
               {/* Divider Line with Diamond Center */}
               <div className="w-full flex items-center justify-center my-1.5 opacity-80">
-                <div className="h-[0.5px] bg-zinc-900 flex-1" />
-                <div className="mx-1 text-[8px] text-zinc-900">✦</div>
-                <div className="h-[0.5px] bg-zinc-900 flex-1" />
+                <div className="h-[0.5px] bg-black flex-1" />
+                <div className="mx-1 text-[8px] text-black">✦</div>
+                <div className="h-[0.5px] bg-black flex-1" />
               </div>
 
               {/* Contact Info */}
-              <div className="w-full text-[7.5px] text-zinc-700 leading-relaxed text-center space-y-0.5">
+              <div className="w-full text-[7.5px] text-black leading-relaxed text-center space-y-0.5">
                 <div className="flex items-center justify-center gap-1">
-                  <Phone className="w-2.5 h-2.5 shrink-0 text-zinc-800" />
+                  <Phone className="w-2.5 h-2.5 shrink-0 text-black" />
                   <span>+62 812 8114 7726</span>
                 </div>
                 <div className="flex items-center justify-center gap-1">
-                  <Instagram className="w-2.5 h-2.5 shrink-0 text-zinc-800" />
-                  <span>@FENINASALONANDREFLEXY</span>
+                  <Instagram className="w-2.5 h-2.5 shrink-0 text-black" />
+                  <span>@FENINABARBERSHOP</span>
                 </div>
                 <div className="flex items-center justify-center gap-0.5 px-1 mt-0.5">
-                  <MapPin className="w-2.5 h-2.5 shrink-0 text-zinc-800 mt-0.5 self-start" />
-                  <span className="leading-tight text-zinc-600">
+                  <MapPin className="w-2.5 h-2.5 shrink-0 text-black mt-0.5 self-start" />
+                  <span className="leading-tight text-black">
                     Jalan Hollywood Boulevard Ruko, Jl. Rodeo Drive No.27 Blok B6, Mekarmukti, Cikarang Utara, Bekasi 17530
                   </span>
                 </div>
               </div>
 
-              <div className="w-full h-[0.5px] bg-zinc-900 my-2 opacity-60" />
-              <p className="text-[9px] font-bold tracking-[0.2em] text-zinc-900 font-serif my-0.5">
+              <div className="w-full h-[0.5px] bg-black my-2 opacity-60" />
+              <p className="text-[9px] font-bold tracking-[0.2em] text-black font-serif my-0.5">
                 NOTA KASIR
               </p>
             </div>
@@ -262,13 +267,13 @@ export default function ReceiptModal({
                 <Heart className="w-2 h-2 text-zinc-900 fill-zinc-900 mt-0.5" />
               </div>
               <div className="text-[7.5px] leading-tight space-y-0.5 pt-0.5 border-t border-zinc-200 border-dotted font-serif">
-                <p className="font-medium text-zinc-800">Follow Instagram Kami: @feninasalonandreflexy</p>
-                <p className="font-medium text-zinc-800">Layanan Pelanggan: 0812-3456-7890</p>
+                <p className="font-medium text-black">Follow Instagram Kami: @feninabarbershop</p>
+                <p className="font-medium text-black">Layanan Pelanggan: 0812-3456-7890</p>
               </div>
               
-              {/* Closing flower ornament */}
-              <div className="flex justify-center text-[10px] text-zinc-900 font-serif pt-1">
-                ✿
+              {/* Closing ornament */}
+              <div className="flex justify-center text-[10px] text-black font-serif pt-1">
+                ✦
               </div>
             </div>
 
@@ -288,7 +293,7 @@ export default function ReceiptModal({
                   value={customCashPaid}
                   onChange={(e) => setCustomCashPaid(e.target.value)}
                   placeholder={grandTotal.toString()}
-                  className="w-full text-xs py-2 pl-8 pr-3 rounded-xl border border-zinc-200 bg-white focus:outline-none focus:border-[#F7477B] text-zinc-900 font-bold shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
+                  className="w-full text-xs py-2 pl-8 pr-3 rounded-xl border border-zinc-200 bg-white focus:outline-none focus:border-[#000000] text-zinc-900 font-bold shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
                 />
               </div>
               <div className="flex gap-1.5 pt-0.5">
@@ -296,7 +301,7 @@ export default function ReceiptModal({
                   <button
                     key={suggestedVal}
                     onClick={() => setCustomCashPaid(suggestedVal.toString())}
-                    className="px-2.5 py-1 text-[9px] font-bold bg-white border border-zinc-200 text-zinc-700 rounded-lg hover:border-[#F7477B] hover:text-[#F7477B] transition-colors"
+                    className="px-2.5 py-1 text-[9px] font-bold bg-white border border-zinc-200 text-zinc-700 rounded-lg hover:border-[#000000] hover:text-[#000000] transition-colors"
                   >
                     Rp {suggestedVal.toLocaleString('id-ID')}
                   </button>
@@ -307,7 +312,7 @@ export default function ReceiptModal({
 
           <button
             onClick={() => window.print()}
-            className="w-full bg-[#F7477B] text-white font-bold uppercase tracking-wider text-xs py-3 rounded-xl hover:bg-[#C0365A] shadow-premium-sm cursor-pointer flex justify-center items-center gap-2 transition-all duration-150"
+            className="w-full bg-[#000000] text-white font-bold uppercase tracking-wider text-xs py-3 rounded-xl hover:bg-zinc-800 shadow-premium-sm cursor-pointer flex justify-center items-center gap-2 transition-all duration-150"
           >
             <FileText className="w-4 h-4" />
             Cetak Struk Thermal
@@ -315,7 +320,7 @@ export default function ReceiptModal({
 
           <button
             onClick={onClose}
-            className="w-full bg-[#FFE4EC] text-[#C0365A] font-bold uppercase tracking-wider text-xs py-3 rounded-xl hover:bg-[#F9A8BF]/40 shadow-premium-sm cursor-pointer transition-all duration-150"
+            className="w-full bg-[#E6E2D3] text-[#000000] font-bold uppercase tracking-wider text-xs py-3 rounded-xl hover:bg-[#DCD7C5] shadow-premium-sm cursor-pointer transition-all duration-150"
           >
             Tutup &amp; Mulai Transaksi Baru
           </button>
@@ -323,31 +328,31 @@ export default function ReceiptModal({
           {!showVoidInput ? (
             <button
               onClick={() => setShowVoidInput(true)}
-              className="w-full bg-zinc-50 text-[#C85C5C] font-bold uppercase tracking-wider text-[10px] py-3 rounded-xl hover:bg-rose-50 transition-colors border border-[#F5E1E4] cursor-pointer"
+              className="w-full bg-[#EEEEEE] text-red-600 font-bold uppercase tracking-wider text-[10px] py-3 rounded-xl hover:bg-red-50 transition-colors border border-zinc-300 cursor-pointer"
             >
               Void Transaksi (Pembatalan)
             </button>
           ) : (
-            <div className="bg-[#FAF3F4] border border-[#F5E1E4] rounded-2xl p-3.5 space-y-3.5 mt-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[#C85C5C] text-left">Alasan Void Transaksi:</p>
+            <div className="bg-[#EEEEEE] border border-zinc-300 rounded-2xl p-3.5 space-y-3.5 mt-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-red-600 text-left">Alasan Void Transaksi:</p>
               <input
                 type="text"
                 value={voidReason}
                 onChange={(e) => setVoidReason(e.target.value)}
                 placeholder="Contoh: Salah input harga / Salah item..."
-                className="w-full text-xs p-2.5 rounded-xl border border-[#F5E1E4] bg-white focus:outline-none focus:border-[#D98897] text-[#6B3A44] font-semibold"
+                className="w-full text-xs p-2.5 rounded-xl border border-zinc-300 bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-semibold"
               />
               <div className="flex gap-2 font-sans">
                 <button
                   onClick={() => setShowVoidInput(false)}
-                  className="flex-1 bg-white border border-[#F5E1E4] text-[#6B3A44] font-bold uppercase tracking-wider text-[9px] py-2 rounded-xl cursor-pointer hover:bg-[#FAF3F4]"
+                  className="flex-1 bg-white border border-zinc-300 text-[#000000] font-bold uppercase tracking-wider text-[9px] py-2 rounded-xl cursor-pointer hover:bg-[#EEEEEE]"
                 >
                   Batal
                 </button>
                 <button
                   onClick={handleVoidTransaction}
                   disabled={isVoiding || !voidReason.trim()}
-                  className="flex-1 bg-[#C85C5C] text-white font-bold uppercase tracking-wider text-[9px] py-2 rounded-xl cursor-pointer hover:bg-red-700 disabled:opacity-50"
+                  className="flex-1 bg-red-600 text-white font-bold uppercase tracking-wider text-[9px] py-2 rounded-xl cursor-pointer hover:bg-red-700 disabled:opacity-50"
                 >
                   {isVoiding ? 'Memproses...' : 'Konfirmasi'}
                 </button>

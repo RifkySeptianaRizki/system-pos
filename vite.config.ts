@@ -19,24 +19,24 @@ export default defineConfig(() => {
 
         // PWA Web App Manifest — required for "Add to Home Screen"
         manifest: {
-          name: 'AuraDesk — Fenina Salon & Reflexology',
-          short_name: 'AuraDesk',
-          description: 'Sistem manajemen kasir & janji temu offline-first untuk Fenina Salon & Reflexology.',
-          theme_color: '#D98897',
-          background_color: '#FAF6F6',
+          name: 'Fenina Barbershop POS',
+          short_name: 'Fenina POS',
+          description: 'Sistem manajemen kasir & antrean offline-first untuk Fenina Barbershop.',
+          theme_color: '#000000',
+          background_color: '#EEEEEE',
           display: 'standalone',
           orientation: 'landscape',
           start_url: '/',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: '/fenina-logo.webp',
               sizes: '192x192',
-              type: 'image/png',
+              type: 'image/webp',
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/fenina-logo.webp',
               sizes: '512x512',
-              type: 'image/png',
+              type: 'image/webp',
               purpose: 'any maskable',
             },
           ],
@@ -44,7 +44,7 @@ export default defineConfig(() => {
 
         // injectManifest options
         injectManifest: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         },
 
         // Dev mode — enables service worker during `npm run dev` for testing

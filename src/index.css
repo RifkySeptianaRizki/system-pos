@@ -5,15 +5,15 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   
   /* ═══════════════════════════════════════════════
-     HOT PINK VIBRANT PALETTE — Referensi Kasir v2
+     FENINA BARBERSHOP PALETTE — Black, Ivory, Off-White, White
      ═══════════════════════════════════════════════ */
   
   /* Core Brand */
-  --color-background: #FAFAFA;
+  --color-background: #EEEEEE;
   --color-surface: #FFFFFF;
-  --color-primary: #C0365A;          /* deep rose — text/icon primary */
-  --color-secondary: #F7477B;        /* hot pink vivid — CTA, active state */
-  --color-accent: #F9A8BF;           /* soft pink — subtle highlights */
+  --color-primary: #000000;          /* Black — header, CTA, text/icon primary */
+  --color-secondary: #E6E2D3;        /* Ivory — accent, active highlight, badge */
+  --color-accent: #E6E2D3;           /* Ivory — subtle highlights */
   
   /* Semantic */
   --color-success: #16A34A;
@@ -22,24 +22,24 @@
   --color-info: #0EA5E9;
   
   /* Surface system */
-  --color-border: #FFE4EC;
-  --color-on-background: #1A0A10;
-  --color-surface-dim: #FFF0F5;
-  --color-surface-hover: #FFF7FA;
+  --color-border: #D4D4D4;
+  --color-on-background: #000000;
+  --color-surface-dim: #EEEEEE;
+  --color-surface-hover: #E6E2D3;
   --color-error: #DC2626;
-  --color-tertiary: #F9A8BF;
+  --color-tertiary: #E6E2D3;
 
   /* Sidebar specific */
-  --color-sidebar-bg: #FFFFFF;
-  --color-sidebar-active-bg: #FFF0F5;
-  --color-sidebar-active-text: #C0365A;
-  --color-sidebar-inactive-text: #6B7280;
+  --color-sidebar-bg: #000000;
+  --color-sidebar-active-bg: #E6E2D3;
+  --color-sidebar-active-text: #000000;
+  --color-sidebar-inactive-text: #A3A3A3;
   
-  /* Shadows — pink-tinted */
-  --shadow-premium-sm: 0 2px 8px rgba(247, 71, 123, 0.06);
-  --shadow-premium-md: 0 8px 24px rgba(247, 71, 123, 0.10), 0 2px 6px rgba(247, 71, 123, 0.06);
-  --shadow-premium-lg: 0 16px 48px rgba(247, 71, 123, 0.14), 0 4px 12px rgba(247, 71, 123, 0.08);
-  --shadow-premium-pink: 0 4px 20px rgba(247, 71, 123, 0.30);
+  /* Shadows — clean neutral */
+  --shadow-premium-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-premium-md: 0 8px 24px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --shadow-premium-lg: 0 16px 48px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-premium-pink: 0 4px 20px rgba(0, 0, 0, 0.25);
 }
 
 /* Custom Scrollbar */
@@ -51,27 +51,27 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #F9A8BF;
+  background: #A3A3A3;
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #F7477B;
+  background: #000000;
 }
 
 .shadow-plum {
-  box-shadow: 0 4px 12px rgba(247, 71, 123, 0.10);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .shadow-wellness {
-  box-shadow: 0 4px 12px rgba(247, 71, 123, 0.10);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 /* =========================================================================
-   BUTTON UTILITIES — Hot Pink Design System v2
+   BUTTON UTILITIES — Fenina Barbershop Design System
    ========================================================================= */
 
 .btn-primary {
-  background-color: #F7477B;
+  background-color: #000000;
   color: #FFFFFF;
   font-weight: 700;
   border-radius: 9999px;
@@ -80,7 +80,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(247, 71, 123, 0.30);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
   cursor: pointer;
   border: none;
   display: inline-flex;
@@ -89,14 +89,14 @@
 }
 
 .btn-primary:hover {
-  background-color: #C0365A;
-  box-shadow: 0 6px 20px rgba(247, 71, 123, 0.40);
+  background-color: #262626;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.30);
   transform: translateY(-1px);
 }
 
 .btn-primary:active {
   transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(247, 71, 123, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.20);
 }
 
 .btn-primary:disabled {
@@ -107,13 +107,13 @@
 }
 
 .btn-secondary {
-  background-color: #FFF0F5;
-  color: #C0365A;
+  background-color: #E6E2D3;
+  color: #000000;
   font-weight: 600;
   border-radius: 9999px;
   padding: 0.5rem 1.25rem;
   font-size: 0.75rem;
-  border: 1px solid #FFE4EC;
+  border: 1px solid #D4D0C0;
   transition: all 0.2s ease;
   cursor: pointer;
   display: inline-flex;
@@ -122,8 +122,8 @@
 }
 
 .btn-secondary:hover {
-  background-color: #FFE4EC;
-  border-color: #F9A8BF;
+  background-color: #DCD7C5;
+  border-color: #000000;
 }
 
 /* =========================================================================
@@ -133,25 +133,25 @@
 .card-premium {
   background: #FFFFFF;
   border-radius: 1rem;
-  border: 1px solid #FFE4EC;
-  box-shadow: 0 2px 8px rgba(247, 71, 123, 0.06);
+  border: 1px solid #E5E5E5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .card-premium:hover {
-  box-shadow: 0 8px 24px rgba(247, 71, 123, 0.10);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.09);
   transform: translateY(-1px);
 }
 
 /* Input focus ring */
 .input-focus:focus {
   outline: none;
-  border-color: #F7477B;
-  box-shadow: 0 0 0 3px rgba(247, 71, 123, 0.12);
+  border-color: #000000;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.10);
 }
 
 /* =========================================================================
-   THERMAL PRINTING OPTIMIZATION (Audit 2.11)
+   THERMAL PRINTING OPTIMIZATION
    Membatasi lebar kertas 58mm dan menyembunyikan UI yang tidak relevan
    ========================================================================= */
 @media print {
@@ -165,16 +165,16 @@
     position: absolute;
     left: 0;
     top: 0;
-    width: 58mm; /* Optimasi ukuran kertas thermal standar salon */
+    width: 58mm;
     max-width: 58mm;
     padding: 0;
     margin: 0;
-    font-family: 'Courier New', Courier, monospace; /* Memastikan font rata kanan-kiri presisi */
+    font-family: 'Courier New', Courier, monospace;
     font-size: 12px;
   }
   @page {
     size: auto;
-    margin: 0mm; /* Menghilangkan header/footer default browser seperti tanggal & URL */
+    margin: 0mm;
   }
   .no-print {
     display: none !important;
