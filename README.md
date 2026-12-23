@@ -84,6 +84,13 @@
 
 ---
 
+## 📋 Progres Pengembangan
+
+Transformasi aplikasi menjadi **Fenina Barbershop POS** dicatat per commit di [docs/perkembangan/README.md](docs/perkembangan/README.md):
+- **2 commit selesai** (Commit 1: Setup Fork & Fix Auth/RLS `310d34f`; Commit 2: Rebrand UI & Terminologi Barbershop — siap di-commit).
+
+---
+
 ## 🚀 Getting Started
 
 ### Prerequisites
