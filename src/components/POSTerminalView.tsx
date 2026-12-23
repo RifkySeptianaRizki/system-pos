@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { RefreshCw, Banknote, AlertCircle, Sparkles } from 'lucide-react';
-import { Treatment, CartItem, Customer, Discount, CashShift, OfflineTransaction, SystemUser } from '../types';
+import { Treatment, CartItem, Customer, Discount, CashShift, OfflineTransaction, SystemUser, Therapist } from '../types';
 import { safeAddToQueue, saveActiveShift, loadActiveShift, clearActiveShift, openSecureDB, updateQueuedTransactionCustomer, verifyOfflineCredential } from '../utils/storageEngine';
 import { compressImage } from '../lib/imageCompressor';
 import { getFlag } from '../utils/featureFlags';
@@ -18,14 +18,18 @@ type OfflineVerificationMode = 'sender' | 'photo';
 
 interface POSTerminalViewProps {
   treatments: Treatment[];
-  onAddTransaction: (amount: number, updatedCustomersList: Customer[], appointmentId?: string) => void;
+  therapists?: Therapist[];
+  onAddTransaction: (amount: number, updatedCustomersList: Customer[], appointmentId?: string, walkInTicketId?: string) => void;
   customers: Customer[];
   isOnline: boolean;
   onRefreshQueues: () => void;
   preFilledCart?: {
     customerId: string;
-    treatmentId: string;
-    appointmentId: string;
+    treatmentId?: string;
+    appointmentId?: string;
+    therapistId?: string | null;
+    therapistName?: string | null;
+    walkInTicketId?: string;
   } | null;
   onClearPreFilledCart?: () => void;
   discounts: Discount[];
@@ -50,6 +54,7 @@ function sanitizeCustomerInput(val: string): string | null {
 
 export default function POSTerminalView({
   treatments,
+  therapists = [],
   onAddTransaction,
   customers,
   isOnline,
@@ -119,6 +124,7 @@ export default function POSTerminalView({
   }, [cart, selectedCustomerId]);
 
   const [activeAppointmentId, setActiveAppointmentId] = useState<string | undefined>(undefined);
+  const [activeWalkInTicketId, setActiveWalkInTicketId] = useState<string | undefined>(undefined);
 
   // Void Flow States
   const [lastTransactionId, setLastTransactionId] = useState<string | null>(null);
@@ -356,15 +362,25 @@ export default function POSTerminalView({
     }
   };
 
-  // Auto-fill draft transaction from appointment
+  // Auto-fill draft transaction from appointment or walk-in queue
   useEffect(() => {
     if (preFilledCart) {
-      const treatment = treatments.find((t) => t.id === preFilledCart.treatmentId);
+      const treatment = preFilledCart.treatmentId
+        ? treatments.find((t) => t.id === preFilledCart.treatmentId)
+        : undefined;
       if (treatment) {
-        setCart([{ treatment, quantity: 1 }]);
-        setSelectedCustomerId(preFilledCart.customerId);
-        setActiveAppointmentId(preFilledCart.appointmentId);
+        setCart([{
+          treatment,
+          quantity: 1,
+          therapist_id: preFilledCart.therapistId || null,
+          therapist_name: preFilledCart.therapistName || null
+        }]);
       }
+      if (preFilledCart.customerId) {
+        setSelectedCustomerId(preFilledCart.customerId);
+      }
+      setActiveAppointmentId(preFilledCart.appointmentId);
+      setActiveWalkInTicketId(preFilledCart.walkInTicketId);
       if (onClearPreFilledCart) {
         onClearPreFilledCart();
       }
@@ -467,6 +483,21 @@ export default function POSTerminalView({
     });
   };
 
+  const updateItemTherapist = (treatmentId: string, therapistId: string) => {
+    const matched = therapists.find((t) => t.id === therapistId);
+    setCart((prev) =>
+      prev.map((item) =>
+        item.treatment.id === treatmentId
+          ? {
+              ...item,
+              therapist_id: therapistId || null,
+              therapist_name: matched?.nama || null
+            }
+          : item
+      )
+    );
+  };
+
   // Totals calculations
   const subtotal = useMemo(
     () => cart.reduce((sum, item) => sum + item.treatment.harga_jual * item.quantity, 0),
@@ -531,6 +562,8 @@ export default function POSTerminalView({
       nama_layanan: item.treatment.nama_layanan,
       harga_jual: item.treatment.harga_jual,
       quantity: item.quantity,
+      therapist_id: item.therapist_id || null,
+      therapist_name: item.therapist_name || null,
     }));
 
     const finalCustomerId = CHECKOUT_V2_ENABLED ? null : selectedCustomerId;
@@ -558,6 +591,7 @@ export default function POSTerminalView({
       cart: cartItems,
       items: cartItems.map(item => ({
         service_id: item.service_id,
+        therapist_id: item.therapist_id || null,
         price_at_sale: item.harga_jual,
         quantity: item.quantity
       }))
@@ -596,6 +630,7 @@ export default function POSTerminalView({
         const itemsToInsert = tx.items.map(item => ({
           transaction_id: tx.id,
           service_id: item.service_id,
+          therapist_id: item.therapist_id || null,
           price_at_sale: item.price_at_sale,
           quantity: item.quantity
         }));
@@ -655,7 +690,7 @@ export default function POSTerminalView({
       }
     }
 
-    onAddTransaction(grandTotal, updatedCusts, activeAppointmentId);
+    onAddTransaction(grandTotal, updatedCusts, activeAppointmentId, activeWalkInTicketId);
     setLastTransactionId(tx.id);
     if (CHECKOUT_V2_ENABLED) {
       setCapturedCustomerName('Walk-in Guest');
@@ -776,6 +811,7 @@ export default function POSTerminalView({
     setSenderName('');
     setCompressedImageMeta(null);
     setActiveAppointmentId(undefined);
+    setActiveWalkInTicketId(undefined);
     setLastTransactionId(null);
     setVoidReason('');
     setVoidError('');
@@ -1051,6 +1087,8 @@ export default function POSTerminalView({
           <CartPanel
             cart={cart}
             removeFromCart={removeFromCart}
+            therapists={therapists}
+            updateItemTherapist={updateItemTherapist}
             subtotal={subtotal}
             discountAmount={discountAmount}
             activeDiscount={activeDiscount}
@@ -1097,6 +1135,8 @@ export default function POSTerminalView({
                 <CartPanel
                   cart={cart}
                   removeFromCart={removeFromCart}
+                  therapists={therapists}
+                  updateItemTherapist={updateItemTherapist}
                   subtotal={subtotal}
                   discountAmount={discountAmount}
                   activeDiscount={activeDiscount}

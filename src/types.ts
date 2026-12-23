@@ -96,6 +96,20 @@ export interface Appointment {
 export interface CartItem {
   treatment: Treatment;
   quantity: number;
+  therapist_id?: string | null;
+  therapist_name?: string | null;
+}
+
+export interface WalkInTicket {
+  id: string;
+  queue_number: string;
+  customer_name: string;
+  service_id?: string | null;
+  service_name?: string | null;
+  therapist_id?: string | null;
+  therapist_name?: string | null;
+  status: 'Menunggu' | 'Sedang Dilayani' | 'Selesai';
+  created_at: string;
 }
 
 // -------------------------------------------------------------------------
@@ -132,6 +146,7 @@ export interface GuestCheckoutInfo {
 
 export interface OfflineTransactionItem {
   service_id: string;
+  therapist_id?: string | null;
   price_at_sale: number;
   quantity: number;
 }

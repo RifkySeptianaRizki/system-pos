@@ -24,7 +24,8 @@ import {
   LogOut,
   Settings,
   Download,
-  Smartphone
+  Smartphone,
+  Scissors
 } from 'lucide-react';
 
 import Sidebar from './components/Sidebar';
@@ -41,6 +42,7 @@ const ServiceCatalogView = lazy(() => import('./components/ServiceCatalogView'))
 const AppointmentsView = lazy(() => import('./components/AppointmentsView'));
 const UserManagementView = lazy(() => import('./components/UserManagementView'));
 const QueueInspector = lazy(() => import('./components/QueueInspector'));
+const WalkInQueueView = lazy(() => import('./components/WalkInQueueView'));
 
 import { useAuth } from './hooks/useAuth';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -64,7 +66,7 @@ import {
   HybridRevenueResult
 } from './utils/dashboardSelectors';
 
-import { Treatment, Customer, Appointment, Discount, SystemUser, Therapist } from './types';
+import { Treatment, Customer, Appointment, Discount, SystemUser, Therapist, WalkInTicket } from './types';
 import { getQueueCount, safeAddToQueue, getOfflineSalesAggregate, bootstrapPublicCredentials, openSecureDB } from './utils/storageEngine';
 import { runCustomerIdRecovery, hasInvalidCustomerIds } from './utils/recoveryMigration';
 import { runIntegrityCheck } from './utils/integrityChecker';
@@ -207,9 +209,27 @@ export default function App() {
 
   const [posDraft, setPosDraft] = useState<{
     customerId: string;
-    treatmentId: string;
-    appointmentId: string;
+    treatmentId?: string;
+    appointmentId?: string;
+    therapistId?: string | null;
+    therapistName?: string | null;
+    walkInTicketId?: string;
   } | null>(null);
+
+  const WALKIN_STORAGE_KEY = 'fenina_walkin_queue_v1';
+  const [walkInTickets, setWalkInTickets] = useState<WalkInTicket[]>(() => {
+    try {
+      const raw = localStorage.getItem(WALKIN_STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {}
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WALKIN_STORAGE_KEY, JSON.stringify(walkInTickets));
+    } catch {}
+  }, [walkInTickets]);
 
   // Decoupled states using IndexedDB caches
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -1117,7 +1137,7 @@ export default function App() {
     }
   };
 
-  const handleNewTransaction = async (grandTotal: number, updatedCustomersList?: Customer[], appointmentId?: string) => {
+  const handleNewTransaction = async (grandTotal: number, updatedCustomersList?: Customer[], appointmentId?: string, walkInTicketId?: string) => {
     // Fire event instantly for < 1ms dashboard update reactivity
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('pos-queue-updated'));
@@ -1145,6 +1165,65 @@ export default function App() {
       setNotifications(prev => [`Booking #${appointmentId.substring(0, 8)} lunas & diset 'Done'!`, ...prev]);
       setNotificationsCount(n => n + 1);
     }
+
+    // If checkout is linked to a walk-in queue ticket, mark it Selesai
+    if (walkInTicketId) {
+      setWalkInTickets(prev => prev.map(t => t.id === walkInTicketId ? { ...t, status: 'Selesai' } : t));
+      setNotifications(prev => [`Antrean walk-in selesai & lunas!`, ...prev]);
+      setNotificationsCount(n => n + 1);
+    }
+  };
+
+  const handleAddWalkInTicket = (input: {
+    customer_name: string;
+    service_id?: string | null;
+    service_name?: string | null;
+    therapist_id?: string | null;
+    therapist_name?: string | null;
+  }) => {
+    const nextNum = walkInTickets.length + 1;
+    const queueNumber = `A-${nextNum.toString().padStart(2, '0')}`;
+    const ticket: WalkInTicket = {
+      id: crypto.randomUUID(),
+      queue_number: queueNumber,
+      customer_name: input.customer_name || 'Walk-in',
+      service_id: input.service_id || null,
+      service_name: input.service_name || null,
+      therapist_id: input.therapist_id || null,
+      therapist_name: input.therapist_name || null,
+      status: 'Menunggu',
+      created_at: new Date().toISOString(),
+    };
+    setWalkInTickets(prev => [...prev, ticket]);
+  };
+
+  const handleUpdateWalkInStatus = (ticketId: string, status: WalkInTicket['status']) => {
+    setWalkInTickets(prev => prev.map(t => t.id === ticketId ? { ...t, status } : t));
+  };
+
+  const handleRemoveWalkInTicket = (ticketId: string) => {
+    setWalkInTickets(prev => prev.filter(t => t.id !== ticketId));
+  };
+
+  const handleClearDoneWalkIn = () => {
+    setWalkInTickets(prev => prev.filter(t => t.status !== 'Selesai'));
+  };
+
+  const handleSettleWalkIn = (ticket: WalkInTicket) => {
+    setWalkInTickets(prev => prev.map(t => t.id === ticket.id ? { ...t, status: 'Sedang Dilayani' } : t));
+    setPosDraft({
+      customerId: '00000000-0000-0000-0000-000000000000',
+      treatmentId: ticket.service_id || undefined,
+      therapistId: ticket.therapist_id || null,
+      therapistName: ticket.therapist_name || null,
+      walkInTicketId: ticket.id,
+    });
+    setCurrentTab('pos');
+    setNotifications(prev => [
+      `Antrean ${ticket.queue_number} (${ticket.customer_name}) masuk ke Terminal POS.`,
+      ...prev
+    ]);
+    setNotificationsCount(n => n + 1);
   };
 
   const handleAddTherapist = async (therapist: Therapist) => {
@@ -1496,6 +1575,7 @@ export default function App() {
             userRole !== 'Terapis' ? (
               <POSTerminalView 
                 treatments={treatments.filter(t => t.is_active !== false)} 
+                therapists={therapists}
                 onAddTransaction={handleNewTransaction}
                 customers={customers}
                 isOnline={isOnline}
@@ -1522,6 +1602,26 @@ export default function App() {
             )
           )}
  
+          {currentTab === 'walkin' && (
+            <Suspense fallback={
+              <div className="bg-white border border-[#D4D4D4] rounded-xl p-8 text-center space-y-4 max-w-lg mx-auto shadow-md">
+                <div className="w-8 h-8 border-4 border-[#000000] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-on-surface-variant font-semibold">Memuat Antrean Walk-in...</p>
+              </div>
+            }>
+              <WalkInQueueView
+                tickets={walkInTickets}
+                therapists={therapists}
+                treatments={treatments}
+                onAddTicket={handleAddWalkInTicket}
+                onUpdateStatus={handleUpdateWalkInStatus}
+                onRemoveTicket={handleRemoveWalkInTicket}
+                onClearDone={handleClearDoneWalkIn}
+                onSettleWalkIn={handleSettleWalkIn}
+              />
+            </Suspense>
+          )}
+
           {currentTab === 'customers' && (
             <Suspense fallback={<CustomerDBSkeleton />}>
               <CustomerDBView 
@@ -1841,6 +1941,13 @@ export default function App() {
                   <span>Dashboard</span>
                 </button>
               )}
+              <button 
+                onClick={() => { setCurrentTab('walkin'); setIsMobileMenuOpen(false); }}
+                className={`flex items-center gap-3 p-3.5 border rounded-2xl ${currentTab === 'walkin' ? 'bg-[#E6E2D3] border-[#D4D4D4] text-[#000000] font-bold' : 'border-zinc-100 text-zinc-600 hover:bg-zinc-50'}`}
+              >
+                <Scissors className="w-4 h-4 text-[#000000]" />
+                <span>Antrean Walk-in</span>
+              </button>
               <button 
                 onClick={() => { setCurrentTab('catalog'); setIsMobileMenuOpen(false); }}
                 className={`flex items-center gap-3 p-3.5 border rounded-2xl ${currentTab === 'catalog' ? 'bg-[#E6E2D3] border-[#D4D4D4] text-[#000000] font-bold' : 'border-zinc-100 text-zinc-600 hover:bg-zinc-50'}`}

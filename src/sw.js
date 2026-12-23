@@ -403,6 +403,7 @@ async function backgroundSyncFlush() {
           const itemsToInsert = mut.payload.cart.map(item => ({
             transaction_id: mut.payload.id,
             service_id: item.service_id,
+            therapist_id: item.therapist_id || null,
             price_at_sale: item.harga_jual,
             quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1
           }));

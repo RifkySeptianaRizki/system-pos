@@ -1,11 +1,13 @@
 import React from 'react';
-import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag } from 'lucide-react';
-import { CartItem, Customer, Discount } from '../../types';
+import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors } from 'lucide-react';
+import { CartItem, Customer, Discount, Therapist } from '../../types';
 import PaymentSelector from './PaymentSelector';
 
 interface CartPanelProps {
   cart: CartItem[];
   removeFromCart: (treatmentId: string) => void;
+  therapists?: Therapist[];
+  updateItemTherapist?: (treatmentId: string, therapistId: string) => void;
   subtotal: number;
   discountAmount: number;
   activeDiscount: Discount | null;
@@ -34,6 +36,8 @@ interface CartPanelProps {
 export default function CartPanel({
   cart,
   removeFromCart,
+  therapists = [],
+  updateItemTherapist,
   subtotal,
   discountAmount,
   activeDiscount,
@@ -111,24 +115,45 @@ export default function CartPanel({
       <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
         {cart.length > 0 ? (
           cart.map((item) => (
-            <div key={item.treatment.id} className="flex justify-between items-start border-b border-[#EEEEEE] pb-3">
-              <div className="flex-1 min-w-0 pr-2">
-                <h4 className="text-xs font-bold text-zinc-900 truncate leading-normal">{item.treatment.nama_layanan}</h4>
-                <p className="text-[10px] text-zinc-500 mt-1 font-semibold">
-                  {item.quantity} x Rp {item.treatment.harga_jual.toLocaleString('id-ID')}
-                </p>
+            <div key={item.treatment.id} className="border-b border-[#EEEEEE] pb-3 space-y-2">
+              <div className="flex justify-between items-start">
+                <div className="flex-1 min-w-0 pr-2">
+                  <h4 className="text-xs font-bold text-zinc-900 truncate leading-normal">{item.treatment.nama_layanan}</h4>
+                  <p className="text-[10px] text-zinc-500 mt-1 font-semibold">
+                    {item.quantity} x Rp {item.treatment.harga_jual.toLocaleString('id-ID')}
+                  </p>
+                </div>
+                <div className="text-right flex flex-col items-end flex-shrink-0 ml-2">
+                  <span className="text-xs font-bold text-[#000000] font-mono whitespace-nowrap">
+                    Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
+                  </span>
+                  <button
+                    onClick={() => removeFromCart(item.treatment.id)}
+                    className="text-red-500 mt-1.5 opacity-75 hover:opacity-100 transition-opacity p-1.5 hover:bg-red-50 rounded-xl cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-              <div className="text-right flex flex-col items-end flex-shrink-0 ml-2">
-                <span className="text-xs font-bold text-[#000000] font-mono whitespace-nowrap">
-                  Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
-                </span>
-                <button
-                  onClick={() => removeFromCart(item.treatment.id)}
-                  className="text-red-500 mt-2 opacity-75 hover:opacity-100 transition-opacity p-1.5 hover:bg-red-50 rounded-xl cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+
+              {updateItemTherapist && (
+                <div className="flex items-center gap-2">
+                  <Scissors className="w-3.5 h-3.5 text-zinc-500 flex-shrink-0" />
+                  <select
+                    aria-label={`Pilih Kapster untuk ${item.treatment.nama_layanan}`}
+                    value={item.therapist_id || ''}
+                    onChange={(e) => updateItemTherapist(item.treatment.id, e.target.value)}
+                    className="w-full min-h-[38px] text-xs font-semibold bg-[#EEEEEE] border border-zinc-300 rounded-xl px-2.5 py-1.5 text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
+                  >
+                    <option value="">-- Pilih Kapster --</option>
+                    {therapists.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           ))
         ) : (
