@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { RefreshCw, Banknote, AlertCircle, Sparkles } from 'lucide-react';
-import { Treatment, CartItem, Customer, Discount, CashShift, OfflineTransaction } from '../types';
-import { safeAddToQueue, saveActiveShift, loadActiveShift, clearActiveShift, openSecureDB, updateQueuedTransactionCustomer } from '../utils/storageEngine';
+import { Treatment, CartItem, Customer, Discount, CashShift, OfflineTransaction, SystemUser } from '../types';
+import { safeAddToQueue, saveActiveShift, loadActiveShift, clearActiveShift, openSecureDB, updateQueuedTransactionCustomer, verifyOfflineCredential } from '../utils/storageEngine';
 import { compressImage } from '../lib/imageCompressor';
 import { getFlag } from '../utils/featureFlags';
+import { canDeleteTransaction } from '../utils/accessControl';
+import { hashPassword } from '../utils/crypto';
 
 // Import newly refactored subcomponents
 import ProductCatalog from './pos/ProductCatalog';
@@ -27,10 +29,11 @@ interface POSTerminalViewProps {
   } | null;
   onClearPreFilledCart?: () => void;
   discounts: Discount[];
-  currentUser?: {
+  currentUser?: SystemUser | {
     id: string;
     email: string;
     nama_lengkap: string;
+    role?: SystemUser['role'];
   };
   isAuthReady: boolean;
   offlineQueue?: any[];
@@ -122,6 +125,8 @@ export default function POSTerminalView({
   const [voidReason, setVoidReason] = useState('');
   const [isVoiding, setIsVoiding] = useState(false);
   const [showVoidInput, setShowVoidInput] = useState(false);
+  const [voidError, setVoidError] = useState('');
+  const canDirectVoid = canDeleteTransaction(currentUser as SystemUser);
 
   // --- Shift / Cash Harian ---
   const [activeShift, setActiveShift] = useState<CashShift | null>(null);
@@ -157,7 +162,7 @@ export default function POSTerminalView({
     }
   }, [currentUser]);
 
-  // Sync Shift state
+  // Sync Shift state & recalculate expected_cash from shift transactions
   const fetchCashShifts = async () => {
     if (!isOnline || !activeShift?.id) return;
     try {
@@ -170,8 +175,40 @@ export default function POSTerminalView({
 
       if (error) throw error;
       if (data) {
-        setActiveShift(data as CashShift);
-        await saveActiveShift(data);
+        const startingCash = Number(data.starting_cash) || 0;
+        let onlineCashSum = 0;
+        const { data: shiftTxs } = await supabase
+          .from('transactions')
+          .select('total_amount, payment_method, status')
+          .eq('shift_id', activeShift.id)
+          .eq('status', 'Done');
+
+        if (Array.isArray(shiftTxs)) {
+          onlineCashSum = shiftTxs
+            .filter((t: any) => String(t.payment_method || '').toLowerCase() === 'cash')
+            .reduce((sum: number, t: any) => sum + (Number(t.total_amount) || 0), 0);
+        }
+
+        const offlineCashSum = Array.isArray(offlineQueue)
+          ? offlineQueue
+              .filter(item =>
+                item.type === 'CREATE_TRANSACTION' &&
+                String(item.metadata?.payment_method || '').toLowerCase() === 'cash' &&
+                (!item.metadata?.shift_id || item.metadata.shift_id === activeShift.id)
+              )
+              .reduce((sum, item) => sum + (Number(item.metadata?.total_amount) || 0), 0)
+          : 0;
+
+        const mergedShift: CashShift = {
+          ...(data as CashShift),
+          expected_cash: Math.max(
+            startingCash + onlineCashSum + offlineCashSum,
+            Number(data.expected_cash) || 0,
+            Number(activeShift.expected_cash) || 0
+          )
+        };
+        setActiveShift(mergedShift);
+        await saveActiveShift(mergedShift);
       }
     } catch (err) {
       console.error('Failed to verify shift on server:', err);
@@ -239,7 +276,42 @@ export default function POSTerminalView({
     if (!activeShift?.id || !actualCashInput || !isAuthReady) return;
 
     const actualCash = parseFloat(actualCashInput);
-    const expectedCash = activeShift.expected_cash;
+    const startingCash = Number(activeShift.starting_cash) || 0;
+    let onlineCashSum = 0;
+
+    if (isOnline) {
+      try {
+        const { supabase } = await import('../lib/supabaseClient');
+        const { data: shiftTxs } = await supabase
+          .from('transactions')
+          .select('total_amount, payment_method, status')
+          .eq('shift_id', activeShift.id)
+          .eq('status', 'Done');
+
+        if (Array.isArray(shiftTxs)) {
+          onlineCashSum = shiftTxs
+            .filter((t: any) => String(t.payment_method || '').toLowerCase() === 'cash')
+            .reduce((sum: number, t: any) => sum + (Number(t.total_amount) || 0), 0);
+        }
+      } catch (err) {
+        console.warn('Failed to fetch shift transactions for expected_cash:', err);
+      }
+    }
+
+    const offlineCashSum = Array.isArray(offlineQueue)
+      ? offlineQueue
+          .filter(item =>
+            item.type === 'CREATE_TRANSACTION' &&
+            String(item.metadata?.payment_method || '').toLowerCase() === 'cash' &&
+            (!item.metadata?.shift_id || item.metadata.shift_id === activeShift.id)
+          )
+          .reduce((sum, item) => sum + (Number(item.metadata?.total_amount) || 0), 0)
+      : 0;
+
+    const expectedCash = Math.max(
+      startingCash + onlineCashSum + offlineCashSum,
+      Number(activeShift.expected_cash) || startingCash
+    );
 
     const payload = {
       id: activeShift.id,
@@ -472,6 +544,7 @@ export default function POSTerminalView({
       customer_name: finalCustomerName,
       customer_phone: finalCustomerPhone,
       processed_by: cleanCashierId,
+      shift_id: activeShift?.id || null,
       operator_name: activeShift?.operator_name || undefined,
       appointment_id: activeAppointmentId,
       discount_id: activeCustomer.discount_id || undefined,
@@ -506,6 +579,7 @@ export default function POSTerminalView({
           customer_name: tx.customer_name,
           customer_phone: tx.customer_phone,
           processed_by: tx.processed_by,
+          shift_id: tx.shift_id || null,
           appointment_id: tx.appointment_id || null,
           discount_id: tx.discount_id || null,
           discount_amount: tx.discount_amount,
@@ -567,6 +641,18 @@ export default function POSTerminalView({
     } else {
       await safeAddToQueue({ type: 'CREATE_TRANSACTION', payload: tx });
       onRefreshQueues();
+    }
+
+    if (activeShift && paymentMethod === 'Cash') {
+      const updatedShift: CashShift = {
+        ...activeShift,
+        expected_cash: (Number(activeShift.expected_cash) || 0) + grandTotal
+      };
+      setActiveShift(updatedShift);
+      await saveActiveShift(updatedShift);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('shift-updated'));
+      }
     }
 
     onAddTransaction(grandTotal, updatedCusts, activeAppointmentId);
@@ -692,33 +778,116 @@ export default function POSTerminalView({
     setActiveAppointmentId(undefined);
     setLastTransactionId(null);
     setVoidReason('');
+    setVoidError('');
     setShowVoidInput(false);
   };
 
-  const handleVoidTransaction = async () => {
+  const handleVoidTransaction = async (ownerAuth?: { identifier: string; password: string }) => {
     if (!lastTransactionId || !voidReason.trim()) return;
+    setVoidError('');
+
+    let authorizedVoidBy = currentUser?.id;
+
+    if (!canDirectVoid) {
+      const identifier = ownerAuth?.identifier?.trim() || '';
+      const password = ownerAuth?.password || '';
+      if (!identifier || !password) {
+        setVoidError('Masukkan Email/Username dan Password/PIN Owner untuk otorisasi Void.');
+        return;
+      }
+
+      if (isOnline) {
+        try {
+          const { supabase } = await import('../lib/supabaseClient');
+          const { data: saltRows, error: saltError } = await supabase.rpc('get_user_salt', {
+            p_identifier: identifier
+          });
+          if (saltError || !saltRows?.length) {
+            setVoidError('Akun Owner tidak ditemukan.');
+            return;
+          }
+          const saltRow = saltRows[0];
+          if (!saltRow.is_active) {
+            setVoidError('Akun Owner tidak aktif.');
+            return;
+          }
+          const computedHash = await hashPassword(password, saltRow.salt);
+          const { data: profileRows, error: profileError } = await supabase.rpc('verify_user_credentials', {
+            p_identifier: identifier,
+            p_computed_hash: computedHash
+          });
+          if (profileError || !profileRows?.length) {
+            setVoidError('Password/PIN Owner salah.');
+            return;
+          }
+          const ownerProfile = profileRows[0];
+          if (ownerProfile.role !== 'Owner/Manager') {
+            setVoidError('Akses ditolak: hanya Owner/Manager yang dapat mengotorisasi Void.');
+            return;
+          }
+          authorizedVoidBy = ownerProfile.id;
+        } catch (err) {
+          console.error('Owner verification failed:', err);
+          setVoidError('Gagal memverifikasi otorisasi Owner.');
+          return;
+        }
+      } else {
+        const offlineVerify = await verifyOfflineCredential(identifier, password);
+        if (!offlineVerify.success || !offlineVerify.profile) {
+          setVoidError(offlineVerify.error || 'Password/PIN Owner offline tidak valid.');
+          return;
+        }
+        if (offlineVerify.profile.role !== 'Owner/Manager') {
+          setVoidError('Akses ditolak: hanya Owner/Manager yang dapat mengotorisasi Void.');
+          return;
+        }
+        authorizedVoidBy = offlineVerify.profile.id;
+      }
+    }
+
+    if (!authorizedVoidBy) {
+      setVoidError('Akses ditolak: identitas pengotorisasi Void tidak valid.');
+      return;
+    }
+
     setIsVoiding(true);
     try {
       if (isOnline) {
         const { supabase } = await import('../lib/supabaseClient');
         const { error } = await supabase.from('transactions').update({
           status: 'Voided',
-          voided_by: currentUser?.id || 'd0000000-0000-0000-0000-000000000001',
+          voided_by: authorizedVoidBy,
           voided_at: new Date().toISOString(),
           void_reason: voidReason
         }).eq('id', lastTransactionId);
 
         if (error) throw error;
+
+        if (activeShift && paymentMethod === 'Cash') {
+          const updatedShift: CashShift = {
+            ...activeShift,
+            expected_cash: Math.max(
+              Number(activeShift.starting_cash) || 0,
+              (Number(activeShift.expected_cash) || 0) - grandTotal
+            )
+          };
+          setActiveShift(updatedShift);
+          await saveActiveShift(updatedShift);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('shift-updated'));
+          }
+        }
+
         alert('Transaksi berhasil di-void.');
+        handleCloseReceipt();
       } else {
-        alert('Anda sedang offline. Void hanya dapat dilakukan secara online.');
+        setVoidError('Anda sedang offline. Void hanya dapat dilakukan secara online.');
       }
     } catch (err) {
       console.error('Failed to void transaction:', err);
-      alert('Gagal melakukan void transaksi.');
+      setVoidError('Gagal melakukan void transaksi. Periksa koneksi atau izin akses.');
     } finally {
       setIsVoiding(false);
-      handleCloseReceipt();
     }
   };
 
@@ -980,6 +1149,7 @@ export default function POSTerminalView({
       <ReceiptModal
         isOpen={isCheckoutSuccessOpen}
         onClose={handleCloseReceipt}
+        transactionId={lastTransactionId}
         activeShift={activeShift}
         capturedCustomerName={capturedCustomerName}
         activeCustomer={activeCustomer}
@@ -999,6 +1169,9 @@ export default function POSTerminalView({
         setVoidReason={setVoidReason}
         handleVoidTransaction={handleVoidTransaction}
         isVoiding={isVoiding}
+        canDirectVoid={canDirectVoid}
+        voidError={voidError}
+        setVoidError={setVoidError}
       />
 
       {/* Customer Post-Checkout Capture link (V2) */}

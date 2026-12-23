@@ -1,10 +1,11 @@
 import React from 'react';
-import { CheckCircle, FileText, Phone, Instagram, MapPin, Sparkle, Heart, Wallet, RotateCcw } from 'lucide-react';
+import { CheckCircle, FileText, Phone, Instagram, MapPin, Sparkle, Heart, Wallet, RotateCcw, Lock, AlertCircle } from 'lucide-react';
 import { CartItem, Customer, Discount, CashShift } from '../../types';
 
 interface ReceiptModalProps {
   isOpen: boolean;
   onClose: () => void;
+  transactionId?: string | null;
   activeShift: CashShift | null;
   capturedCustomerName: string;
   activeCustomer: Customer;
@@ -22,13 +23,17 @@ interface ReceiptModalProps {
   setShowVoidInput: (show: boolean) => void;
   voidReason: string;
   setVoidReason: (reason: string) => void;
-  handleVoidTransaction: () => void;
+  handleVoidTransaction: (ownerAuth?: { identifier: string; password: string }) => void;
   isVoiding: boolean;
+  canDirectVoid?: boolean;
+  voidError?: string;
+  setVoidError?: (err: string) => void;
 }
 
 export default function ReceiptModal({
   isOpen,
   onClose,
+  transactionId,
   activeShift,
   capturedCustomerName,
   activeCustomer,
@@ -48,14 +53,22 @@ export default function ReceiptModal({
   setVoidReason,
   handleVoidTransaction,
   isVoiding,
+  canDirectVoid = false,
+  voidError = '',
+  setVoidError,
 }: ReceiptModalProps) {
-  if (!isOpen) return null;
-
-  // State to capture actual cash received from customer
+  // State hooks MUST be called unconditionally before early return
   const [customCashPaid, setCustomCashPaid] = React.useState<string>('');
+  const [ownerIdentifier, setOwnerIdentifier] = React.useState<string>('');
+  const [ownerPassword, setOwnerPassword] = React.useState<string>('');
+
+  if (!isOpen) return null;
 
   const currentCustomerName = CHECKOUT_V2_ENABLED ? capturedCustomerName : activeCustomer.name;
   const kasirName = (activeShift?.operator_name || 'Front Desk').toUpperCase();
+  const receiptNumber = transactionId
+    ? `INV-${transactionId.slice(0, 8).toUpperCase()}`
+    : `INV-${Date.now().toString(36).toUpperCase()}`;
   const formattedDate = new Date().toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const formattedTime = new Date().toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
   
@@ -140,7 +153,7 @@ export default function ReceiptModal({
               <div className="flex w-full">
                 <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>No. Nota</span>
                 <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                <span className="font-bold">10{activeShift?.id || 245}</span>
+                <span className="font-bold whitespace-nowrap">{receiptNumber}</span>
               </div>
               <div className="flex w-full">
                 <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Tanggal</span>
@@ -327,34 +340,80 @@ export default function ReceiptModal({
 
           {!showVoidInput ? (
             <button
-              onClick={() => setShowVoidInput(true)}
-              className="w-full bg-[#EEEEEE] text-red-600 font-bold uppercase tracking-wider text-[10px] py-3 rounded-xl hover:bg-red-50 transition-colors border border-zinc-300 cursor-pointer"
+              onClick={() => {
+                setVoidError?.('');
+                setShowVoidInput(true);
+              }}
+              className="w-full bg-[#EEEEEE] text-red-600 font-bold uppercase tracking-wider text-[10px] py-3 rounded-xl hover:bg-red-50 transition-colors border border-zinc-300 cursor-pointer flex items-center justify-center gap-1.5"
             >
-              Void Transaksi (Pembatalan)
+              {!canDirectVoid && <Lock className="w-3.5 h-3.5" />}
+              {canDirectVoid ? 'Void Transaksi (Pembatalan)' : 'Void Transaksi (Otorisasi Owner)'}
             </button>
           ) : (
-            <div className="bg-[#EEEEEE] border border-zinc-300 rounded-2xl p-3.5 space-y-3.5 mt-2">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-red-600 text-left">Alasan Void Transaksi:</p>
+            <div className="bg-[#EEEEEE] border border-zinc-300 rounded-2xl p-3.5 space-y-3 mt-2 text-left">
+              <div className="flex items-center justify-between">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-red-600 flex items-center gap-1">
+                  {!canDirectVoid && <Lock className="w-3 h-3" />}
+                  {canDirectVoid ? 'Alasan Void Transaksi:' : 'Otorisasi Owner & Alasan Void:'}
+                </p>
+              </div>
+
+              {voidError && (
+                <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold flex items-start gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
+                  <span>{voidError}</span>
+                </div>
+              )}
+
+              {!canDirectVoid && (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={ownerIdentifier}
+                    onChange={(e) => { setOwnerIdentifier(e.target.value); setVoidError?.(''); }}
+                    placeholder="Email / Username Owner (mis. owner)"
+                    className="w-full text-xs p-2.5 rounded-xl border border-zinc-300 bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-semibold"
+                  />
+                  <input
+                    type="password"
+                    value={ownerPassword}
+                    onChange={(e) => { setOwnerPassword(e.target.value); setVoidError?.(''); }}
+                    placeholder="Password / PIN Owner"
+                    className="w-full text-xs p-2.5 rounded-xl border border-zinc-300 bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-semibold"
+                  />
+                </div>
+              )}
+
               <input
                 type="text"
                 value={voidReason}
-                onChange={(e) => setVoidReason(e.target.value)}
-                placeholder="Contoh: Salah input harga / Salah item..."
+                onChange={(e) => { setVoidReason(e.target.value); setVoidError?.(''); }}
+                placeholder="Alasan Void (mis. Salah input harga / item)..."
                 className="w-full text-xs p-2.5 rounded-xl border border-zinc-300 bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-semibold"
               />
               <div className="flex gap-2 font-sans">
                 <button
-                  onClick={() => setShowVoidInput(false)}
+                  onClick={() => {
+                    setShowVoidInput(false);
+                    setVoidError?.('');
+                    setOwnerPassword('');
+                  }}
                   className="flex-1 bg-white border border-zinc-300 text-[#000000] font-bold uppercase tracking-wider text-[9px] py-2 rounded-xl cursor-pointer hover:bg-[#EEEEEE]"
                 >
                   Batal
                 </button>
                 <button
-                  onClick={handleVoidTransaction}
-                  disabled={isVoiding || !voidReason.trim()}
+                  onClick={() => {
+                    if (canDirectVoid) {
+                      handleVoidTransaction();
+                    } else {
+                      handleVoidTransaction({ identifier: ownerIdentifier, password: ownerPassword });
+                    }
+                  }}
+                  disabled={isVoiding || !voidReason.trim() || (!canDirectVoid && (!ownerIdentifier.trim() || !ownerPassword))}
                   className="flex-1 bg-red-600 text-white font-bold uppercase tracking-wider text-[9px] py-2 rounded-xl cursor-pointer hover:bg-red-700 disabled:opacity-50"
                 >
-                  {isVoiding ? 'Memproses...' : 'Konfirmasi'}
+                  {isVoiding ? 'Memproses...' : 'Konfirmasi Void'}
                 </button>
               </div>
             </div>

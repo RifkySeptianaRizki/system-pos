@@ -624,6 +624,7 @@ async function doFlushMutationQueue() {
           text: async () => JSON.stringify(error || data)
         };
       } else if (mut.type === 'CREATE_TRANSACTION' || mut.type === 'UPDATE_TRANSACTION') {
+        const hasCartItems = Array.isArray(mut.payload.cart) && mut.payload.cart.length > 0;
         const query = supabase
           .from('transactions')
           .upsert({
@@ -639,7 +640,7 @@ async function doFlushMutationQueue() {
             payment_method: mut.payload.payment_method,
             offline_sender: mut.payload.offline_sender || null,
             offline_media: mut.payload.offline_media || null,
-            status: mut.payload.status || 'Done',
+            status: hasCartItems ? 'Draft' : (mut.payload.status || 'Done'),
             total_amount: mut.payload.total_amount,
             shift_id: mut.payload.shift_id || null,
             created_at: mut.payload.created_at,
@@ -657,16 +658,20 @@ async function doFlushMutationQueue() {
             text: async () => JSON.stringify(error)
           };
         } else {
-          if (mut.payload.cart && mut.payload.cart.length > 0) {
+          if (hasCartItems) {
+            // Clear any partial items on retry before inserting to prevent duplicate rows
+            await supabase.from('transaction_items').delete().eq('transaction_id', mut.payload.id);
+
             const itemsToInsert = mut.payload.cart.map((item) => ({
               transaction_id: mut.payload.id,
               service_id: item.service_id,
-              price_at_sale: item.harga_jual
+              price_at_sale: item.harga_jual,
+              quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1
             }));
 
             const itemsQuery = supabase
               .from('transaction_items')
-              .upsert(itemsToInsert);
+              .insert(itemsToInsert);
             itemsQuery.headers['X-Correlation-Id'] = mut.correlationId || 'NO_CORRELATION';
             const { error: itemsErr, status: itemsStatus } = await itemsQuery;
 
@@ -678,7 +683,18 @@ async function doFlushMutationQueue() {
                 text: async () => JSON.stringify(itemsErr)
               };
             } else {
-              response = {
+              // Promote to Done after items exist so server trigger calculates price * quantity
+              const { error: doneErr, status: doneStatus } = await supabase
+                .from('transactions')
+                .update({ status: mut.payload.status || 'Done', synchronized_at: new Date().toISOString() })
+                .eq('id', mut.payload.id);
+
+              response = doneErr ? {
+                ok: false,
+                status: doneStatus,
+                json: async () => doneErr,
+                text: async () => JSON.stringify(doneErr)
+              } : {
                 ok: true,
                 status: 201,
                 json: async () => ({ message: 'OK' }),
@@ -884,6 +900,11 @@ async function doFlushMutationQueue() {
           const errText = await response.text().catch(() => response.statusText);
           failCount++;
           lastErrorMsg = `Sync failure ${response.status}: ${errText}`;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('fsrms-soft-alert', {
+              detail: { reason: `Gagal sinkronisasi ${mut.type} (${response.status}): ${errText}` }
+            }));
+          }
           await emitError({
             correlationId: mut.correlationId || 'NO_CORRELATION',
             eventType: 'SYNC_FAILURE',

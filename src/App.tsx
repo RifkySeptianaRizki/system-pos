@@ -198,7 +198,7 @@ export default function App() {
 
   // Network connection state reading from native browser API
   const [isOnline, setIsOnline] = useState(typeof window !== 'undefined' ? navigator.onLine : true);
-  const { offlineQueue, quarantinedCount: hookQuarantinedCount, activeShift, systemSnapshot, clockDrift, integrityReport, onlineSalesData, refetch: refetchDashboard } = useDashboardData(isOnline, userRole);
+  const { offlineQueue, quarantinedCount: hookQuarantinedCount, activeShift, systemSnapshot, clockDrift, integrityReport, onlineSalesData, refetch: refetchDashboard } = useDashboardData(isOnline, userRole, isLoggedIn);
   const pendingSyncCount = offlineQueue.length;
   const quarantinedCount = hookQuarantinedCount;
   const syncStatus = selectSyncStatus(isOnline, pendingSyncCount, quarantinedCount);
@@ -487,7 +487,7 @@ export default function App() {
   const averageTicketSize = useMemo(() => selectAverageTicketSize(totalSalesToday, successTransactionsCount), [totalSalesToday, successTransactionsCount]);
   const paymentMethodSplits = useMemo(() => selectPaymentMethodSplits(onlineSalesData.rawTxs, offlineQueue), [onlineSalesData.rawTxs, offlineQueue]);
   const membershipTierCounts = useMemo(() => selectMembershipTierCounts(customers), [customers]);
-  const shiftSummary = useMemo(() => selectShiftSummary(activeShift, onlineSalesData.rawTxs), [activeShift, onlineSalesData.rawTxs]);
+  const shiftSummary = useMemo(() => selectShiftSummary(activeShift, onlineSalesData.rawTxs, offlineQueue), [activeShift, onlineSalesData.rawTxs, offlineQueue]);
   const bookingStats = useMemo(() => selectBookingStatistics(appointments), [appointments]);
   const systemDiagnostics = useMemo(() => selectSystemDiagnostics(userRole, systemSnapshot, clockDrift, integrityReport), [userRole, systemSnapshot, clockDrift, integrityReport]);
   const safeModeViewModel = useMemo(() => ({
@@ -792,24 +792,16 @@ export default function App() {
       const queueLength = await getQueueCount();
       console.log('[SYNC-TRACE][6a] Queue depth =', queueLength);
       if (queueLength > 0) {
-        const hasSW = 'serviceWorker' in navigator;
-        const hasController = !!navigator.serviceWorker?.controller;
-        console.log('[SYNC-TRACE][6b] hasSW =', hasSW, '| hasController =', hasController);
-        if (hasSW && hasController) {
-          console.log('[SYNC-TRACE][6c] Posting BACKGROUND_SYNC_TRIGGER to Service Worker...');
-          navigator.serviceWorker.controller.postMessage({ type: 'BACKGROUND_SYNC_TRIGGER' });
-          console.log('[SYNC-TRACE][6d] postMessage sent. Waiting for SW to call backgroundSyncFlush().');
-          return;
-        }
-        // Fallback: run on main thread only when Service Worker is not controlling
-        console.warn('[SYNC-TRACE][6e] No SW controller — running flushMutationQueue() on MAIN THREAD as fallback.');
+        // Run syncEngine on main thread so all mutation types, shift_id, qty, and UI alerts work consistently
+        console.log('[SYNC-TRACE][6b] Running flushMutationQueue() on main thread...');
         const { flushMutationQueue } = await import('./utils/syncEngine');
         await flushMutationQueue();
       } else {
         console.log('[SYNC-TRACE][6f] Queue is empty — sync skipped.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Critical failure executing FIFO sync:", err);
+      setSoftAlert({ reason: `Sinkronisasi gagal: ${err?.message || 'Kesalahan jaringan'}` });
     }
   };
 
@@ -1253,6 +1245,12 @@ export default function App() {
   const handleTabChange = (tab: string) => {
     setCurrentTab(tab);
   };
+
+  useEffect(() => {
+    if (currentTab === 'dashboard' && isLoggedIn) {
+      refetchDashboard();
+    }
+  }, [currentTab, isLoggedIn]);
 
   // Helper title strings
   const getTabTitle = () => {

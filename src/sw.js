@@ -174,8 +174,13 @@ async function backgroundSyncFlush() {
     }
   }
 
-  // Step 2: Coalesce mutations to reduce request storms
-  const coalescedMutations = batchCoalesceMutations(decryptedMutations);
+  // Step 2: Coalesce mutations & sort parent entities before transactions before close shift
+  const coalescedMutations = batchCoalesceMutations(decryptedMutations).sort((a, b) => {
+    const rank = (t) =>
+      t === 'CREATE_CASH_SHIFT' || t === 'CREATE_CUSTOMER' || t === 'CREATE_SERVICE' || t === 'CREATE_THERAPIST' ? 0 :
+      t === 'CLOSE_CASH_SHIFT' ? 2 : 1;
+    return rank(a.type) - rank(b.type);
+  });
   console.log(`Service Worker Sync: Coalesced ${decryptedMutations.length} mutations down to ${coalescedMutations.length}`);
 
 
@@ -321,10 +326,41 @@ async function backgroundSyncFlush() {
           throw new Error(`Service upsert failed [${response.status}]: ${errBody}`);
         }
 
+      } else if (mut.type === 'CREATE_CASH_SHIFT') {
+        response = await fetch(`${supabaseUrl}/rest/v1/cash_shifts`, {
+          method: 'POST',
+          headers: {
+            ...headers,
+            'Prefer': 'resolution=merge-duplicates,return=representation'
+          },
+          body: JSON.stringify({
+            id: mut.payload.id,
+            cashier_id: mut.payload.cashier_id,
+            operator_name: mut.payload.operator_name || null,
+            starting_cash: mut.payload.starting_cash,
+            expected_cash: mut.payload.expected_cash,
+            status: mut.payload.status || 'Open',
+            start_time: mut.payload.start_time || new Date().toISOString()
+          })
+        });
+
+      } else if (mut.type === 'CLOSE_CASH_SHIFT') {
+        response = await fetch(`${supabaseUrl}/rest/v1/cash_shifts?id=eq.${mut.payload.id}`, {
+          method: 'PATCH',
+          headers: {
+            ...headers,
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({
+            end_time: mut.payload.end_time || new Date().toISOString(),
+            actual_cash: mut.payload.actual_cash,
+            expected_cash: mut.payload.expected_cash,
+            status: 'Closed'
+          })
+        });
+
       } else if (mut.type === 'CREATE_TRANSACTION' || mut.type === 'UPDATE_TRANSACTION') {
-        // FIX: Direct REST upsert ke tabel transactions.
-        // RPC upsert_transaction tidak ada di schema — gunakan Prefer: resolution=merge-duplicates
-        // agar operasi ini idempoten dan aman untuk retry.
+        const hasCartItems = Array.isArray(mut.payload.cart) && mut.payload.cart.length > 0;
         response = await fetch(`${supabaseUrl}/rest/v1/transactions`, {
           method: 'POST',
           headers: {
@@ -333,15 +369,19 @@ async function backgroundSyncFlush() {
           },
           body: JSON.stringify({
             id: mut.payload.id,
-            customer_id: mut.payload.customer_id,
+            session_id: mut.payload.session_id || crypto.randomUUID(),
+            customer_id: mut.payload.customer_id || null,
+            customer_name: mut.payload.customer_name || null,
+            customer_phone: mut.payload.customer_phone || null,
             processed_by: mut.payload.processed_by,
+            shift_id: mut.payload.shift_id || null,
             appointment_id: mut.payload.appointment_id || null,
             discount_id: mut.payload.discount_id || null,
             discount_amount: mut.payload.discount_amount || 0,
             payment_method: mut.payload.payment_method,
             offline_sender: mut.payload.offline_sender || null,
             offline_media: mut.payload.offline_media || null,
-            status: mut.payload.status || 'Done',
+            status: hasCartItems ? 'Draft' : (mut.payload.status || 'Done'),
             total_amount: mut.payload.total_amount,
             created_at: mut.payload.created_at,
             synchronized_at: new Date().toISOString()
@@ -353,20 +393,23 @@ async function backgroundSyncFlush() {
           throw new Error(`Transaction upsert failed [${response.status}]: ${errBody}`);
         }
 
-        // Step B: Upsert cart items ke transaction_items
-        if (mut.payload.cart && mut.payload.cart.length > 0) {
+        // Step B: Insert cart items ke transaction_items (dengan quantity)
+        if (hasCartItems) {
+          await fetch(`${supabaseUrl}/rest/v1/transaction_items?transaction_id=eq.${mut.payload.id}`, {
+            method: 'DELETE',
+            headers
+          });
+
           const itemsToInsert = mut.payload.cart.map(item => ({
             transaction_id: mut.payload.id,
             service_id: item.service_id,
-            price_at_sale: item.harga_jual
+            price_at_sale: item.harga_jual,
+            quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1
           }));
 
           const itemResponse = await fetch(`${supabaseUrl}/rest/v1/transaction_items`, {
             method: 'POST',
-            headers: {
-              ...headers,
-              'Prefer': 'resolution=merge-duplicates'
-            },
+            headers,
             body: JSON.stringify(itemsToInsert)
           });
 
@@ -374,6 +417,18 @@ async function backgroundSyncFlush() {
             const errBody = await itemResponse.text().catch(() => itemResponse.statusText);
             throw new Error(`Cart items push failed [${itemResponse.status}]: ${errBody}`);
           }
+
+          response = await fetch(`${supabaseUrl}/rest/v1/transactions?id=eq.${mut.payload.id}`, {
+            method: 'PATCH',
+            headers: {
+              ...headers,
+              'Prefer': 'return=representation'
+            },
+            body: JSON.stringify({
+              status: mut.payload.status || 'Done',
+              synchronized_at: new Date().toISOString()
+            })
+          });
         }
       }
 

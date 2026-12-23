@@ -25,7 +25,7 @@ const getAsiaJakartaYesterdayStart = (todayStartStr: string) => {
 };
 
 
-export function useDashboardData(isOnline: boolean, userRole: string) {
+export function useDashboardData(isOnline: boolean, userRole: string, isLoggedIn = true) {
   const [offlineQueue, setOfflineQueue] = useState<any[]>([]);
   const [quarantinedCount, setQuarantinedCount] = useState<number>(0);
   const [activeShift, setActiveShift] = useState<any | null>(null);
@@ -47,9 +47,29 @@ export function useDashboardData(isOnline: boolean, userRole: string) {
         loadActiveShift().catch(() => null)
       ]);
 
+      // If Owner has no local active shift in IDB, fetch latest Open shift from Supabase (store-wide)
+      let resolvedShift = shiftData;
+      if (!resolvedShift && isOwner && isOnline) {
+        try {
+          const { supabase, isSupabaseReady } = await import('../lib/supabaseClient');
+          if (isSupabaseReady) {
+            const { data: openShift } = await supabase
+              .from('cash_shifts')
+              .select('*')
+              .eq('status', 'Open')
+              .order('start_time', { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            if (openShift) resolvedShift = openShift;
+          }
+        } catch (err) {
+          console.warn('Failed to fetch store-wide open shift for Owner:', err);
+        }
+      }
+
       setOfflineQueue(queueItems || []);
       setQuarantinedCount(quarantinedItems?.length || 0);
-      setActiveShift(shiftData);
+      setActiveShift(resolvedShift);
 
       // 2. Role-Gated Telemetry Queries (Skipped for Cashiers)
       if (isOwner) {
@@ -107,18 +127,25 @@ export function useDashboardData(isOnline: boolean, userRole: string) {
       window.removeEventListener('focus', handleRevalidate);
       window.removeEventListener('visibilitychange', handleRevalidate);
     };
-  }, [userRole, isOnline]);
+  }, [userRole, isOnline, isLoggedIn]);
 
   const { data: onlineSalesData, isLoading: isLoadingOnline, refetch: refetchOnline } = useQuery({
-    queryKey: ['dashboard-sales', getAsiaJakartaStartOfDay()],
+    queryKey: ['dashboard-sales', getAsiaJakartaStartOfDay(), userRole, isLoggedIn],
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchInterval: isOnline && isLoggedIn ? 30000 : false,
     queryFn: async () => {
       const { supabase, isSupabaseReady } = await import('../lib/supabaseClient');
       if (!isSupabaseReady) throw new Error('Supabase credentials not ready');
       const startOfDay = getAsiaJakartaStartOfDay();
       const startOfYesterday = getAsiaJakartaYesterdayStart(startOfDay);
+      const startOfDayMs = new Date(startOfDay).getTime();
+      const startOfYesterdayMs = new Date(startOfYesterday).getTime();
 
-      // Query 1: Today's and Yesterday's transactions (fast-path)
-      const { data: allTxs, error: txsError } = await supabase
+      // Query 1: All non-void transactions today & yesterday across entire store (no shift_id/processed_by/limit filter)
+      let allTxs: any[] | null = null;
+      const primaryRes = await supabase
         .from('transactions')
         .select(`
           id, 
@@ -126,17 +153,55 @@ export function useDashboardData(isOnline: boolean, userRole: string) {
           created_at,
           customer_id,
           payment_method,
+          shift_id,
+          status,
+          voided_at,
           transaction_items (
-            service_id
+            service_id,
+            quantity
           )
         `)
-        .eq('status', 'Done')
-        .gte('created_at', startOfYesterday);
-        
-      if (txsError) throw txsError;
+        .neq('status', 'Voided')
+        .is('voided_at', null)
+        .gte('created_at', new Date(startOfYesterdayMs).toISOString());
 
-      const todayTxs = allTxs?.filter((tx: any) => tx.created_at && tx.created_at >= startOfDay) || [];
-      const yesterdayTxs = allTxs?.filter((tx: any) => tx.created_at && tx.created_at >= startOfYesterday && tx.created_at < startOfDay) || [];
+      if (primaryRes.error) {
+        // Fallback if transaction_items.quantity column is not yet migrated
+        const fallbackRes = await supabase
+          .from('transactions')
+          .select(`
+            id, 
+            total_amount,
+            created_at,
+            customer_id,
+            payment_method,
+            shift_id,
+            status,
+            voided_at,
+            transaction_items (
+              service_id
+            )
+          `)
+          .neq('status', 'Voided')
+          .is('voided_at', null)
+          .gte('created_at', new Date(startOfYesterdayMs).toISOString());
+        if (fallbackRes.error) throw fallbackRes.error;
+        allTxs = fallbackRes.data;
+      } else {
+        allTxs = primaryRes.data;
+      }
+
+      const todayTxs = allTxs?.filter((tx: any) => {
+        if (!tx.created_at) return false;
+        const ts = new Date(tx.created_at).getTime();
+        return ts >= startOfDayMs;
+      }) || [];
+
+      const yesterdayTxs = allTxs?.filter((tx: any) => {
+        if (!tx.created_at) return false;
+        const ts = new Date(tx.created_at).getTime();
+        return ts >= startOfYesterdayMs && ts < startOfDayMs;
+      }) || [];
 
       // Query 2: Historical daily revenue aggregates
       let serverRevenue: Array<{ date: string; total: number }> = [];
@@ -158,7 +223,8 @@ export function useDashboardData(isOnline: boolean, userRole: string) {
         const { data: fallbackTxs, error: fallbackError } = await supabase
           .from('transactions')
           .select('total_amount, created_at')
-          .eq('status', 'Done');
+          .neq('status', 'Voided')
+          .is('voided_at', null);
 
         if (fallbackError) throw fallbackError;
 
@@ -188,7 +254,8 @@ export function useDashboardData(isOnline: boolean, userRole: string) {
       todayTxs?.forEach((tx: any) => {
          tx.transaction_items?.forEach((item: any) => {
             if (item.service_id) {
-               serviceCounts[item.service_id] = (serviceCounts[item.service_id] || 0) + 1;
+               const qty = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+               serviceCounts[item.service_id] = (serviceCounts[item.service_id] || 0) + qty;
             }
          });
          
@@ -212,7 +279,7 @@ export function useDashboardData(isOnline: boolean, userRole: string) {
         hourlyActivity
       };
     },
-    enabled: isOnline,
+    enabled: isOnline && isLoggedIn,
   });
 
   return {
