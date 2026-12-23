@@ -94,21 +94,22 @@ Transformasi aplikasi menjadi **Fenina Barbershop POS** dicatat per commit di [d
 | Commit 2 (`30a7fbd`) | ✅ | Rebrand UI **Fenina Barbershop**, logo WebP (`6.1 KB`), & terminologi Barbershop |
 | Commit 3 (`ddb2b6d`) | ✅ | Fix `shift_id`, sync offline, `No. Nota` unik (`INV-XXXXXXXX`), `expected_cash`, Dashboard Owner, total `price * quantity`, & proteksi Void Owner |
 | Commit 4 (`3ffaa47`) | ✅ | Dropdown **Pilih Kapster** per item keranjang (`transaction_items.therapist_id`) & papan **Antrean Walk-in** 1-klik masuk kasir |
+| Commit 5 (`061e953`) | ✅ | Redesign Bento-grid, collapsible sidebar, floating pill navbar, layout tablet Android (`<=1024px`), POS overhaul, & kirim struk WhatsApp (`wa.me`) |
 
-### Yang Diperbaiki
+### Yang Diperbaiki & Ditambahkan
 - Komentar RLS `storage.objects` di `supabase/schema.sql` dan penerusan `refresh_token` / `setSession` di `useAuth.ts` (`310d34f`).
 - Rebrand penuh menjadi **Fenina Barbershop** dengan logo WebP (`6.1 KB`), palet **Black / Ivory / Off-White / White**, dan terminologi Barbershop (`30a7fbd`).
 - Pelacakan `shift_id` pada transaksi online & offline, perbaikan alur sinkronisasi offline (`App.tsx`, `syncEngine.js`, `src/sw.js`), dan pembersihan data shift dummy `bbbbbbbb-...`.
 - Perbaikan `No. Nota` unik di `ReceiptModal.tsx` (`INV-XXXXXXXX`), perhitungan ulang `expected_cash` saat tutup shift (`starting_cash + transaksi Tunai shift aktif`), agregasi Dashboard Owner seluruh toko berbasis WIB, rumus total server `price * quantity`, serta proteksi tombol **Void** dengan otorisasi akun/PIN Owner + perbaikan *Rules of Hooks* (`ddb2b6d`).
-- **Fitur Baru:** Penambahan dropdown **Pilih Kapster** per item di keranjang kasir (tersimpan ke `transaction_items.therapist_id` & tampil di struk) serta halaman **Antrean Walk-in & Kursi Kapster** dengan tombol 1-klik **Masuk Kasir**.
+- Penambahan dropdown **Pilih Kapster** per item di keranjang kasir (tersimpan ke `transaction_items.therapist_id` & tampil di struk) serta halaman **Antrean Walk-in & Kursi Kapster** dengan tombol 1-klik **Masuk Kasir** (`3ffaa47`).
+- Redesign UI **Bento-grid** berpalet Fenina (collapsible sidebar `#000000`, floating pill navbar dengan dropdown notifikasi & profil, kartu `rounded-3xl`, dark card **Grafik Pendapatan**), layout responsif **tablet Android (`<=1024px`)** tanpa duplikasi navigasi, overhaul POS (filter kategori pill, kartu keranjang 2 baris, bottom sheet `z-[60]`), *touch target* minimal `48px`, serta modal struk 2 kolom dengan tombol **Kirim Struk via WhatsApp (`wa.me`)** (`061e953`).
 
 ### Yang Belum Selesai
-- Perbaikan `ReceiptModal.tsx` (sinkronisasi ID CSS print & label metode bayar dinamis) serta penerusan prop `isMobile` di `App.tsx`.
 - Laporan komisi / bagi hasil **Kapster** dari `transaction_items.therapist_id`.
-- *Split payment*, stok produk retail, dan penyesuaian layout tablet Android (`800×1280` / `1280×800`).
+- *Split payment* dan manajemen stok produk retail (pomade, hair tonic, dll.).
 
 ### Penggunaan AI
-- Dibantu AI assistant (Antigravity) untuk audit kode awal, dokumentasi (`docs/analysis/`, `docs/perkembangan/`), rebrand UI, perbaikan bug kritis (`ddb2b6d`), serta pembuatan fitur **Pilih Kapster per item** dan **Antrean Walk-in**.
+- Dibantu AI assistant (Antigravity) untuk audit kode awal, dokumentasi (`docs/analysis/`, `docs/perkembangan/`), rebrand UI, perbaikan bug kritis (`ddb2b6d`), fitur **Pilih Kapster & Antrean Walk-in** (`3ffaa47`), serta redesign Bento-grid responsif tablet Android & kirim struk WhatsApp.
 
 ---
 
