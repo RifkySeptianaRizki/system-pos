@@ -114,6 +114,18 @@ export function useAuth(checkActualConnectivity: () => boolean | Promise<boolean
           if (decrypted.expires_at > currentTimestamp) {
             let activeUser = decrypted.user;
             const isOnline = await connectivityCheckRef.current();
+
+            if (isOnline && decrypted.access_token && decrypted.refresh_token) {
+              try {
+                const { supabase } = await import('../lib/supabaseClient');
+                await supabase.auth.setSession({
+                  access_token: decrypted.access_token,
+                  refresh_token: decrypted.refresh_token
+                });
+              } catch (err) {
+                console.warn('[Auth] Failed to restore Supabase client session:', err);
+              }
+            }
             
             if (isOnline) {
               try {
@@ -231,6 +243,7 @@ export function useAuth(checkActualConnectivity: () => boolean | Promise<boolean
         // The 'authenticate' Edge Function performs the Supabase Auth terminal login server-side
         // using TERMINAL_PASSWORD stored as a Supabase secret (not accessible from client).
         let sessionToken = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+        let refreshToken = '';
         let expiresAt = Math.floor(Date.now() / 1000) + (60 * 60 * 24 * 30); // 30 days default
 
         try {
@@ -248,7 +261,15 @@ export function useAuth(checkActualConnectivity: () => boolean | Promise<boolean
             const edgeData = await edgeResponse.json();
             if (edgeData.access_token) {
               sessionToken = edgeData.access_token;
+              refreshToken = edgeData.refresh_token || '';
               expiresAt = edgeData.expires_at;
+
+              if (refreshToken) {
+                await supabase.auth.setSession({
+                  access_token: sessionToken,
+                  refresh_token: refreshToken
+                });
+              }
             }
           } else {
             console.warn('[Auth] Edge Function terminal login returned non-OK. Falling back to anon key. Status:', edgeResponse.status);
@@ -270,6 +291,7 @@ export function useAuth(checkActualConnectivity: () => boolean | Promise<boolean
 
         const sessionData = {
           access_token: sessionToken,
+          refresh_token: refreshToken,
           expires_at: expiresAt,
           user: mappedUser
         };

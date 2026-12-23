@@ -453,7 +453,9 @@ SET public = FALSE,
     file_size_limit = 153600,
     allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp'];
 
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- RLS on storage.objects is already enabled by default on managed Supabase projects.
+-- Uncomment only if running on a self-hosted Postgres instance where you own storage.objects.
+-- ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Owner and Kasir can read transaction receipts" ON storage.objects;
 CREATE POLICY "Owner and Kasir can read transaction receipts"
