@@ -95,6 +95,7 @@ Transformasi aplikasi menjadi **Fenina Barbershop POS** dicatat per commit di [d
 | Commit 3 (`ddb2b6d`) | ✅ | Fix `shift_id`, sync offline, `No. Nota` unik (`INV-XXXXXXXX`), `expected_cash`, Dashboard Owner, total `price * quantity`, & proteksi Void Owner |
 | Commit 4 (`3ffaa47`) | ✅ | Dropdown **Pilih Kapster** per item keranjang (`transaction_items.therapist_id`) & papan **Antrean Walk-in** 1-klik masuk kasir |
 | Commit 5 (`061e953`) | ✅ | Redesign Bento-grid, collapsible sidebar, floating pill navbar, layout tablet Android (`<=1024px`), POS overhaul, & kirim struk WhatsApp (`wa.me`) |
+| Commit 6 (`6a0853d`) | ✅ | Tabel **Riwayat Transaksi** + pagination (`Max 10/25/50`), cetak ulang struk, kirim WA, & fix status `Voided`/FK `audit_logs` |
 
 ### Yang Diperbaiki & Ditambahkan
 - Komentar RLS `storage.objects` di `supabase/schema.sql` dan penerusan `refresh_token` / `setSession` di `useAuth.ts` (`310d34f`).
@@ -103,6 +104,7 @@ Transformasi aplikasi menjadi **Fenina Barbershop POS** dicatat per commit di [d
 - Perbaikan `No. Nota` unik di `ReceiptModal.tsx` (`INV-XXXXXXXX`), perhitungan ulang `expected_cash` saat tutup shift (`starting_cash + transaksi Tunai shift aktif`), agregasi Dashboard Owner seluruh toko berbasis WIB, rumus total server `price * quantity`, serta proteksi tombol **Void** dengan otorisasi akun/PIN Owner + perbaikan *Rules of Hooks* (`ddb2b6d`).
 - Penambahan dropdown **Pilih Kapster** per item di keranjang kasir (tersimpan ke `transaction_items.therapist_id` & tampil di struk) serta halaman **Antrean Walk-in & Kursi Kapster** dengan tombol 1-klik **Masuk Kasir** (`3ffaa47`).
 - Redesign UI **Bento-grid** berpalet Fenina (collapsible sidebar `#000000`, floating pill navbar dengan dropdown notifikasi & profil, kartu `rounded-3xl`, dark card **Grafik Pendapatan**), layout responsif **tablet Android (`<=1024px`)** tanpa duplikasi navigasi, overhaul POS (filter kategori pill, kartu keranjang 2 baris, bottom sheet `z-[60]`), *touch target* minimal `48px`, serta modal struk 2 kolom dengan tombol **Kirim Struk via WhatsApp (`wa.me`)** (`061e953`).
+- Penambahan halaman **Riwayat Transaksi** (`TransactionHistoryView.tsx`) berbentuk tabel rapi dengan pagination (`Max 10/25/50/Semua`), filter tanggal WIB & status, pencarian nota/pelanggan/kapster, aksi **Cetak Ulang Struk**, **Kirim WA**, **Void Otorisasi Owner**, serta perbaikan bug FK `audit_logs` & status `Voided` (`6a0853d`).
 
 ### Yang Belum Selesai
 - Laporan komisi / bagi hasil **Kapster** dari `transaction_items.therapist_id`.
