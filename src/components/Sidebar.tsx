@@ -8,7 +8,8 @@ import {
   User, 
   LogOut,
   LayoutDashboard,
-  Scissors
+  Scissors,
+  Receipt
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -55,6 +56,7 @@ export default function Sidebar({
         ...(userRole === 'Owner/Manager' ? [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, badge: 0 }] : []),
         ...(userRole !== 'Terapis' ? [{ id: 'pos', label: 'Terminal POS', icon: ShoppingBag, badge: 0 }] : []),
         ...(userRole !== 'Terapis' ? [{ id: 'walkin', label: 'Antrean Walk-in', icon: Scissors, badge: walkInCount }] : []),
+        ...(userRole !== 'Terapis' ? [{ id: 'history', label: 'Riwayat Transaksi', icon: Receipt, badge: 0 }] : []),
         { id: 'appointments', label: 'Janji Temu', icon: Calendar, badge: 0 },
       ],
     },

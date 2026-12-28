@@ -575,9 +575,14 @@ export default function POSTerminalView({
       therapist_name: item.therapist_name || null,
     }));
 
-    const finalCustomerId = CHECKOUT_V2_ENABLED ? null : selectedCustomerId;
+    const WALKIN_SENTINEL_ID = '00000000-0000-0000-0000-000000000000';
+    const finalCustomerId = CHECKOUT_V2_ENABLED
+      ? null
+      : (selectedCustomerId && selectedCustomerId !== WALKIN_SENTINEL_ID ? selectedCustomerId : null);
     const finalCustomerName = CHECKOUT_V2_ENABLED ? null : activeCustomer.name;
-    const finalCustomerPhone = CHECKOUT_V2_ENABLED ? null : null;
+    const finalCustomerPhone = CHECKOUT_V2_ENABLED
+      ? null
+      : (activeCustomer.phone && activeCustomer.phone !== '000000000000' ? activeCustomer.phone : null);
 
     const tx: OfflineTransaction = {
       id: txId,
@@ -646,6 +651,9 @@ export default function POSTerminalView({
 
         const { error: itemsErr } = await supabase.from('transaction_items').insert(itemsToInsert);
         if (itemsErr) throw itemsErr;
+
+        // Set operator ID so trg_audit_customers logs public.users.id instead of shared terminal auth.uid()
+        await supabase.rpc('set_current_operator', { p_operator_id: tx.processed_by });
 
         const { error: statusErr } = await supabase
           .from('transactions')

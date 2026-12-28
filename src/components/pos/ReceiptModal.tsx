@@ -14,6 +14,9 @@ interface ReceiptModalProps {
   isOpen: boolean;
   onClose: () => void;
   transactionId?: string | null;
+  transactionDate?: string | null;
+  isVoided?: boolean;
+  voidReasonDisplay?: string | null;
   activeShift: CashShift | null;
   capturedCustomerName: string;
   activeCustomer: Customer;
@@ -42,6 +45,9 @@ export default function ReceiptModal({
   isOpen,
   onClose,
   transactionId,
+  transactionDate,
+  isVoided = false,
+  voidReasonDisplay = null,
   activeShift,
   capturedCustomerName,
   activeCustomer,
@@ -85,8 +91,9 @@ export default function ReceiptModal({
   const receiptNumber = transactionId
     ? `INV-${transactionId.slice(0, 8).toUpperCase()}`
     : `INV-${Date.now().toString(36).toUpperCase()}`;
-  const formattedDate = new Date().toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  const formattedTime = new Date().toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+  const receiptDateObj = transactionDate ? new Date(transactionDate) : new Date();
+  const formattedDate = receiptDateObj.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric' });
+  const formattedTime = receiptDateObj.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }).replace('.', ':');
   
   // Calculate cash & change dynamically based on input, default to grandTotal if empty or non-cash
   const cashPaidVal = customCashPaid ? parseFloat(customCashPaid) : grandTotal;
@@ -140,6 +147,48 @@ export default function ReceiptModal({
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-5 font-sans">
+      {/* Thermal 58mm Print Stylesheet (works from POS & Transaction History) */}
+      <style dangerouslySetInnerHTML={{
+        __html: `
+        @media print {
+          body * {
+            visibility: hidden !important;
+            background: none !important;
+            box-shadow: none !important;
+          }
+          #thermal-receipt-area,
+          #thermal-receipt-area * {
+            visibility: visible !important;
+          }
+          #thermal-receipt-area {
+            position: fixed !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 58mm !important;
+            max-height: none !important;
+            overflow: visible !important;
+            padding: 2mm !important;
+            margin: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: white !important;
+            font-family: Georgia, serif !important;
+          }
+          #thermal-receipt-area * {
+            color: black !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          #thermal-receipt-area .font-mono,
+          #thermal-receipt-area .font-mono * {
+            font-family: 'Courier New', Courier, monospace !important;
+          }
+          @page {
+            size: 58mm auto;
+            margin: 0;
+          }
+        }
+      `}} />
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/55 backdrop-blur-sm" onClick={onClose} />
       
@@ -149,18 +198,28 @@ export default function ReceiptModal({
         {/* Top Modal Header (Compact & Clear) */}
         <div className="px-5 py-4 border-b border-[#EEEEEE] flex items-center justify-between gap-3 flex-shrink-0 no-print bg-white">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-full bg-green-50 border border-green-200 flex items-center justify-center flex-shrink-0">
-              <CheckCircle className="text-green-600 w-5 h-5" />
+            <div className={`w-10 h-10 rounded-full border flex items-center justify-center flex-shrink-0 ${
+              isVoided ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'
+            }`}>
+              {isVoided ? (
+                <AlertCircle className="text-red-600 w-5 h-5" />
+              ) : (
+                <CheckCircle className="text-green-600 w-5 h-5" />
+              )}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-sm sm:text-base font-extrabold text-[#000000] leading-tight">Transaksi Sukses</h3>
+                <h3 className="text-sm sm:text-base font-extrabold text-[#000000] leading-tight">
+                  {isVoided ? 'Transaksi Dibatalkan (Void)' : 'Transaksi Sukses'}
+                </h3>
                 <span className="text-[10px] font-mono font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full">
                   {receiptNumber}
                 </span>
               </div>
               <p className="text-[11px] text-zinc-500 font-medium truncate mt-0.5">
-                {isOnline ? 'Tersinkronisasi ke cloud' : 'Tersimpan di antrean lokal (offline)'} · {paymentMethod}
+                {isVoided && voidReasonDisplay
+                  ? `Alasan: ${voidReasonDisplay}`
+                  : `${isOnline ? 'Tersinkronisasi ke cloud' : 'Tersimpan di antrean lokal (offline)'} · ${paymentMethod}`}
               </p>
             </div>
           </div>
@@ -464,7 +523,8 @@ export default function ReceiptModal({
               </div>
             </div>
 
-            {/* Void Section at Bottom */}
+            {/* Void Section at Bottom (hidden if already voided) */}
+            {!isVoided && (
             <div className="pt-3 border-t border-[#EEEEEE]">
               {!showVoidInput ? (
                 <button
@@ -549,6 +609,7 @@ export default function ReceiptModal({
                 </div>
               )}
             </div>
+            )}
           </div>
 
         </div>

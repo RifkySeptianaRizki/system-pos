@@ -28,7 +28,8 @@ import {
   Scissors,
   Search,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Receipt
 } from 'lucide-react';
 
 import Sidebar from './components/Sidebar';
@@ -46,6 +47,7 @@ const AppointmentsView = lazy(() => import('./components/AppointmentsView'));
 const UserManagementView = lazy(() => import('./components/UserManagementView'));
 const QueueInspector = lazy(() => import('./components/QueueInspector'));
 const WalkInQueueView = lazy(() => import('./components/WalkInQueueView'));
+const TransactionHistoryView = lazy(() => import('./components/TransactionHistoryView'));
 
 import { useAuth } from './hooks/useAuth';
 import { usePWAInstall } from './hooks/usePWAInstall';
@@ -1359,6 +1361,7 @@ export default function App() {
       case 'dashboard': return 'Dashboard';
       case 'pos': return 'Terminal POS';
       case 'walkin': return 'Antrean Walk-in';
+      case 'history': return 'Riwayat Transaksi';
       case 'customers': return 'Pelanggan';
       case 'catalog': return 'Katalog Layanan';
       case 'appointments': return 'Janji Temu';
@@ -1797,6 +1800,25 @@ export default function App() {
             </Suspense>
           )}
 
+          {currentTab === 'history' && userRole !== 'Terapis' && (
+            <Suspense fallback={
+              <div className="bg-white border border-[#E5E5E5] rounded-3xl p-8 text-center space-y-4 max-w-lg mx-auto">
+                <div className="w-8 h-8 border-4 border-[#000000] border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-zinc-500 font-semibold">Memuat Riwayat Transaksi...</p>
+              </div>
+            }>
+              <TransactionHistoryView
+                treatments={treatments}
+                therapists={therapists}
+                customers={customers}
+                discounts={discounts}
+                currentUser={currentUser}
+                isOnline={isOnline}
+                isAuthReady={isAuthReady}
+              />
+            </Suspense>
+          )}
+
           {currentTab === 'customers' && (
             <Suspense fallback={<CustomerDBSkeleton />}>
               <CustomerDBView 
@@ -2131,6 +2153,15 @@ export default function App() {
                 <Scissors className="w-4 h-4 flex-shrink-0" />
                 <span>Antrean Walk-in</span>
               </button>
+              {userRole !== 'Terapis' && (
+                <button 
+                  onClick={() => { setCurrentTab('history'); setIsMobileMenuOpen(false); }}
+                  className={`flex items-center gap-3 px-4 min-h-[52px] border rounded-2xl cursor-pointer ${currentTab === 'history' ? 'bg-[#000000] border-[#000000] text-white font-bold' : 'border-zinc-200 text-[#000000] hover:bg-[#EEEEEE]'}`}
+                >
+                  <Receipt className="w-4 h-4 flex-shrink-0" />
+                  <span>Riwayat Transaksi</span>
+                </button>
+              )}
               <button 
                 onClick={() => { setCurrentTab('appointments'); setIsMobileMenuOpen(false); }}
                 className={`flex items-center gap-3 px-4 min-h-[52px] border rounded-2xl cursor-pointer ${currentTab === 'appointments' ? 'bg-[#000000] border-[#000000] text-white font-bold' : 'border-zinc-200 text-[#000000] hover:bg-[#EEEEEE]'}`}

@@ -360,7 +360,21 @@ async function backgroundSyncFlush() {
         });
 
       } else if (mut.type === 'CREATE_TRANSACTION' || mut.type === 'UPDATE_TRANSACTION') {
+        // Check if already voided on server so background sync never resets Voided back to Draft/Done
+        const checkVoidRes = await fetch(`${supabaseUrl}/rest/v1/transactions?id=eq.${mut.payload.id}&select=id,status,void_reason,voided_at`, {
+          method: 'GET',
+          headers
+        });
+        const existingRows = checkVoidRes.ok ? await checkVoidRes.json().catch(() => []) : [];
+        const existingTx = Array.isArray(existingRows) ? existingRows[0] : null;
+        if (existingTx && (existingTx.status === 'Voided' || existingTx.void_reason || existingTx.voided_at)) {
+          response = new Response(JSON.stringify({ message: 'Skipped: already voided' }), { status: 200 });
+        } else {
         const hasCartItems = Array.isArray(mut.payload.cart) && mut.payload.cart.length > 0;
+        const normalizedCustomerId =
+          mut.payload.customer_id && mut.payload.customer_id !== '00000000-0000-0000-0000-000000000000'
+            ? mut.payload.customer_id
+            : null;
         response = await fetch(`${supabaseUrl}/rest/v1/transactions`, {
           method: 'POST',
           headers: {
@@ -370,7 +384,7 @@ async function backgroundSyncFlush() {
           body: JSON.stringify({
             id: mut.payload.id,
             session_id: mut.payload.session_id || crypto.randomUUID(),
-            customer_id: mut.payload.customer_id || null,
+            customer_id: normalizedCustomerId,
             customer_name: mut.payload.customer_name || null,
             customer_phone: mut.payload.customer_phone || null,
             processed_by: mut.payload.processed_by,
@@ -430,6 +444,7 @@ async function backgroundSyncFlush() {
               synchronized_at: new Date().toISOString()
             })
           });
+        }
         }
       }
 

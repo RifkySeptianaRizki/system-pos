@@ -624,13 +624,38 @@ async function doFlushMutationQueue() {
           text: async () => JSON.stringify(error || data)
         };
       } else if (mut.type === 'CREATE_TRANSACTION' || mut.type === 'UPDATE_TRANSACTION') {
+        // Never overwrite a transaction that has already been Voided on the server
+        const { data: existingTx } = await supabase
+          .from('transactions')
+          .select('id, status, void_reason, voided_at')
+          .eq('id', mut.payload.id)
+          .maybeSingle();
+
+        if (existingTx && (existingTx.status === 'Voided' || existingTx.void_reason || existingTx.voided_at)) {
+          if (existingTx.status !== 'Voided') {
+            await supabase
+              .from('transactions')
+              .update({ status: 'Voided', synchronized_at: new Date().toISOString() })
+              .eq('id', mut.payload.id);
+          }
+          response = {
+            ok: true,
+            status: 200,
+            json: async () => ({ message: 'Skipped: already voided' }),
+            text: async () => 'Skipped: already voided'
+          };
+        } else {
         const hasCartItems = Array.isArray(mut.payload.cart) && mut.payload.cart.length > 0;
+        const normalizedCustomerId =
+          mut.payload.customer_id && mut.payload.customer_id !== '00000000-0000-0000-0000-000000000000'
+            ? mut.payload.customer_id
+            : null;
         const query = supabase
           .from('transactions')
           .upsert({
             id: mut.payload.id,
             session_id: mut.payload.session_id || crypto.randomUUID(),
-            customer_id: mut.payload.customer_id || null,
+            customer_id: normalizedCustomerId,
             customer_name: mut.payload.customer_name || null,
             customer_phone: mut.payload.customer_phone || null,
             processed_by: mut.payload.processed_by,
@@ -684,11 +709,15 @@ async function doFlushMutationQueue() {
                 text: async () => JSON.stringify(itemsErr)
               };
             } else {
-              // Promote to Done after items exist so server trigger calculates price * quantity
-              const { error: doneErr, status: doneStatus } = await supabase
-                .from('transactions')
-                .update({ status: mut.payload.status || 'Done', synchronized_at: new Date().toISOString() })
-                .eq('id', mut.payload.id);
+            // Set operator ID so trg_audit_customers uses public.users.id instead of terminal auth.uid()
+            if (mut.payload.processed_by) {
+              await supabase.rpc('set_current_operator', { p_operator_id: mut.payload.processed_by }).catch(() => {});
+            }
+            // Promote to Done after items exist so server trigger calculates price * quantity
+            const { error: doneErr, status: doneStatus } = await supabase
+              .from('transactions')
+              .update({ status: mut.payload.status || 'Done', synchronized_at: new Date().toISOString() })
+              .eq('id', mut.payload.id);
 
               response = doneErr ? {
                 ok: false,
@@ -710,6 +739,7 @@ async function doFlushMutationQueue() {
               text: async () => JSON.stringify(data)
             };
           }
+        }
         }
       } else if (mut.type === 'CREATE_CASH_SHIFT') {
         const query = supabase
