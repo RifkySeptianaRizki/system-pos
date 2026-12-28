@@ -773,7 +773,7 @@ export default function DashboardView({
               {/* Breakdown Legend */}
               <div className="w-full flex-1 space-y-3">
                 {paymentBreakdown.rows.map((row) => (
-                  <div key={row.key} className="flex items-center justify-between gap-2 text-xs">
+                  <div key={row.key} className="flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -781,11 +781,16 @@ export default function DashboardView({
                       />
                       <span className="font-semibold text-zinc-700 truncate">{row.label}</span>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
-                      <span className="font-bold text-[#000000]">
-                        Rp {row.amount.toLocaleString('id-ID')}
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="w-16 h-1.5 rounded-full bg-[#EEEEEE] overflow-hidden hidden sm:block">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ width: `${row.pct}%`, backgroundColor: row.color }}
+                        />
+                      </div>
+                      <span className="font-bold font-mono tabular-nums text-[#000000] w-9 text-right">
+                        {row.pct}%
                       </span>
-                      <span className="text-[11px] text-zinc-400 w-8 text-right">{row.pct}%</span>
                     </div>
                   </div>
                 ))}

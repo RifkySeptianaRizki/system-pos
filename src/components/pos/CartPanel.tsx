@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors, Plus, Minus, ChevronDown, User } from 'lucide-react';
+import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors, Plus, Minus, ChevronDown, User, Loader2 } from 'lucide-react';
 import { CartItem, Customer, Discount, Therapist, Treatment } from '../../types';
 import { getServiceDummyImage, getServiceFallbackSvg } from '../../utils/serviceThumbnails';
 import PaymentSelector from './PaymentSelector';
@@ -21,6 +21,7 @@ interface CartPanelProps {
   customers: Customer[];
   CHECKOUT_V2_ENABLED: boolean;
   isCheckoutDisabled: boolean;
+  isCheckingOut?: boolean;
   hasPendingClose: boolean;
   requiresOfflineVerification: boolean;
   offlineVerificationMode: 'sender' | 'photo';
@@ -55,6 +56,7 @@ export default function CartPanel({
   customers,
   CHECKOUT_V2_ENABLED,
   isCheckoutDisabled,
+  isCheckingOut = false,
   hasPendingClose,
   requiresOfflineVerification,
   offlineVerificationMode,
@@ -398,24 +400,35 @@ export default function CartPanel({
         {/* Checkout Execution Button */}
         <div className="px-4 py-3 bg-white">
           <button
+            type="button"
             onClick={handleCheckout}
-            disabled={isCheckoutDisabled}
+            disabled={isCheckoutDisabled || isCheckingOut}
+            aria-busy={isCheckingOut}
             id="checkout-btn"
-            className={`w-full min-h-[52px] py-3.5 rounded-full font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 cursor-pointer ${
-              isCheckoutDisabled
-                ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed opacity-50 shadow-none'
-                : 'bg-[#000000] text-white hover:bg-zinc-800 active:scale-[0.99]'
+            className={`w-full min-h-[52px] py-3.5 rounded-full font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 ${
+              isCheckoutDisabled || isCheckingOut
+                ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed opacity-70 shadow-none'
+                : 'bg-[#000000] text-white hover:bg-zinc-800 active:scale-[0.99] cursor-pointer'
             }`}
           >
-            <FileText className="w-4 h-4 flex-shrink-0" />
-            Checkout &amp; Print Struk
+            {isCheckingOut ? (
+              <>
+                <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin" />
+                Memproses Pembayaran...
+              </>
+            ) : (
+              <>
+                <FileText className="w-4 h-4 flex-shrink-0" />
+                Checkout &amp; Print Struk
+              </>
+            )}
           </button>
           {hasPendingClose ? (
             <p className="text-center text-[10px] text-[#DC2626] font-bold uppercase tracking-wide mt-2 flex items-center justify-center gap-1">
               <AlertCircle className="w-3.5 h-3.5 text-[#DC2626]" />
               Shift closed pending offline flush.
             </p>
-          ) : isCheckoutDisabled && cart.length > 0 ? (
+          ) : isCheckoutDisabled && !isCheckingOut && cart.length > 0 ? (
             <p className="text-center text-[10px] text-[#DC2626] font-bold uppercase tracking-wide mt-2">
               Isi verifikasi pembayaran offline.
             </p>

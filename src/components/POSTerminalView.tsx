@@ -126,6 +126,17 @@ export default function POSTerminalView({
   const [activeAppointmentId, setActiveAppointmentId] = useState<string | undefined>(undefined);
   const [activeWalkInTicketId, setActiveWalkInTicketId] = useState<string | undefined>(undefined);
 
+  // Double-submit guard & idempotent checkout session IDs
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const isSubmittingRef = useRef(false);
+  const pendingCheckoutIdsRef = useRef<{ txId: string; sessionId: string } | null>(null);
+
+  useEffect(() => {
+    if (cart.length === 0) {
+      pendingCheckoutIdsRef.current = null;
+    }
+  }, [cart.length]);
+
   // Void Flow States
   const [lastTransactionId, setLastTransactionId] = useState<string | null>(null);
   const [voidReason, setVoidReason] = useState('');
@@ -455,7 +466,7 @@ export default function POSTerminalView({
     return Array.isArray(offlineQueue) && offlineQueue.some(item => item.type === 'CLOSE_CASH_SHIFT');
   }, [offlineQueue]);
 
-  const isCheckoutDisabled = cart.length === 0 || !isOfflineVerificationSatisfied || hasPendingClose;
+  const isCheckoutDisabled = cart.length === 0 || !isOfflineVerificationSatisfied || hasPendingClose || isCheckingOut;
 
   // Cart operations
   const addToCart = (treatment: Treatment) => {
@@ -561,162 +572,188 @@ export default function POSTerminalView({
     }
   };
 
-  const handleCheckout = async () => {
-    const txId = crypto.randomUUID();
-    const nowIso = new Date().toISOString();
-    const sessionId = crypto.randomUUID();
+  const handleCheckout = async (): Promise<boolean> => {
+    if (isSubmittingRef.current || cart.length === 0) return false;
+    isSubmittingRef.current = true;
+    setIsCheckingOut(true);
 
-    const cartItems = cart.map((item) => ({
-      service_id: item.treatment.id,
-      nama_layanan: item.treatment.nama_layanan,
-      harga_jual: item.treatment.harga_jual,
-      quantity: item.quantity,
-      therapist_id: item.therapist_id || null,
-      therapist_name: item.therapist_name || null,
-    }));
+    try {
+      // Reuse the same txId & sessionId across retries for the same cart session
+      if (!pendingCheckoutIdsRef.current) {
+        pendingCheckoutIdsRef.current = {
+          txId: crypto.randomUUID(),
+          sessionId: crypto.randomUUID(),
+        };
+      }
+      const { txId, sessionId } = pendingCheckoutIdsRef.current;
+      const nowIso = new Date().toISOString();
 
-    const WALKIN_SENTINEL_ID = '00000000-0000-0000-0000-000000000000';
-    const finalCustomerId = CHECKOUT_V2_ENABLED
-      ? null
-      : (selectedCustomerId && selectedCustomerId !== WALKIN_SENTINEL_ID ? selectedCustomerId : null);
-    const finalCustomerName = CHECKOUT_V2_ENABLED ? null : activeCustomer.name;
-    const finalCustomerPhone = CHECKOUT_V2_ENABLED
-      ? null
-      : (activeCustomer.phone && activeCustomer.phone !== '000000000000' ? activeCustomer.phone : null);
-
-    const tx: OfflineTransaction = {
-      id: txId,
-      session_id: sessionId,
-      customer_id: finalCustomerId,
-      customer_name: finalCustomerName,
-      customer_phone: finalCustomerPhone,
-      processed_by: cleanCashierId,
-      shift_id: activeShift?.id || null,
-      operator_name: activeShift?.operator_name || undefined,
-      appointment_id: activeAppointmentId,
-      discount_id: activeCustomer.discount_id || undefined,
-      discount_amount: discountAmount,
-      payment_method: paymentMethod,
-      offline_sender: requiresOfflineVerification && offlineVerificationMode === 'sender' ? senderName.trim() : undefined,
-      offline_media: requiresOfflineVerification && offlineVerificationMode === 'photo' && compressedImageMeta ? compressedImageMeta.base64 : undefined,
-      status: 'Done',
-      total_amount: grandTotal,
-      created_at: nowIso,
-      cart: cartItems,
-      items: cartItems.map(item => ({
-        service_id: item.service_id,
+      const cartItems = cart.map((item) => ({
+        service_id: item.treatment.id,
+        nama_layanan: item.treatment.nama_layanan,
+        harga_jual: item.treatment.harga_jual,
+        quantity: item.quantity,
         therapist_id: item.therapist_id || null,
-        price_at_sale: item.harga_jual,
-        quantity: item.quantity
-      }))
-    };
+        therapist_name: item.therapist_name || null,
+      }));
 
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem('fsrms_last_tx_debug', JSON.stringify(tx));
-    }
+      const WALKIN_SENTINEL_ID = '00000000-0000-0000-0000-000000000000';
+      const finalCustomerId = CHECKOUT_V2_ENABLED
+        ? null
+        : (selectedCustomerId && selectedCustomerId !== WALKIN_SENTINEL_ID ? selectedCustomerId : null);
+      const finalCustomerName = CHECKOUT_V2_ENABLED ? null : activeCustomer.name;
+      const finalCustomerPhone = CHECKOUT_V2_ENABLED
+        ? null
+        : (activeCustomer.phone && activeCustomer.phone !== '000000000000' ? activeCustomer.phone : null);
 
-    let updatedCusts = [...customers];
-
-    if (isOnline) {
-      try {
-        const { supabase } = await import('../lib/supabaseClient');
-        const { error: txErr } = await supabase.from('transactions').insert({
-          id: tx.id,
-          session_id: tx.session_id,
-          customer_id: tx.customer_id,
-          customer_name: tx.customer_name,
-          customer_phone: tx.customer_phone,
-          processed_by: tx.processed_by,
-          shift_id: tx.shift_id || null,
-          appointment_id: tx.appointment_id || null,
-          discount_id: tx.discount_id || null,
-          discount_amount: tx.discount_amount,
-          payment_method: tx.payment_method,
-          offline_sender: tx.offline_sender || null,
-          offline_media: tx.offline_media || null,
-          status: 'Draft',
-          total_amount: tx.total_amount,
-          created_at: tx.created_at
-        });
-
-        if (txErr) throw txErr;
-
-        const itemsToInsert = tx.items.map(item => ({
-          transaction_id: tx.id,
+      const tx: OfflineTransaction = {
+        id: txId,
+        session_id: sessionId,
+        customer_id: finalCustomerId,
+        customer_name: finalCustomerName,
+        customer_phone: finalCustomerPhone,
+        processed_by: cleanCashierId,
+        shift_id: activeShift?.id || null,
+        operator_name: activeShift?.operator_name || undefined,
+        appointment_id: activeAppointmentId,
+        discount_id: activeCustomer.discount_id || undefined,
+        discount_amount: discountAmount,
+        payment_method: paymentMethod,
+        offline_sender: requiresOfflineVerification && offlineVerificationMode === 'sender' ? senderName.trim() : undefined,
+        offline_media: requiresOfflineVerification && offlineVerificationMode === 'photo' && compressedImageMeta ? compressedImageMeta.base64 : undefined,
+        status: 'Done',
+        total_amount: grandTotal,
+        created_at: nowIso,
+        cart: cartItems,
+        items: cartItems.map(item => ({
           service_id: item.service_id,
           therapist_id: item.therapist_id || null,
-          price_at_sale: item.price_at_sale,
+          price_at_sale: item.harga_jual,
           quantity: item.quantity
-        }));
+        }))
+      };
 
-        const { error: itemsErr } = await supabase.from('transaction_items').insert(itemsToInsert);
-        if (itemsErr) throw itemsErr;
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('fsrms_last_tx_debug', JSON.stringify(tx));
+      }
 
-        // Set operator ID so trg_audit_customers logs public.users.id instead of shared terminal auth.uid()
-        await supabase.rpc('set_current_operator', { p_operator_id: tx.processed_by });
+      let updatedCusts = [...customers];
 
-        const { error: statusErr } = await supabase
-          .from('transactions')
-          .update({ status: 'Done' })
-          .eq('id', tx.id);
-        if (statusErr) throw statusErr;
-
-        if (tx.appointment_id) {
-          const payload = { status: 'Done' };
-          await supabase.from('appointments').update(payload).eq('id', tx.appointment_id);
-        }
-
-        if (finalCustomerId) {
-          updatedCusts = updatedCusts.map((c) => {
-            if (c.id === finalCustomerId) {
-              const visits = c.totalVisits + 1;
-              const currentOmset = (c.totalOmset || 0) + grandTotal;
-              let nextTier: 'Silver' | 'Gold' | 'Platinum' = 'Silver';
-              if (currentOmset >= 5000000 && visits >= 25) nextTier = 'Platinum';
-              else if (currentOmset >= 2000000 && visits >= 10) nextTier = 'Gold';
-              else nextTier = 'Silver';
-              return { ...c, totalVisits: visits, totalOmset: currentOmset, tier: nextTier };
-            }
-            return c;
+      if (isOnline) {
+        try {
+          const { supabase } = await import('../lib/supabaseClient');
+          const { error: txErr } = await supabase.from('transactions').insert({
+            id: tx.id,
+            session_id: tx.session_id,
+            customer_id: tx.customer_id,
+            customer_name: tx.customer_name,
+            customer_phone: tx.customer_phone,
+            processed_by: tx.processed_by,
+            shift_id: tx.shift_id || null,
+            appointment_id: tx.appointment_id || null,
+            discount_id: tx.discount_id || null,
+            discount_amount: tx.discount_amount,
+            payment_method: tx.payment_method,
+            offline_sender: tx.offline_sender || null,
+            offline_media: tx.offline_media || null,
+            status: 'Draft',
+            total_amount: tx.total_amount,
+            created_at: tx.created_at
           });
-        }
 
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('global-sync-complete'));
-        }
+          // Ignore 23505 unique_violation (idempotent retry of same tx.id / session_id)
+          if (txErr && txErr.code !== '23505') throw txErr;
 
-      } catch (err) {
-        console.error('Online checkout failed, queuing offline:', err);
+          if (!txErr) {
+            const itemsToInsert = tx.items.map(item => ({
+              transaction_id: tx.id,
+              service_id: item.service_id,
+              therapist_id: item.therapist_id || null,
+              price_at_sale: item.price_at_sale,
+              quantity: item.quantity
+            }));
+
+            const { error: itemsErr } = await supabase.from('transaction_items').insert(itemsToInsert);
+            if (itemsErr) throw itemsErr;
+          }
+
+          // Set operator ID so trg_audit_customers logs public.users.id instead of shared terminal auth.uid()
+          await supabase.rpc('set_current_operator', { p_operator_id: tx.processed_by });
+
+          const { error: statusErr } = await supabase
+            .from('transactions')
+            .update({ status: 'Done' })
+            .eq('id', tx.id);
+          if (statusErr) throw statusErr;
+
+          if (tx.appointment_id) {
+            const payload = { status: 'Done' };
+            await supabase.from('appointments').update(payload).eq('id', tx.appointment_id);
+          }
+
+          if (finalCustomerId) {
+            updatedCusts = updatedCusts.map((c) => {
+              if (c.id === finalCustomerId) {
+                const visits = c.totalVisits + 1;
+                const currentOmset = (c.totalOmset || 0) + grandTotal;
+                let nextTier: 'Silver' | 'Gold' | 'Platinum' = 'Silver';
+                if (currentOmset >= 5000000 && visits >= 25) nextTier = 'Platinum';
+                else if (currentOmset >= 2000000 && visits >= 10) nextTier = 'Gold';
+                else nextTier = 'Silver';
+                return { ...c, totalVisits: visits, totalOmset: currentOmset, tier: nextTier };
+              }
+              return c;
+            });
+          }
+
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('global-sync-complete'));
+          }
+
+        } catch (err) {
+          console.error('Online checkout failed, queuing offline:', err);
+          await safeAddToQueue({ type: 'CREATE_TRANSACTION', payload: tx });
+          onRefreshQueues();
+        }
+      } else {
         await safeAddToQueue({ type: 'CREATE_TRANSACTION', payload: tx });
         onRefreshQueues();
       }
-    } else {
-      await safeAddToQueue({ type: 'CREATE_TRANSACTION', payload: tx });
-      onRefreshQueues();
-    }
 
-    if (activeShift && paymentMethod === 'Cash') {
-      const updatedShift: CashShift = {
-        ...activeShift,
-        expected_cash: (Number(activeShift.expected_cash) || 0) + grandTotal
-      };
-      setActiveShift(updatedShift);
-      await saveActiveShift(updatedShift);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('shift-updated'));
+      if (activeShift && paymentMethod === 'Cash') {
+        const updatedShift: CashShift = {
+          ...activeShift,
+          expected_cash: (Number(activeShift.expected_cash) || 0) + grandTotal
+        };
+        setActiveShift(updatedShift);
+        await saveActiveShift(updatedShift);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('shift-updated'));
+        }
       }
-    }
 
-    onAddTransaction(grandTotal, updatedCusts, activeAppointmentId, activeWalkInTicketId);
-    setLastTransactionId(tx.id);
-    if (CHECKOUT_V2_ENABLED) {
-      setCapturedCustomerName('Walk-in Guest');
-      setCaptureName('');
-      setCaptureWA('');
-      setCaptureError('');
-      setIsCustomerCaptureOpen(true);
-    } else {
-      setIsCheckoutSuccessOpen(true);
+      // Transaction committed (online or queued offline) — clear session idempotency token
+      pendingCheckoutIdsRef.current = null;
+
+      onAddTransaction(grandTotal, updatedCusts, activeAppointmentId, activeWalkInTicketId);
+      setLastTransactionId(tx.id);
+      if (CHECKOUT_V2_ENABLED) {
+        setCapturedCustomerName('Walk-in Guest');
+        setCaptureName('');
+        setCaptureWA('');
+        setCaptureError('');
+        setIsCustomerCaptureOpen(true);
+      } else {
+        setIsCheckoutSuccessOpen(true);
+      }
+      return true;
+    } catch (fatalErr) {
+      console.error('Checkout failed unexpectedly:', fatalErr);
+      alert('Pembayaran gagal diproses. Silakan coba klik bayar kembali.');
+      return false;
+    } finally {
+      isSubmittingRef.current = false;
+      setIsCheckingOut(false);
     }
   };
 
@@ -825,6 +862,7 @@ export default function POSTerminalView({
   const handleCloseReceipt = () => {
     setIsCheckoutSuccessOpen(false);
     setCart([]);
+    pendingCheckoutIdsRef.current = null;
     setSenderName('');
     setCompressedImageMeta(null);
     setActiveAppointmentId(undefined);
@@ -1119,6 +1157,7 @@ export default function POSTerminalView({
             customers={customers}
             CHECKOUT_V2_ENABLED={CHECKOUT_V2_ENABLED}
             isCheckoutDisabled={isCheckoutDisabled}
+            isCheckingOut={isCheckingOut}
             hasPendingClose={hasPendingClose}
             requiresOfflineVerification={requiresOfflineVerification}
             offlineVerificationMode={offlineVerificationMode}
@@ -1157,6 +1196,7 @@ export default function POSTerminalView({
                   customers={customers}
                   CHECKOUT_V2_ENABLED={CHECKOUT_V2_ENABLED}
                   isCheckoutDisabled={isCheckoutDisabled}
+                  isCheckingOut={isCheckingOut}
                   hasPendingClose={hasPendingClose}
                   requiresOfflineVerification={requiresOfflineVerification}
                   offlineVerificationMode={offlineVerificationMode}
@@ -1167,8 +1207,8 @@ export default function POSTerminalView({
                   isCompressing={isCompressing}
                   triggerFileSelect={triggerFileSelect}
                   handleCheckout={async () => {
-                    await handleCheckout();
-                    setIsMobileCartOpen(false);
+                    const ok = await handleCheckout();
+                    if (ok) setIsMobileCartOpen(false);
                   }}
                   paymentMethod={paymentMethod}
                   setPaymentMethod={setPaymentMethod}
