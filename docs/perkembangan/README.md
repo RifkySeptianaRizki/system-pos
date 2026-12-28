@@ -19,6 +19,7 @@
 | Tahap 4 | `3ffaa47` | Pilih **Kapster** per item keranjang & papan **Antrean Walk-in** 1-klik masuk kasir ([04-kapster-and-walkin-queue.md](04-kapster-and-walkin-queue.md)) | [x] |
 | Tahap 5 | `061e953` | Redesign Bento-grid, collapsible sidebar, floating pill navbar, layout tablet Android (`<=1024px`), POS overhaul, & kirim struk WhatsApp (`wa.me`) ([05-tablet-layout-and-wa-receipt.md](05-tablet-layout-and-wa-receipt.md)) | [x] |
 | Tahap 6 | `6a0853d` | Tabel **Riwayat Transaksi** + pagination (`Max 10/25/50`), cetak ulang struk, kirim WA, & fix status `Voided`/FK `audit_logs` ([06-transaction-history.md](06-transaction-history.md)) | [x] |
+| Tahap 7 | `e82b611` | Redesign kartu layanan POS (foto dummy, `3×3` tablet, stepper inline), sticky cart, navbar ramping, & polish sidebar ([07-pos-ui-polish.md](07-pos-ui-polish.md)) | [x] |
 
 ---
 
