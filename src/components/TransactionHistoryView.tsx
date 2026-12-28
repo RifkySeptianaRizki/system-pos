@@ -13,7 +13,8 @@ import {
   Banknote,
   QrCode,
   AlertCircle,
-  ChevronDown
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { CartItem, Customer, Discount, SystemUser, Therapist, Treatment } from '../types';
 import { canDeleteTransaction } from '../utils/accessControl';
@@ -431,109 +432,57 @@ export default function TransactionHistoryView({
   };
 
   return (
-    <div className="space-y-5 font-sans" id="transaction-history-view">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#000000] tracking-tight flex items-center gap-2">
-            <Receipt className="w-5 h-5" />
-            Riwayat Transaksi
-          </h2>
-          <p className="text-xs text-zinc-500 font-medium mt-0.5">
-            Cari nota, cetak ulang struk, kirim ulang WhatsApp, atau batalkan (Void) transaksi.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={fetchHistory}
-          disabled={isLoading || !isOnline}
-          className="min-h-[48px] px-5 bg-[#000000] text-white hover:bg-zinc-800 disabled:opacity-50 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer transition-colors"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Muat Ulang</span>
-        </button>
-      </div>
-
-      {/* Inline Success / Offline Banners */}
+    <div className="space-y-4 font-sans" id="transaction-history-view">
+      {/* Inline Success / Offline / Error Banners */}
       {successBanner && (
-        <div className="bg-green-50 border border-green-200 text-green-800 rounded-2xl px-4 py-3 text-xs font-bold flex items-center gap-2">
-          <CheckCircle className="w-4 h-4 text-green-600 flex-shrink-0" />
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
           <span>{successBanner}</span>
         </div>
       )}
 
       {!isOnline && (
-        <div className="bg-[#E6E2D3] border border-[#D4D0C0] text-[#000000] rounded-2xl px-4 py-3 text-xs font-bold flex items-center gap-2">
+        <div className="bg-[#E6E2D3] border border-[#D4D0C0] text-[#000000] rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2">
           <CloudOff className="w-4 h-4 text-red-600 flex-shrink-0" />
           <span>Mode Offline aktif — Riwayat transaksi cloud memerlukan koneksi internet untuk memuat data terbaru.</span>
         </div>
       )}
 
       {fetchError && (
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl px-4 py-3 text-xs font-bold flex items-center gap-2">
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{fetchError}</span>
         </div>
       )}
 
-      {/* 3 Bento KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E5E5E5] rounded-3xl p-5 flex items-center justify-between gap-3">
+      {/* Unified Clean Table Card (matching KapsterCommissionCard) */}
+      <section className="bg-white border border-[#E5E5E5] rounded-3xl overflow-hidden">
+        {/* ── Top Bar: Title & Subtitle, then Full-Width Toolbar Below ── */}
+        <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-[#EEEEEE] flex flex-col gap-3.5">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 block">Omset Bersih</span>
-            <span className="text-xl font-extrabold text-[#000000] font-mono mt-1 block">
-              Rp {summary.netRevenue.toLocaleString('id-ID')}
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-full bg-[#E6E2D3] flex items-center justify-center flex-shrink-0">
-            <Banknote className="w-5 h-5 text-[#000000]" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E5E5E5] rounded-3xl p-5 flex items-center justify-between gap-3">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 block">Transaksi Selesai</span>
-            <span className="text-xl font-extrabold text-[#000000] font-mono mt-1 block">
-              {summary.doneCount} Nota
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-full bg-green-50 border border-green-200 flex items-center justify-center flex-shrink-0">
-            <CheckCircle className="w-5 h-5 text-green-600" />
-          </div>
-        </div>
-
-        <div className="bg-white border border-[#E5E5E5] rounded-3xl p-5 flex items-center justify-between gap-3">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 block">Dibatalkan (Void)</span>
-            <span className="text-xl font-extrabold text-[#000000] font-mono mt-1 block">
-              {summary.voidCount} Nota
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-full bg-red-50 border border-red-200 flex items-center justify-center flex-shrink-0">
-            <XCircle className="w-5 h-5 text-red-600" />
-          </div>
-        </div>
-      </div>
-
-      {/* Unified Filter + Transaction Table Card */}
-      <div className="bg-white border border-[#E5E5E5] rounded-3xl overflow-hidden">
-        {/* Compact 1-Row Toolbar */}
-        <div className="p-4 border-b border-[#EEEEEE] flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari No. Nota (INV-...), pelanggan, kapster, atau layanan..."
-              className="w-full min-h-[42px] bg-[#EEEEEE] border border-transparent focus:border-[#000000] focus:bg-white rounded-full pl-11 pr-4 text-xs font-semibold text-[#000000] placeholder-zinc-400 focus:outline-none transition-colors"
-            />
+            <h2 className="text-lg font-bold text-[#000000] tracking-tight leading-tight">
+              Riwayat Transaksi
+            </h2>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Cari nota, cetak ulang struk, kirim ulang WhatsApp, atau batalkan (Void) transaksi
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
-            {/* Date Segmented Control */}
-            <div className="bg-[#EEEEEE] p-1 rounded-full flex items-center gap-0.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Cari No. Nota (INV-...), pelanggan, kapster, atau layanan..."
+                className="w-full min-h-[40px] pl-10 pr-3.5 rounded-xl bg-[#F7F7F7] border border-[#E5E5E5] text-xs font-medium text-[#000000] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#000000] transition-colors"
+              />
+            </div>
+
+            {/* Date Filter Segmented Control */}
+            <div className="inline-flex items-center bg-[#F7F7F7] border border-[#E5E5E5] p-1 rounded-xl gap-0.5 shrink-0">
               {([
                 { id: 'today', label: 'Hari Ini' },
                 { id: '7days', label: '7 Hari' },
@@ -543,7 +492,7 @@ export default function TransactionHistoryView({
                   key={pill.id}
                   type="button"
                   onClick={() => setDateFilter(pill.id)}
-                  className={`min-h-[34px] px-3 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                     dateFilter === pill.id
                       ? 'bg-[#000000] text-white'
                       : 'text-zinc-600 hover:text-[#000000]'
@@ -554,58 +503,80 @@ export default function TransactionHistoryView({
               ))}
             </div>
 
-            {/* Status Segmented Control */}
-            <div className="bg-[#EEEEEE] p-1 rounded-full flex items-center gap-0.5">
-              {([
-                { id: 'all', label: 'Semua' },
-                { id: 'Done', label: 'Selesai' },
-                { id: 'Voided', label: 'Void' },
-              ] as const).map((pill) => (
+            {/* Refresh Button */}
+            <button
+              type="button"
+              onClick={fetchHistory}
+              disabled={isLoading || !isOnline}
+              className="min-h-[40px] px-4 rounded-xl bg-[#000000] hover:bg-zinc-800 disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#E6E2D3] ${isLoading ? 'animate-spin' : ''}`} />
+              <span>Muat Ulang</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ── Filter Status Pills with Counts + Compact Inline KPI Strip ── */}
+        <div className="px-5 sm:px-6 py-3.5 border-b border-[#EEEEEE] flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {([
+              { id: 'all', label: 'Semua', count: summary.doneCount + summary.voidCount },
+              { id: 'Done', label: 'Selesai', count: summary.doneCount },
+              { id: 'Voided', label: 'Dibatalkan (Void)', count: summary.voidCount },
+            ] as const).map((pill) => {
+              const active = statusFilter === pill.id;
+              return (
                 <button
                   key={pill.id}
                   type="button"
                   onClick={() => setStatusFilter(pill.id)}
-                  className={`min-h-[34px] px-3 rounded-full text-[11px] font-bold whitespace-nowrap cursor-pointer transition-colors ${
-                    statusFilter === pill.id
-                      ? 'bg-[#E6E2D3] text-[#000000]'
-                      : 'text-zinc-600 hover:text-[#000000]'
+                  className={`inline-flex items-center gap-2 px-3.5 min-h-[36px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[#000000] text-white'
+                      : 'bg-[#F7F7F7] text-zinc-700 hover:bg-[#EEEEEE]'
                   }`}
                 >
-                  {pill.label}
+                  <span>{pill.label}</span>
+                  <span
+                    className={`text-[11px] font-mono px-1.5 rounded-md ${
+                      active ? 'bg-white/15 text-[#E6E2D3]' : 'bg-white text-zinc-500 border border-[#E5E5E5]'
+                    }`}
+                  >
+                    {pill.count}
+                  </span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
+          </div>
 
-            {/* Max Rows Selector (Custom Chevron, Centered Vertically) */}
-            <div className="relative inline-flex items-center">
-              <select
-                aria-label="Jumlah baris per halaman"
-                value={String(pageSize)}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  setPageSize(v === 'all' ? 'all' : (Number(v) as 10 | 25 | 50));
-                }}
-                className="appearance-none h-[42px] bg-[#EEEEEE] hover:bg-[#E6E2D3] text-[#000000] text-[11px] font-bold rounded-full pl-4 pr-8 leading-none cursor-pointer focus:outline-none border border-transparent focus:border-[#000000] transition-colors"
-              >
-                <option value="10">Max 10</option>
-                <option value="25">Max 25</option>
-                <option value="50">Max 50</option>
-                <option value="all">Semua</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#000000] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          {/* Inline Compact Summary Metrics */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="inline-flex items-center gap-1.5 bg-[#F7F7F7] border border-[#EEEEEE] rounded-xl px-3 py-1.5">
+              <span className="text-zinc-500">Selesai</span>
+              <span className="font-bold font-mono tabular-nums text-[#000000]">{summary.doneCount} Nota</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 bg-[#F7F7F7] border border-[#EEEEEE] rounded-xl px-3 py-1.5">
+              <span className="text-zinc-500">Void</span>
+              <span className="font-bold font-mono tabular-nums text-red-600">{summary.voidCount} Nota</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 bg-[#E6E2D3] rounded-xl px-3 py-1.5">
+              <span className="text-[#000000]/75 font-medium">Omset Bersih</span>
+              <span className="font-extrabold font-mono tabular-nums text-[#000000]">
+                Rp {summary.netRevenue.toLocaleString('id-ID')}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Table Content */}
+        {/* ── Ultra-Clean Borderless-Header Table ── */}
         {isLoading ? (
           <div className="p-12 text-center space-y-3">
             <RefreshCw className="w-6 h-6 animate-spin text-[#000000] mx-auto" />
-            <p className="text-xs font-bold text-zinc-500">Memuat riwayat transaksi...</p>
+            <p className="text-xs font-medium text-zinc-400">Memuat riwayat transaksi...</p>
           </div>
         ) : filteredTransactions.length === 0 ? (
           <div className="p-12 text-center space-y-2">
-            <Receipt className="w-8 h-8 text-zinc-400 mx-auto" />
+            <Receipt className="w-8 h-8 text-zinc-300 mx-auto" />
             <p className="text-sm font-bold text-[#000000]">Tidak ada transaksi ditemukan</p>
             <p className="text-xs text-zinc-500">
               Coba ubah filter tanggal, status, atau kata kunci pencarian.
@@ -614,166 +585,189 @@ export default function TransactionHistoryView({
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-[#EEEEEE] bg-[#EEEEEE]/50 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                  <th className="py-3.5 px-4 sm:px-5 whitespace-nowrap">No. Nota &amp; Waktu</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Pelanggan &amp; Layanan</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Metode</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
-                  <th className="py-3.5 px-4 text-right whitespace-nowrap">Total</th>
-                  <th className="py-3.5 px-4 sm:px-5 text-right whitespace-nowrap">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#EEEEEE] text-xs">
-                {displayedTransactions.map((tx) => {
-                  const invCode = `INV-${tx.id.slice(0, 8).toUpperCase()}`;
-                  const isVoided = tx.status === 'Voided';
-                  const custName = tx.customer_name || customerMap[tx.customer_id || '']?.name || 'Walk-in Customer/Guest';
-                  const timeFormatted = new Date(tx.created_at).toLocaleString('id-ID', {
-                    timeZone: 'Asia/Jakarta',
-                    day: '2-digit',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
+              <table className="w-full text-left border-collapse min-w-[740px]">
+                <thead>
+                  <tr className="border-b border-[#EEEEEE] text-xs font-medium text-zinc-500">
+                    <th className="py-3.5 px-5 sm:px-6 whitespace-nowrap">No. Nota &amp; Waktu</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Pelanggan &amp; Layanan</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Metode</th>
+                    <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
+                    <th className="py-3.5 px-4 text-right whitespace-nowrap">Total</th>
+                    <th className="py-3.5 px-5 sm:px-6 text-right whitespace-nowrap">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEEEEE] text-sm">
+                  {displayedTransactions.map((tx) => {
+                    const invCode = `INV-${tx.id.slice(0, 8).toUpperCase()}`;
+                    const isVoided = tx.status === 'Voided';
+                    const custName = tx.customer_name || customerMap[tx.customer_id || '']?.name || 'Walk-in Customer/Guest';
+                    const timeFormatted = new Date(tx.created_at).toLocaleString('id-ID', {
+                      timeZone: 'Asia/Jakarta',
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    });
 
-                  return (
-                    <tr
-                      key={tx.id}
-                      className={`transition-colors ${
-                        isVoided ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-[#EEEEEE]/40'
-                      }`}
-                    >
-                      {/* No. Nota & Waktu */}
-                      <td className="py-3.5 px-4 sm:px-5 align-middle whitespace-nowrap">
-                        <span className="text-[11px] font-extrabold font-mono bg-[#000000] text-[#E6E2D3] px-2.5 py-1 rounded-full inline-block">
-                          {invCode}
-                        </span>
-                        <div className="text-[11px] text-zinc-500 font-mono flex items-center gap-1 mt-1.5">
-                          <Clock className="w-3 h-3" />
-                          <span>{timeFormatted} WIB</span>
-                        </div>
-                      </td>
-
-                      {/* Pelanggan & Layanan */}
-                      <td className="py-3.5 px-4 align-middle min-w-[220px]">
-                        <p className="text-xs font-extrabold text-[#000000] truncate max-w-[260px]">{custName}</p>
-                        {tx.items.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-1">
-                            {tx.items.map((it) => {
-                              const svcName = treatmentMap[it.service_id]?.nama_layanan || 'Layanan';
-                              const kapsterName = it.therapist_id ? therapistMap[it.therapist_id]?.nama : null;
-                              return (
-                                <span
-                                  key={it.id}
-                                  className="text-[11px] font-medium bg-[#EEEEEE] text-[#000000] px-2 py-0.5 rounded-full inline-flex items-center gap-1"
-                                >
-                                  <span>{it.quantity}× {svcName}</span>
-                                  {kapsterName && (
-                                    <span className="text-zinc-500 inline-flex items-center gap-0.5">
-                                      · <Scissors className="w-2.5 h-2.5" /> {kapsterName}
-                                    </span>
-                                  )}
-                                </span>
-                              );
-                            })}
+                    return (
+                      <tr
+                        key={tx.id}
+                        className={`transition-colors ${
+                          isVoided ? 'bg-red-50/25 hover:bg-red-50/45' : 'hover:bg-[#FAFAFA]'
+                        }`}
+                      >
+                        {/* No. Nota & Waktu */}
+                        <td className="py-4 px-5 sm:px-6 align-middle whitespace-nowrap">
+                          <div className="text-[13px] font-bold font-mono text-[#000000]">
+                            {invCode}
                           </div>
-                        )}
-                        {isVoided && tx.void_reason && (
-                          <p className="text-[11px] font-semibold text-red-600 mt-1">
-                            Void: {tx.void_reason}
+                          <div className="text-[11px] text-zinc-500 font-mono flex items-center gap-1 mt-0.5">
+                            <Clock className="w-3 h-3 text-zinc-400" />
+                            <span>{timeFormatted} WIB</span>
+                          </div>
+                        </td>
+
+                        {/* Pelanggan & Layanan */}
+                        <td className="py-4 px-4 align-middle min-w-[230px]">
+                          <p className="text-[13px] font-semibold text-[#000000] truncate max-w-[270px]">
+                            {custName}
                           </p>
-                        )}
-                      </td>
+                          {tx.items.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {tx.items.map((it) => {
+                                const svcName = treatmentMap[it.service_id]?.nama_layanan || 'Layanan';
+                                const kapsterName = it.therapist_id ? therapistMap[it.therapist_id]?.nama : null;
+                                return (
+                                  <span
+                                    key={it.id}
+                                    className="text-[11px] font-medium bg-[#F3F3F3] text-zinc-700 px-2 py-0.5 rounded-md inline-flex items-center gap-1"
+                                  >
+                                    <span>{it.quantity}× {svcName}</span>
+                                    {kapsterName && (
+                                      <span className="text-zinc-500 inline-flex items-center gap-0.5">
+                                        · <Scissors className="w-2.5 h-2.5" /> {kapsterName}
+                                      </span>
+                                    )}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                          {isVoided && tx.void_reason && (
+                            <p className="text-[11px] font-medium text-red-600 mt-1">
+                              Void: {tx.void_reason}
+                            </p>
+                          )}
+                        </td>
 
-                      {/* Metode */}
-                      <td className="py-3.5 px-4 align-middle whitespace-nowrap">
-                        <span className="text-[11px] font-bold text-zinc-700 bg-[#EEEEEE] px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
-                          {getPaymentIcon(tx.payment_method)}
-                          <span>{tx.payment_method}</span>
-                        </span>
-                      </td>
+                        {/* Metode */}
+                        <td className="py-4 px-4 align-middle whitespace-nowrap">
+                          <span className="text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5">
+                            <span className="text-zinc-400">{getPaymentIcon(tx.payment_method)}</span>
+                            <span>{tx.payment_method}</span>
+                          </span>
+                        </td>
 
-                      {/* Status */}
-                      <td className="py-3.5 px-4 align-middle whitespace-nowrap">
-                        <span
-                          className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full inline-block ${
-                            isVoided
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-green-100 text-green-700'
-                          }`}
-                        >
-                          {isVoided ? 'Voided' : 'Selesai'}
-                        </span>
-                      </td>
+                        {/* Status Dot Pill */}
+                        <td className="py-4 px-4 align-middle whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                              isVoided
+                                ? 'bg-red-50 text-red-700'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                isVoided ? 'bg-red-500' : 'bg-emerald-500'
+                              }`}
+                            />
+                            {isVoided ? 'Voided' : 'Selesai'}
+                          </span>
+                        </td>
 
-                      {/* Total */}
-                      <td className="py-3.5 px-4 align-middle text-right whitespace-nowrap">
-                        <span
-                          className={`text-xs sm:text-sm font-extrabold font-mono ${
-                            isVoided ? 'line-through text-zinc-400' : 'text-[#000000]'
-                          }`}
-                        >
-                          Rp {tx.total_amount.toLocaleString('id-ID')}
-                        </span>
-                      </td>
+                        {/* Total */}
+                        <td className="py-4 px-4 align-middle text-right whitespace-nowrap">
+                          <span
+                            className={`text-[13px] font-bold font-mono tabular-nums ${
+                              isVoided ? 'line-through text-zinc-400' : 'text-[#000000]'
+                            }`}
+                          >
+                            Rp {tx.total_amount.toLocaleString('id-ID')}
+                          </span>
+                        </td>
 
-                      {/* Aksi */}
-                      <td className="py-3.5 px-4 sm:px-5 align-middle text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenReceipt(tx)}
-                          className="min-h-[42px] px-4 bg-[#E6E2D3] hover:bg-[#000000] text-[#000000] hover:text-white font-bold text-[11px] uppercase tracking-wider rounded-full inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                          <span>Struk</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        {/* Aksi */}
+                        <td className="py-4 px-5 sm:px-6 align-middle text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenReceipt(tx)}
+                            className="min-h-[38px] px-3.5 bg-[#F3F3F3] hover:bg-[#000000] text-[#000000] hover:text-white font-semibold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>Struk</span>
+                            <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-          {/* Table Footer: Pagination */}
-          <div className="px-4 sm:px-5 py-3.5 border-t border-[#EEEEEE] bg-[#EEEEEE]/30 flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[11px] font-semibold text-zinc-500">
-              Menampilkan{' '}
-              <strong className="text-[#000000]">
-                {startIdx + 1}–{Math.min(startIdx + displayedTransactions.length, totalItems)}
-              </strong>{' '}
-              dari <strong className="text-[#000000]">{totalItems}</strong> transaksi
-            </span>
+            {/* ── Clean Footer: Rows Per Page + Range + Pagination ── */}
+            <div className="px-5 sm:px-6 py-3.5 border-t border-[#EEEEEE] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-2">
+                  <span>Baris per halaman</span>
+                  <select
+                    aria-label="Jumlah baris per halaman"
+                    value={String(pageSize)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setPageSize(v === 'all' ? 'all' : (Number(v) as 10 | 25 | 50));
+                    }}
+                    className="bg-white border border-[#E5E5E5] rounded-lg px-2 py-1 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] cursor-pointer"
+                  >
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="all">Semua</option>
+                  </select>
+                </label>
+                <span className="font-mono text-[11px] text-zinc-500">
+                  {startIdx + 1}–{Math.min(startIdx + displayedTransactions.length, totalItems)} dari {totalItems} transaksi
+                </span>
+              </div>
 
-            {totalPages > 1 && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={safePage <= 1}
-                  className="min-h-[36px] px-3.5 rounded-full bg-white border border-[#E5E5E5] text-xs font-bold text-[#000000] hover:bg-[#E6E2D3] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
-                  ‹ Prev
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
                 </button>
-                <span className="text-xs font-extrabold font-mono text-[#000000] px-2">
-                  {safePage} / {totalPages}
+                <span className="px-2 text-xs font-medium text-zinc-600 font-mono">
+                  Hal {safePage} / {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={safePage >= totalPages}
-                  className="min-h-[36px] px-3.5 rounded-full bg-white border border-[#E5E5E5] text-xs font-bold text-[#000000] hover:bg-[#E6E2D3] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
-                  Next ›
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-            )}
-          </div>
+            </div>
           </>
         )}
-      </div>
+      </section>
 
       {/* Reprint / WhatsApp / Void Modal */}
       {selectedTx && selectedReceiptData && (

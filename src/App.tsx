@@ -1731,6 +1731,8 @@ export default function App() {
                   systemDiagnostics={systemDiagnostics}
                   safeModeViewModel={safeModeViewModel}
                   isOnline={isOnline}
+                  isAuthReady={isAuthReady}
+                  therapists={therapists}
                   hybridRevenue={hybridRevenue}
                 />
               </Suspense>
