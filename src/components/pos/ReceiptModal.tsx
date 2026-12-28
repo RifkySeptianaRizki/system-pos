@@ -503,29 +503,30 @@ export default function ReceiptModal({
               </div>
 
               {/* Primary Action Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+              <div className="space-y-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="min-h-[50px] bg-[#000000] text-white font-bold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-zinc-800 cursor-pointer flex justify-center items-center gap-2 transition-colors"
+                  className="w-full min-h-[50px] bg-[#000000] text-white font-bold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-zinc-800 cursor-pointer flex justify-center items-center gap-2 transition-colors"
                 >
                   <FileText className="w-4 h-4" />
                   <span>Cetak Struk</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="min-h-[50px] bg-[#EEEEEE] text-[#000000] font-bold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-[#E6E2D3] cursor-pointer transition-colors"
-                >
-                  Transaksi Baru
-                </button>
               </div>
             </div>
 
-            {/* Void Section at Bottom (hidden if already voided) */}
-            {!isVoided && (
-            <div className="pt-3 border-t border-[#EEEEEE]">
+            {/* Bottom Completion & Void Actions */}
+            <div className="pt-3 border-t border-[#EEEEEE] space-y-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full min-h-[48px] bg-[#E6E2D3] text-[#000000] font-extrabold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-[#DCD7C5] cursor-pointer transition-colors"
+              >
+                Selesai
+              </button>
+
+              {!isVoided && (
+              <div>
               {!showVoidInput ? (
                 <button
                   type="button"
@@ -533,7 +534,7 @@ export default function ReceiptModal({
                     setVoidError?.('');
                     setShowVoidInput(true);
                   }}
-                  className="w-full min-h-[48px] bg-red-600 text-white hover:bg-red-700 font-bold uppercase tracking-wider text-xs rounded-full transition-colors cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full min-h-[46px] bg-red-600 text-white hover:bg-red-700 font-bold uppercase tracking-wider text-xs rounded-full transition-colors cursor-pointer flex items-center justify-center gap-2"
                 >
                   {!canDirectVoid && <Lock className="w-3.5 h-3.5" />}
                   <span>{canDirectVoid ? 'Void / Batalkan Transaksi' : 'Void Transaksi (Otorisasi Owner)'}</span>
@@ -608,8 +609,9 @@ export default function ReceiptModal({
                   </div>
                 </div>
               )}
-            </div>
+              </div>
             )}
+            </div>
           </div>
 
         </div>

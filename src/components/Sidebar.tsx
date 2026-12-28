@@ -4,7 +4,6 @@ import {
   Bookmark, 
   Calendar, 
   Settings, 
-  Plus, 
   User, 
   LogOut,
   LayoutDashboard,
@@ -85,7 +84,7 @@ export default function Sidebar({
   return (
     <aside
       className={`hidden lg:flex flex-col bg-[#000000] text-white h-full flex-shrink-0 font-sans select-none transition-all duration-200 ${
-        isCollapsed ? 'w-[80px]' : 'w-[248px]'
+        isCollapsed ? 'w-[72px]' : 'w-[216px]'
       }`}
     >
       {/* ── BRAND HEADER ── */}
@@ -107,33 +106,6 @@ export default function Sidebar({
             </div>
           )}
         </div>
-      </div>
-
-      {/* ── QUICK POS CTA ── */}
-      <div className={`${isCollapsed ? 'px-3' : 'px-4'} pb-4`}>
-        {userRole !== 'Terapis' ? (
-          <button 
-            type="button"
-            onClick={() => onTabChange('pos')}
-            title="POS Cepat"
-            className={`w-full min-h-[48px] bg-[#E6E2D3] text-[#000000] hover:bg-white transition-all duration-150 rounded-2xl flex justify-center items-center gap-2 font-extrabold cursor-pointer text-xs uppercase tracking-wider ${
-              isCollapsed ? 'px-0' : 'px-4'
-            }`}
-          >
-            <Plus className="w-4 h-4 flex-shrink-0" />
-            {!isCollapsed && <span>POS Cepat</span>}
-          </button>
-        ) : (
-          <div
-            title="Menu POS Terkunci"
-            className={`w-full min-h-[48px] bg-zinc-900 text-zinc-500 border border-zinc-800 rounded-2xl flex justify-center items-center gap-2 font-semibold text-xs select-none opacity-70 cursor-not-allowed ${
-              isCollapsed ? 'px-0' : 'px-4'
-            }`}
-          >
-            <Plus className="w-4 h-4 flex-shrink-0" />
-            {!isCollapsed && <span>POS Terkunci</span>}
-          </div>
-        )}
       </div>
 
       {/* ── GROUPED NAVIGATION (Collapsible Icon Rail / Expanded List) ── */}
@@ -227,7 +199,7 @@ export default function Sidebar({
           type="button"
           onClick={onLogout}
           title="Sistem Keluar"
-          className={`w-full min-h-[48px] text-xs font-bold tracking-wide text-zinc-400 flex items-center justify-center gap-2 hover:text-white hover:bg-zinc-900 rounded-2xl cursor-pointer transition-colors ${
+          className={`w-full min-h-[48px] text-xs font-bold tracking-wide bg-red-950/60 text-red-400 border border-red-900/50 hover:bg-red-900/70 hover:text-red-200 flex items-center justify-center gap-2 rounded-2xl cursor-pointer transition-colors ${
             isCollapsed ? 'px-0' : 'px-4'
           }`}
         >

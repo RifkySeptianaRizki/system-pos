@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors, Plus, Minus, ChevronDown, User } from 'lucide-react';
 import { CartItem, Customer, Discount, Therapist, Treatment } from '../../types';
+import { getServiceDummyImage, getServiceFallbackSvg } from '../../utils/serviceThumbnails';
 import PaymentSelector from './PaymentSelector';
 
 interface CartPanelProps {
@@ -89,7 +90,7 @@ export default function CartPanel({
       className={`w-full flex-shrink-0 flex flex-col bg-white overflow-hidden font-sans ${
         isMobileSheet
           ? 'h-full rounded-none border-0'
-          : 'h-[calc(100vh-116px)] border border-[#E5E5E5] rounded-3xl'
+          : 'h-[calc(100vh-96px)] border border-[#E5E5E5] rounded-3xl'
       }`}
     >
       {/* Unified Top Bar: Customer Dropdown + Tier Badge (+ Close X on Mobile/Tablet Sheet) */}
@@ -109,7 +110,7 @@ export default function CartPanel({
                 aria-label="Pilih Pelanggan"
                 value={selectedCustomerId}
                 onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full appearance-none min-h-[46px] text-xs font-bold bg-[#EEEEEE] pl-9 pr-9 py-2 rounded-full border border-transparent hover:border-zinc-300 focus:border-[#000000] focus:bg-white text-[#000000] focus:outline-none cursor-pointer transition-colors truncate"
+                className="w-full appearance-none [-webkit-appearance:none] min-h-[46px] text-xs font-bold bg-[#EEEEEE] pl-9 pr-9 py-2 rounded-full border border-transparent hover:border-zinc-300 focus:border-[#000000] focus:bg-white text-[#000000] focus:outline-none cursor-pointer transition-colors truncate"
               >
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -143,29 +144,44 @@ export default function CartPanel({
               key={item.treatment.id}
               className="bg-[#EEEEEE]/55 border border-[#E5E5E5] rounded-2xl p-3.5 space-y-2.5"
             >
-              {/* Row 1: Title + Unit Price + Subtotal + Delete */}
-              <div className="flex items-start justify-between gap-2">
+              {/* Row 1: Thumbnail + Title + Unit Price + Subtotal + Delete */}
+              <div className="flex items-start gap-3">
+                <img
+                  src={getServiceDummyImage(item.treatment.id, item.treatment.kategori, item.treatment.nama_layanan)}
+                  alt={item.treatment.nama_layanan}
+                  loading="lazy"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (target.dataset.fallbackApplied) return;
+                    target.dataset.fallbackApplied = 'true';
+                    target.src = getServiceFallbackSvg(item.treatment.nama_layanan, item.treatment.kategori);
+                  }}
+                  className="w-12 h-12 rounded-xl object-cover flex-shrink-0 bg-[#EEEEEE] border border-[#E5E5E5]"
+                />
                 <div className="flex-1 min-w-0">
-                  <h4 className="text-xs font-extrabold text-[#000000] leading-snug line-clamp-1">
-                    {item.treatment.nama_layanan}
-                  </h4>
-                  <p className="text-[11px] text-zinc-500 mt-0.5 font-semibold font-mono">
-                    {item.quantity} × Rp {item.treatment.harga_jual.toLocaleString('id-ID')}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="text-xs font-extrabold text-[#000000] font-mono whitespace-nowrap">
-                    Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => (deleteFromCart ? deleteFromCart(item.treatment.id) : removeFromCart(item.treatment.id))}
-                    aria-label={`Hapus ${item.treatment.nama_layanan}`}
-                    className="min-w-[38px] min-h-[38px] rounded-full bg-white border border-[#E5E5E5] text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h4 className="text-xs font-extrabold text-[#000000] leading-snug line-clamp-1">
+                        {item.treatment.nama_layanan}
+                      </h4>
+                      <p className="text-[11px] text-zinc-500 mt-0.5 font-semibold font-mono">
+                        {item.quantity} × Rp {item.treatment.harga_jual.toLocaleString('id-ID')}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <span className="text-xs font-extrabold text-[#000000] font-mono whitespace-nowrap">
+                        Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => (deleteFromCart ? deleteFromCart(item.treatment.id) : removeFromCart(item.treatment.id))}
+                        aria-label={`Hapus ${item.treatment.nama_layanan}`}
+                        className="min-w-[34px] min-h-[34px] rounded-full bg-white border border-[#E5E5E5] text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -202,7 +218,7 @@ export default function CartPanel({
                       aria-label={`Pilih Kapster untuk ${item.treatment.nama_layanan}`}
                       value={item.therapist_id || ''}
                       onChange={(e) => updateItemTherapist(item.treatment.id, e.target.value)}
-                      className="w-full appearance-none min-h-[48px] text-xs font-semibold bg-white border border-[#E5E5E5] hover:border-zinc-400 focus:border-[#000000] rounded-full pl-9 pr-9 py-2 text-[#000000] focus:outline-none cursor-pointer transition-colors truncate"
+                      className="w-full appearance-none [-webkit-appearance:none] min-h-[48px] text-xs font-semibold bg-white border border-[#E5E5E5] hover:border-zinc-400 focus:border-[#000000] rounded-full pl-9 pr-9 py-2 text-[#000000] focus:outline-none cursor-pointer transition-colors truncate"
                     >
                       <option value="">Pilih Kapster</option>
                       {therapists.map((t) => (

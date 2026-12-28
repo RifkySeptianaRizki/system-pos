@@ -14,37 +14,32 @@ export default function PaymentSelector({
 }: PaymentSelectorProps) {
   
   const paymentTabs: { id: PaymentMethod; label: string; icon: React.ReactNode }[] = [
-    { id: 'Cash', label: 'Tunai', icon: <Banknote className="w-3.5 h-3.5" /> },
-    { id: 'QRIS', label: 'QRIS', icon: <QrCode className="w-3.5 h-3.5" /> },
-    { id: 'Bank Transfer', label: 'Transfer', icon: <CreditCard className="w-3.5 h-3.5" /> },
+    { id: 'Cash', label: 'Tunai', icon: <Banknote className="w-5 h-5" /> },
+    { id: 'QRIS', label: 'QRIS', icon: <QrCode className="w-5 h-5" /> },
+    { id: 'Bank Transfer', label: 'Transfer', icon: <CreditCard className="w-5 h-5" /> },
   ];
 
   return (
-    <div className="border-t border-[#EEEEEE] bg-[#EEEEEE]/50 font-sans">
-      <div className="px-4 pt-3 pb-1.5">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-[#000000]">Metode Pembayaran</p>
-      </div>
-      <div className="px-4 pb-3">
-        <div className="bg-[#EEEEEE] rounded-full p-1 border border-[#E5E5E5] flex gap-1 relative overflow-hidden">
-          {paymentTabs.map((tab) => {
-            const isActive = paymentMethod === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setPaymentMethod(tab.id)}
-                className={`flex-1 min-h-[48px] py-2.5 text-xs font-bold uppercase rounded-full transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer border-none ${
-                  isActive
-                    ? 'bg-[#000000] text-white'
-                    : 'bg-transparent text-zinc-600 hover:bg-white hover:text-[#000000]'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+    <div className="border-t border-[#EEEEEE] bg-white font-sans px-4 pt-3 pb-2">
+      <div className="grid grid-cols-3 gap-2">
+        {paymentTabs.map((tab) => {
+          const isActive = paymentMethod === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setPaymentMethod(tab.id)}
+              className={`min-h-[64px] py-2.5 px-2 rounded-2xl transition-all duration-150 flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
+                isActive
+                  ? 'bg-[#E6E2D3] border-2 border-[#000000] text-[#000000] font-extrabold'
+                  : 'bg-[#EEEEEE]/70 border border-[#E5E5E5] text-zinc-600 hover:border-[#000000] hover:text-[#000000] font-bold'
+              }`}
+            >
+              {tab.icon}
+              <span className="text-[11px] leading-none">{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

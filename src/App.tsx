@@ -1414,7 +1414,7 @@ export default function App() {
       )}
 
       {/* Main Content Workspace viewport — Bento Rounded Frame */}
-      <main className={`${isMobile ? 'pb-20 rounded-none' : 'rounded-3xl'} flex-1 flex flex-col h-full bg-[#EEEEEE] relative overflow-hidden min-w-0`}>
+      <main className={`${isMobile ? 'rounded-none' : 'rounded-3xl'} flex-1 flex flex-col h-full bg-[#EEEEEE] relative overflow-hidden min-w-0`}>
         
         {hardFailure && (
           <div className="bg-red-700 text-white font-semibold text-xs px-10 py-3 flex items-center justify-between shadow-md select-none z-20">
@@ -1494,19 +1494,19 @@ export default function App() {
           </div>
         )}
 
-        {/* Floating Pill Navbar (Transparent outer wrapper — only the pill floats) */}
-        <header className="absolute top-0 inset-x-0 px-4 sm:px-6 lg:px-7 pt-4 pointer-events-none z-20">
-          <div className="pointer-events-auto relative max-w-[1360px] mx-auto w-full bg-white/95 backdrop-blur-md border border-[#E5E5E5] rounded-full p-1.5 shadow-md flex items-center justify-between gap-2 sm:gap-3">
+        {/* Floating Pill Navbar (Compact & Transparent outer wrapper) */}
+        <header className="absolute top-0 inset-x-0 px-4 sm:px-5 pt-2.5 pointer-events-none z-20">
+          <div className="pointer-events-auto relative max-w-[1600px] mx-auto w-full bg-white/95 backdrop-blur-md border border-[#E5E5E5] rounded-full p-1 shadow-sm flex items-center justify-between gap-2 sm:gap-3">
             
             {/* Left: Sidebar Toggle (Desktop) OR Brand Logo (Mobile/Tablet Portrait) + Page Title */}
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               {!isMobile ? (
                 <button
                   type="button"
                   onClick={toggleSidebarCollapse}
                   aria-label={isSidebarCollapsed ? 'Perluas Sidebar' : 'Kecilkan Sidebar'}
                   title={isSidebarCollapsed ? 'Perluas Sidebar' : 'Kecilkan Sidebar'}
-                  className="min-w-[44px] min-h-[44px] rounded-full bg-[#000000] text-white flex items-center justify-center flex-shrink-0 cursor-pointer hover:bg-zinc-800 transition-colors"
+                  className="w-9 h-9 rounded-full bg-[#000000] text-white flex items-center justify-center flex-shrink-0 cursor-pointer hover:bg-zinc-800 transition-colors"
                 >
                   {isSidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
                 </button>
@@ -1514,31 +1514,31 @@ export default function App() {
                 <img
                   src="/fenina-logo.webp"
                   alt="Fenina Barbershop"
-                  className="w-10 h-10 rounded-full object-cover flex-shrink-0 border border-[#E5E5E5] bg-[#000000]"
+                  className="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-[#E5E5E5] bg-[#000000]"
                 />
               )}
 
-              <div className="min-w-0 leading-tight">
-                <span className="text-xs sm:text-sm font-extrabold text-[#000000] block truncate">
+              <div className="min-w-0 flex items-baseline gap-2">
+                <span className="text-xs sm:text-sm font-extrabold text-[#000000] truncate">
                   {getTabTitle()}
                 </span>
-                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider hidden sm:block truncate">
-                  Fenina Barbershop
+                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider hidden md:inline truncate">
+                  · Fenina Barbershop
                 </span>
               </div>
             </div>
 
             {/* Right: Search + Notification Bell + Profile Icon */}
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               {/* Quick POS Search Shortcut */}
               {userRole !== 'Terapis' && (
                 <button
                   type="button"
                   onClick={() => setCurrentTab('pos')}
-                  className="hidden md:flex items-center gap-2 bg-[#EEEEEE] hover:bg-[#E6E2D3]/70 text-zinc-500 hover:text-[#000000] rounded-full px-4 min-h-[44px] w-56 lg:w-64 text-xs font-medium transition-colors cursor-pointer"
+                  className="hidden md:flex items-center gap-2 bg-[#EEEEEE] hover:bg-[#E6E2D3]/70 text-zinc-500 hover:text-[#000000] rounded-full px-3.5 h-9 w-52 lg:w-60 text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <Search className="w-4 h-4 flex-shrink-0" />
-                  <span className="truncate">Cari layanan di Terminal POS...</span>
+                  <Search className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span className="truncate">Cari layanan di POS...</span>
                 </button>
               )}
 
@@ -1553,7 +1553,7 @@ export default function App() {
                     if (notificationsCount > 0) setNotificationsCount(0);
                   }
                 }}
-                className={`min-w-[44px] min-h-[44px] border transition-colors rounded-full relative cursor-pointer flex items-center justify-center ${
+                className={`w-9 h-9 border transition-colors rounded-full relative cursor-pointer flex items-center justify-center ${
                   isNotificationOpen
                     ? 'bg-[#000000] text-white border-[#000000]'
                     : 'bg-[#EEEEEE] border-transparent text-[#000000] hover:bg-[#E6E2D3]'
@@ -1564,7 +1564,7 @@ export default function App() {
               >
                 <Bell className="w-4 h-4" />
                 {notificationsCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-[#E6E2D3] text-[#000000] border border-[#000000] text-[9px] font-extrabold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 bg-[#E6E2D3] text-[#000000] border border-[#000000] text-[9px] font-extrabold rounded-full flex items-center justify-center">
                     {notificationsCount}
                   </span>
                 )}
@@ -1581,11 +1581,11 @@ export default function App() {
                 title={`${currentUser.nama_lengkap || currentUser.email} — ${isOnline ? 'Online' : `Offline (${pendingSyncCount})`}`}
                 aria-label="Menu Profil"
                 aria-expanded={isProfileOpen}
-                className="min-w-[44px] min-h-[44px] bg-[#000000] text-white hover:bg-zinc-800 rounded-full flex items-center justify-center relative transition-colors cursor-pointer"
+                className="w-9 h-9 bg-[#000000] text-white hover:bg-zinc-800 rounded-full flex items-center justify-center relative transition-colors cursor-pointer"
               >
                 <User className="w-4 h-4 text-[#E6E2D3]" />
                 <span
-                  className={`absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${
+                  className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${
                     isOnline ? 'bg-green-500' : 'bg-amber-400'
                   }`}
                 />
@@ -1707,7 +1707,7 @@ export default function App() {
         </header>
 
         {/* Dynamic Inner Tab Viewport Router block */}
-        <div className="flex-grow px-4 sm:px-6 lg:px-7 pt-[84px] sm:pt-[88px] overflow-y-auto overflow-x-hidden max-w-[1360px] mx-auto w-full pb-24 lg:pb-10">
+        <div className="flex-grow px-4 sm:px-5 pt-[66px] sm:pt-[68px] overflow-y-auto overflow-x-hidden max-w-[1600px] mx-auto w-full pb-24 lg:pb-8">
 
           {currentTab === 'dashboard' && (
             userRole !== 'Terapis' ? (

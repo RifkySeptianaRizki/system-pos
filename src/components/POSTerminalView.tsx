@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { RefreshCw, Banknote, AlertCircle, Sparkles } from 'lucide-react';
+import { RefreshCw, Banknote, AlertCircle, ShoppingBag, ChevronRight } from 'lucide-react';
 import { Treatment, CartItem, Customer, Discount, CashShift, OfflineTransaction, SystemUser, Therapist } from '../types';
 import { safeAddToQueue, saveActiveShift, loadActiveShift, clearActiveShift, openSecureDB, updateQueuedTransactionCustomer, verifyOfflineCredential } from '../utils/storageEngine';
 import { compressImage } from '../lib/imageCompressor';
@@ -1031,7 +1031,7 @@ export default function POSTerminalView({
   }
 
   return (
-    <div className="flex-1 flex flex-col lg:flex-row gap-5 max-w-[1360px] mx-auto w-full overflow-x-hidden bg-[#EEEEEE] font-sans relative pb-20 lg:pb-0" id="pos-terminal-view">
+    <div className="flex-1 flex flex-col lg:flex-row gap-4 max-w-full mx-auto w-full overflow-x-clip bg-[#EEEEEE] font-sans relative pb-20 lg:pb-0" id="pos-terminal-view">
       
       {/* Print stylesheet */}
       <style dangerouslySetInnerHTML={{
@@ -1092,6 +1092,7 @@ export default function POSTerminalView({
           filteredTreatments={filteredTreatments}
           cart={cart}
           addToCart={addToCart}
+          removeFromCart={removeFromCart}
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
           onOpenCloseShift={() => setIsCloseShiftModalOpen(true)}
@@ -1100,7 +1101,7 @@ export default function POSTerminalView({
 
       {/* RIGHT COLUMN: Cart Panel (Sticky di desktop, Full-Height Bottom Sheet z-[60] di tablet portrait / mobile) */}
       {!isMobile ? (
-        <div className="w-[380px] xl:w-[410px] flex-shrink-0 lg:sticky lg:top-0 self-start">
+        <div className="w-[350px] xl:w-[390px] flex-shrink-0 lg:sticky lg:top-0 self-start">
           <CartPanel
             cart={cart}
             addToCart={addToCart}
@@ -1181,23 +1182,35 @@ export default function POSTerminalView({
         )
       )}
 
-      {/* Floating Action Bar Keranjang di Tablet Portrait & Mobile */}
+      {/* Clean High-Contrast Cart Checkout Pill above Bottom Bar */}
       {isMobile && cart.length > 0 && !isMobileCartOpen && (
-        <button 
-          onClick={() => setIsMobileCartOpen(true)}
-          className="fixed bottom-24 inset-x-4 sm:inset-x-auto sm:right-6 z-40 min-h-[52px] bg-[#000000] text-white font-extrabold py-3 px-6 rounded-full flex items-center justify-between sm:justify-center gap-3 shadow-2xl hover:bg-zinc-900 active:scale-[0.99] transition-all text-xs cursor-pointer border border-white/15"
-        >
-          <span className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E6E2D3] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E6E2D3]"></span>
+        <div className="fixed bottom-[80px] inset-x-4 sm:inset-x-6 z-40 pointer-events-none">
+          <button
+            type="button"
+            onClick={() => setIsMobileCartOpen(true)}
+            className="pointer-events-auto w-full max-w-xl mx-auto min-h-[56px] bg-white text-[#000000] rounded-full p-1.5 pl-4 flex items-center justify-between gap-3 shadow-[0_12px_32px_rgba(0,0,0,0.18)] border-2 border-[#000000] hover:bg-[#EEEEEE] active:scale-[0.99] transition-all cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-full bg-[#E6E2D3] text-[#000000] font-extrabold text-xs flex items-center justify-center flex-shrink-0">
+                {totalCartItems}
+              </span>
+              <div className="text-left min-w-0">
+                <span className="text-xs font-extrabold text-[#000000] block leading-tight">
+                  Keranjang Belanja
+                </span>
+                <span className="text-[11px] font-bold font-mono text-zinc-500 block leading-tight mt-0.5">
+                  Total Rp {grandTotal.toLocaleString('id-ID')}
+                </span>
+              </div>
+            </div>
+
+            <span className="min-h-[44px] px-5 bg-[#000000] text-white font-extrabold text-xs uppercase tracking-wider rounded-full flex items-center gap-1.5 flex-shrink-0">
+              <ShoppingBag className="w-3.5 h-3.5 text-[#E6E2D3]" />
+              <span>Bayar</span>
+              <ChevronRight className="w-4 h-4" />
             </span>
-            <span>Lihat Keranjang ({totalCartItems} item)</span>
-          </span>
-          <span className="font-mono bg-[#E6E2D3] text-[#000000] px-3 py-1 rounded-full font-extrabold">
-            Rp {grandTotal.toLocaleString('id-ID')}
-          </span>
-        </button>
+          </button>
+        </div>
       )}
 
       {/* Receipt success & thermal printer preview Modal */}
