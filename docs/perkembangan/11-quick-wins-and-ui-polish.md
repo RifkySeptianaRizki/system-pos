@@ -32,7 +32,6 @@ Menyelesaikan item **Quick Wins** (`F-17`, `G-09`, `G-11`, `G-13`) agar pengelol
 ---
 
 ## 3. File Terdampak
-- `.gitignore` *(mengabaikan `docs/timeline/`)*
 - `src/App.tsx`
 - `src/components/AppointmentsView.tsx`
 - `src/components/DashboardView.tsx`
