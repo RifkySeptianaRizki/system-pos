@@ -291,7 +291,7 @@ export async function saveOfflineUserCredential(email, password, userProfile, ex
  * Verifikasi kredensial secara offline — membandingkan hash PBKDF2.
  * @param {string} email - Email/username kasir
  * @param {string} password - Password plaintext dari form input
- * @returns {Promise<{ success: boolean, profile: object|null, error: string|null }>}
+ * @returns {Promise<{ success: boolean, profile: { id: string, role: string, nama_lengkap?: string, email?: string, username?: string }|null, error: string|null }>}
  */
 export async function verifyOfflineCredential(email, password) {
   if (!email || !password) {

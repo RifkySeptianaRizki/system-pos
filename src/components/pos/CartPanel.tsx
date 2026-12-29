@@ -1,5 +1,5 @@
 import React from 'react';
-import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors, Plus, Minus, ChevronDown, User, Loader2 } from 'lucide-react';
+import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors, Plus, Minus, ChevronDown, User, Loader2, Tag, Heart, X } from 'lucide-react';
 import { CartItem, Customer, Discount, Therapist, Treatment } from '../../types';
 import { getServiceDummyImage, getServiceFallbackSvg } from '../../utils/serviceThumbnails';
 import PaymentSelector from './PaymentSelector';
@@ -13,8 +13,19 @@ interface CartPanelProps {
   updateItemTherapist?: (treatmentId: string, therapistId: string) => void;
   subtotal: number;
   discountAmount: number;
+  discountLabel?: string | null;
   activeDiscount: Discount | null;
   grandTotal: number;
+  manualDiscountType?: 'fixed' | 'percentage';
+  setManualDiscountType?: (t: 'fixed' | 'percentage') => void;
+  manualDiscountValue?: string;
+  setManualDiscountValue?: (v: string) => void;
+  discountNote?: string;
+  setDiscountNote?: (n: string) => void;
+  tipAmount?: number;
+  tipInput?: string;
+  setTipInput?: (v: string) => void;
+  totalToPay?: number;
   activeCustomer: Customer;
   selectedCustomerId: string;
   setSelectedCustomerId: (id: string) => void;
@@ -49,8 +60,19 @@ export default function CartPanel({
   updateItemTherapist,
   subtotal,
   discountAmount,
+  discountLabel,
   activeDiscount,
   grandTotal,
+  manualDiscountType = 'fixed',
+  setManualDiscountType,
+  manualDiscountValue = '',
+  setManualDiscountValue,
+  discountNote = '',
+  setDiscountNote,
+  tipAmount = 0,
+  tipInput = '',
+  setTipInput,
+  totalToPay,
   activeCustomer,
   selectedCustomerId,
   setSelectedCustomerId,
@@ -75,6 +97,10 @@ export default function CartPanel({
   isMobileSheet = false,
   onCloseMobileSheet,
 }: CartPanelProps) {
+  const [activeExtraTab, setActiveExtraTab] = React.useState<'discount' | 'tip' | null>(null);
+  const payableTotal = typeof totalToPay === 'number' ? totalToPay : grandTotal + tipAmount;
+  const effectiveDiscountLabel = discountLabel || activeDiscount?.nama || 'Diskon';
+  const hasExtrasControl = Boolean(setManualDiscountValue && setTipInput);
   
   // Get dynamic loyalty tier badge classes
   const getTierGradient = (tier: string) => {
@@ -114,7 +140,8 @@ export default function CartPanel({
                 aria-label="Pilih Pelanggan"
                 value={selectedCustomerId}
                 onChange={(e) => setSelectedCustomerId(e.target.value)}
-                className="w-full appearance-none [-webkit-appearance:none] min-h-[46px] text-xs font-bold bg-[#EEEEEE] pl-9 pr-9 py-2 rounded-full border border-transparent hover:border-zinc-300 focus:border-[#000000] focus:bg-white text-[#000000] focus:outline-none cursor-pointer transition-colors truncate"
+                style={{ appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none' }}
+                className="w-full appearance-none bg-none min-h-[44px] text-xs font-bold bg-[#EEEEEE] pl-9 pr-9 py-2 rounded-full border border-transparent hover:border-zinc-300 focus:border-[#000000] focus:bg-white text-[#000000] focus:outline-none cursor-pointer transition-colors truncate"
               >
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -141,15 +168,15 @@ export default function CartPanel({
       </div>
 
       {/* Scrollable Cart Items List */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 flex flex-col gap-2">
         {cart.length > 0 ? (
           cart.map((item) => (
             <div
               key={item.treatment.id}
-              className="bg-[#EEEEEE]/55 border border-[#E5E5E5] rounded-2xl p-3.5 space-y-2.5"
+              className="bg-[#F7F7F7] border border-[#E5E5E5] rounded-2xl p-2.5 space-y-2"
             >
-              {/* Row 1: Thumbnail + Title + Unit Price + Subtotal + Delete */}
-              <div className="flex items-start gap-3">
+              {/* Row 1: Compact Thumbnail + Title + Subtotal + Delete */}
+              <div className="flex items-center gap-2.5">
                 <img
                   src={getServiceDummyImage(item.treatment.id, item.treatment.kategori, item.treatment.nama_layanan)}
                   alt={item.treatment.nama_layanan}
@@ -160,47 +187,43 @@ export default function CartPanel({
                     target.dataset.fallbackApplied = 'true';
                     target.src = getServiceFallbackSvg(item.treatment.nama_layanan, item.treatment.kategori);
                   }}
-                  className="w-12 h-12 rounded-xl object-cover flex-shrink-0 bg-[#EEEEEE] border border-[#E5E5E5]"
+                  className="w-10 h-10 rounded-xl object-cover flex-shrink-0 bg-[#EEEEEE] border border-[#E5E5E5]"
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <h4 className="text-xs font-extrabold text-[#000000] leading-snug line-clamp-1">
-                        {item.treatment.nama_layanan}
-                      </h4>
-                      <p className="text-[11px] text-zinc-500 mt-0.5 font-semibold tabular-nums">
-                        {item.quantity} × Rp {item.treatment.harga_jual.toLocaleString('id-ID')}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <span className="text-xs font-extrabold text-[#000000] tabular-nums whitespace-nowrap">
-                        Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => (deleteFromCart ? deleteFromCart(item.treatment.id) : removeFromCart(item.treatment.id))}
-                        aria-label={`Hapus ${item.treatment.nama_layanan}`}
-                        className="min-w-[34px] min-h-[34px] rounded-full bg-white border border-[#E5E5E5] text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+                  <h4 className="text-xs font-bold text-[#000000] leading-tight line-clamp-1">
+                    {item.treatment.nama_layanan}
+                  </h4>
+                  <p className="text-[10px] text-zinc-500 mt-0.5 font-medium tabular-nums">
+                    {item.quantity} × Rp {item.treatment.harga_jual.toLocaleString('id-ID')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <span className="text-xs font-extrabold text-[#000000] tabular-nums whitespace-nowrap">
+                    Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => (deleteFromCart ? deleteFromCart(item.treatment.id) : removeFromCart(item.treatment.id))}
+                    aria-label={`Hapus ${item.treatment.nama_layanan}`}
+                    className="w-7 h-7 rounded-full bg-white border border-[#E5E5E5] text-red-500 hover:bg-red-50 hover:text-red-600 flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
                 </div>
               </div>
 
-              {/* Row 2: Compact Qty Stepper + Kapster Dropdown Side-by-Side */}
+              {/* Row 2: Sleek Qty Stepper + Kapster Dropdown */}
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 bg-white border border-[#E5E5E5] rounded-full p-1 flex-shrink-0">
+                <div className="flex items-center gap-1 bg-white border border-[#E5E5E5] rounded-full p-0.5 flex-shrink-0">
                   <button
                     type="button"
                     onClick={() => removeFromCart(item.treatment.id)}
                     aria-label={`Kurangi ${item.treatment.nama_layanan}`}
-                    className="min-w-[40px] min-h-[40px] rounded-full bg-[#EEEEEE] text-[#000000] hover:bg-[#E6E2D3] flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-7 h-7 rounded-full bg-[#EEEEEE] text-[#000000] hover:bg-[#E6E2D3] flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    <Minus className="w-3.5 h-3.5" />
+                    <Minus className="w-3 h-3" />
                   </button>
-                  <span className="min-w-[24px] text-center text-xs font-extrabold tabular-nums text-[#000000]">
+                  <span className="min-w-[20px] text-center text-xs font-extrabold tabular-nums text-[#000000]">
                     {item.quantity}
                   </span>
                   {addToCart && (
@@ -208,24 +231,23 @@ export default function CartPanel({
                       type="button"
                       onClick={() => addToCart(item.treatment)}
                       aria-label={`Tambah ${item.treatment.nama_layanan}`}
-                      className="min-w-[40px] min-h-[40px] rounded-full bg-[#000000] text-white hover:bg-zinc-800 flex items-center justify-center cursor-pointer transition-colors"
+                      className="w-7 h-7 rounded-full bg-[#000000] text-white hover:bg-zinc-800 flex items-center justify-center cursor-pointer transition-colors"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-3 h-3" />
                     </button>
                   )}
                 </div>
 
                 {updateItemTherapist && (
                   <div className="flex-1 min-w-0 relative">
-                    <Scissors className="w-3.5 h-3.5 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Scissors className="w-3 h-3 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <select
                       aria-label={`Pilih Kapster untuk ${item.treatment.nama_layanan}`}
                       value={item.therapist_id || ''}
                       onChange={(e) => updateItemTherapist(item.treatment.id, e.target.value)}
-                      style={{ WebkitAppearance: 'none', MozAppearance: 'none' }}
-                      className={`w-full appearance-none bg-none min-h-[48px] text-xs font-semibold rounded-full pl-9 pr-9 py-2 text-[#000000] focus:outline-none cursor-pointer transition-colors truncate border ${
+                      className={`w-full h-[34px] text-[11px] font-semibold rounded-full pl-7 pr-3 text-[#000000] focus:outline-none cursor-pointer transition-colors truncate border ${
                         !item.therapist_id
-                          ? 'bg-amber-50/70 border-amber-400 hover:border-amber-500 focus:border-[#000000]'
+                          ? 'bg-amber-50 border-amber-400 hover:border-amber-500 focus:border-[#000000]'
                           : 'bg-white border-[#E5E5E5] hover:border-zinc-400 focus:border-[#000000]'
                       }`}
                     >
@@ -236,7 +258,6 @@ export default function CartPanel({
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-4 h-4 text-zinc-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 )}
               </div>
@@ -257,30 +278,72 @@ export default function CartPanel({
         )}
       </div>
 
-      {/* Sticky Bottom Footer: Totals + Payment Selector + Offline Verification + Checkout */}
+      {/* Sticky Bottom Footer: Diskon & Tip + Totals + Payment Selector + Offline Verification + Checkout */}
       <div className="flex-shrink-0 border-t border-[#EEEEEE] bg-white">
-        {/* Pricing Summary */}
-        <div className="px-4 py-2.5 bg-[#EEEEEE]/50 space-y-1 text-xs font-semibold">
-          {discountAmount > 0 && activeDiscount && (
-            <>
-              <div className="flex justify-between items-center gap-2">
-                <span className="text-zinc-500 font-normal truncate">Subtotal</span>
-                <span className="font-bold tabular-nums text-zinc-800 whitespace-nowrap">
-                  Rp {subtotal.toLocaleString('id-ID')}
+        {/* Ultra-compact Diskon & Tip Pills (Opens airy modal instead of squeezing cart) */}
+        {hasExtrasControl && cart.length > 0 && (
+          <div className="border-b border-[#EEEEEE] bg-white px-4 py-2">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveExtraTab('discount')}
+                className={`min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer border ${
+                  discountAmount > 0
+                    ? 'bg-[#E6E2D3] border-[#D4D0C0] text-[#000000]'
+                    : 'bg-[#F7F7F7] border-[#E5E5E5] text-[#000000] hover:bg-[#EEEEEE]'
+                }`}
+              >
+                <Tag className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate tabular-nums">
+                  {discountAmount > 0 ? `-Rp ${discountAmount.toLocaleString('id-ID')}` : 'Diskon'}
                 </span>
-              </div>
-              <div className="flex justify-between items-center text-green-600 gap-2">
-                <span className="font-normal truncate">Diskon ({activeDiscount.nama})</span>
-                <span className="font-bold tabular-nums whitespace-nowrap">
-                  - Rp {discountAmount.toLocaleString('id-ID')}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveExtraTab('tip')}
+                className={`min-h-[38px] px-3 rounded-full text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer border ${
+                  tipAmount > 0
+                    ? 'bg-[#E6E2D3] border-[#D4D0C0] text-[#000000]'
+                    : 'bg-[#F7F7F7] border-[#E5E5E5] text-[#000000] hover:bg-[#EEEEEE]'
+                }`}
+              >
+                <Heart className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate tabular-nums">
+                  {tipAmount > 0 ? `Tip ${tipAmount.toLocaleString('id-ID')}` : 'Tip Kapster'}
                 </span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Clean Pricing Summary */}
+        <div className="px-4 py-2.5 bg-[#F7F7F7] space-y-1 text-xs">
+          {(discountAmount > 0 || tipAmount > 0) && (
+            <div className="flex items-center justify-between gap-2 text-[10px]">
+              <span className="font-medium text-zinc-500 tabular-nums whitespace-nowrap">
+                Omset Rp {grandTotal.toLocaleString('id-ID')}
+              </span>
+              <div className="flex items-center gap-1 min-w-0">
+                {discountAmount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold tabular-nums whitespace-nowrap">
+                    -Rp {discountAmount.toLocaleString('id-ID')}
+                  </span>
+                )}
+                {tipAmount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#E6E2D3] text-[#000000] font-bold tabular-nums whitespace-nowrap">
+                    +Tip {tipAmount.toLocaleString('id-ID')}
+                  </span>
+                )}
               </div>
-            </>
+            </div>
           )}
           <div className="flex justify-between items-center gap-2">
-            <span className="text-sm font-extrabold text-[#000000]">Grand Total</span>
+            <span className="text-sm font-extrabold text-[#000000]">
+              {tipAmount > 0 ? 'Total Bayar' : 'Grand Total'}
+            </span>
             <span className="text-base font-extrabold text-[#000000] tabular-nums whitespace-nowrap">
-              Rp {grandTotal.toLocaleString('id-ID')}
+              Rp {payableTotal.toLocaleString('id-ID')}
             </span>
           </div>
         </div>
@@ -404,49 +467,213 @@ export default function CartPanel({
         </div>
       )}
 
-        {/* Checkout Execution Button */}
-        <div className="px-4 py-3 bg-white">
+        {/* Checkout Execution Button (Sleek & Self-explanatory) */}
+        <div className="px-4 pt-1.5 pb-3 bg-white">
           <button
             type="button"
             onClick={handleCheckout}
             disabled={isCheckoutDisabled || isCheckingOut}
             aria-busy={isCheckingOut}
             id="checkout-btn"
-            className={`w-full min-h-[52px] py-3.5 rounded-full font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 ${
+            className={`w-full min-h-[46px] px-4 rounded-full font-bold text-xs tracking-wide transition-all flex items-center justify-center gap-2 ${
               isCheckoutDisabled || isCheckingOut
-                ? 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed opacity-70 shadow-none'
-                : 'bg-[#000000] text-white hover:bg-zinc-800 active:scale-[0.99] cursor-pointer'
+                ? hasMissingTherapist && cart.length > 0 && !hasPendingClose
+                  ? 'bg-amber-50 text-amber-700 border border-amber-300 cursor-not-allowed'
+                  : 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
+                : 'bg-[#000000] text-white hover:bg-zinc-800 active:scale-[0.99] cursor-pointer uppercase tracking-wider'
             }`}
           >
             {isCheckingOut ? (
               <>
                 <Loader2 className="w-4 h-4 flex-shrink-0 animate-spin" />
-                Memproses Pembayaran...
+                <span>Memproses...</span>
+              </>
+            ) : hasPendingClose ? (
+              <>
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 text-[#DC2626]" />
+                <span>Shift Closed (Pending Sync)</span>
+              </>
+            ) : hasMissingTherapist && cart.length > 0 ? (
+              <>
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Pilih Kapster Dulu</span>
+              </>
+            ) : isCheckoutDisabled && cart.length > 0 ? (
+              <>
+                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Lengkapi Verifikasi Offline</span>
               </>
             ) : (
               <>
                 <FileText className="w-4 h-4 flex-shrink-0" />
-                Checkout &amp; Print Struk
+                <span>Bayar Sekarang</span>
               </>
             )}
           </button>
-          {hasPendingClose ? (
-            <p className="text-center text-[10px] text-[#DC2626] font-bold uppercase tracking-wide mt-2 flex items-center justify-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5 text-[#DC2626]" />
-              Shift closed pending offline flush.
-            </p>
-          ) : hasMissingTherapist && cart.length > 0 ? (
-            <p className="text-center text-[10px] text-amber-700 font-bold uppercase tracking-wide mt-2 flex items-center justify-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              Pilih kapster untuk semua layanan sebelum checkout.
-            </p>
-          ) : isCheckoutDisabled && !isCheckingOut && cart.length > 0 ? (
-            <p className="text-center text-[10px] text-[#DC2626] font-bold uppercase tracking-wide mt-2">
-              Isi verifikasi pembayaran offline.
-            </p>
-          ) : null}
         </div>
       </div>
+
+      {/* Airy Centered Modal for Diskon Manual / Tip Kapster */}
+      {activeExtraTab && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setActiveExtraTab(null)}
+          />
+          <div className="relative z-10 w-full max-w-sm bg-white rounded-3xl border border-[#E5E5E5] shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {activeExtraTab === 'discount' ? (
+                  <Tag className="w-4 h-4 text-[#000000]" />
+                ) : (
+                  <Heart className="w-4 h-4 text-[#000000]" />
+                )}
+                <h3 className="text-sm font-extrabold text-[#000000]">
+                  {activeExtraTab === 'discount' ? 'Diskon Manual' : 'Tip Kapster'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveExtraTab(null)}
+                aria-label="Tutup"
+                className="min-w-[36px] min-h-[36px] rounded-full bg-[#F7F7F7] hover:bg-[#EEEEEE] text-[#000000] flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {activeExtraTab === 'discount' ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 bg-[#EEEEEE] p-1 rounded-full border border-[#E5E5E5]">
+                  {(['fixed', 'percentage'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setManualDiscountType?.(t)}
+                      className={`min-h-[38px] rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                        manualDiscountType === t
+                          ? 'bg-[#000000] text-white'
+                          : 'text-zinc-600 hover:text-[#000000]'
+                      }`}
+                    >
+                      {t === 'fixed' ? 'Nominal (Rp)' : 'Persen (%)'}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
+                    Nilai Diskon
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">
+                      {manualDiscountType === 'fixed' ? 'Rp' : '%'}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={manualDiscountType === 'percentage' ? 100 : undefined}
+                      value={manualDiscountValue}
+                      onChange={(e) => setManualDiscountValue?.(e.target.value)}
+                      placeholder={manualDiscountType === 'fixed' ? '0' : '0 – 100'}
+                      autoFocus
+                      className="w-full min-h-[48px] bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] focus:border-[#000000] rounded-2xl pl-10 pr-4 text-sm font-bold text-[#000000] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
+                    Catatan (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={discountNote}
+                    onChange={(e) => setDiscountNote?.(e.target.value)}
+                    placeholder="Mis. Pelanggan setia, promo buka cabang"
+                    className="w-full min-h-[46px] bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] focus:border-[#000000] rounded-2xl px-4 text-xs font-medium text-[#000000] focus:outline-none"
+                  />
+                </div>
+
+                <div className="bg-[#F7F7F7] border border-[#EEEEEE] rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
+                  <span className="text-zinc-500 font-medium">Potongan Diskon</span>
+                  <span className="font-extrabold text-emerald-700 tabular-nums">
+                    - Rp {discountAmount.toLocaleString('id-ID')}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-zinc-500 leading-relaxed">
+                  Tip dicatat <strong className="text-[#000000]">terpisah dari omset</strong> sehingga tidak memengaruhi laporan pendapatan &amp; komisi.
+                </p>
+
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
+                    Nominal Tip (Rp)
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">
+                      Rp
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={tipInput}
+                      onChange={(e) => setTipInput?.(e.target.value)}
+                      placeholder="0"
+                      autoFocus
+                      className="w-full min-h-[48px] bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] focus:border-[#000000] rounded-2xl pl-10 pr-4 text-sm font-bold text-[#000000] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {[10000, 20000, 50000].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setTipInput?.(String(val))}
+                      className={`min-h-[42px] rounded-full text-xs font-bold border transition-colors cursor-pointer tabular-nums ${
+                        tipAmount === val
+                          ? 'bg-[#000000] border-[#000000] text-white'
+                          : 'bg-[#F7F7F7] border-[#E5E5E5] text-[#000000] hover:bg-[#E6E2D3]'
+                      }`}
+                    >
+                      Rp {(val / 1000)}rb
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeExtraTab === 'discount') {
+                    setManualDiscountValue?.('');
+                    setDiscountNote?.('');
+                  } else {
+                    setTipInput?.('');
+                  }
+                  setActiveExtraTab(null);
+                }}
+                className="min-h-[48px] px-5 rounded-full border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Hapus
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveExtraTab(null)}
+                className="flex-1 min-h-[48px] px-5 rounded-full bg-[#000000] hover:bg-zinc-800 text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Terapkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </aside>
   );

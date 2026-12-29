@@ -14,14 +14,14 @@ export default function PaymentSelector({
 }: PaymentSelectorProps) {
   
   const paymentTabs: { id: PaymentMethod; label: string; icon: React.ReactNode }[] = [
-    { id: 'Cash', label: 'Tunai', icon: <Banknote className="w-5 h-5" /> },
-    { id: 'QRIS', label: 'QRIS', icon: <QrCode className="w-5 h-5" /> },
-    { id: 'Bank Transfer', label: 'Transfer', icon: <CreditCard className="w-5 h-5" /> },
+    { id: 'Cash', label: 'Tunai', icon: <Banknote className="w-3.5 h-3.5 shrink-0" /> },
+    { id: 'QRIS', label: 'QRIS', icon: <QrCode className="w-3.5 h-3.5 shrink-0" /> },
+    { id: 'Bank Transfer', label: 'Transfer', icon: <CreditCard className="w-3.5 h-3.5 shrink-0" /> },
   ];
 
   return (
-    <div className="border-t border-[#EEEEEE] bg-white font-sans px-4 pt-3 pb-2">
-      <div className="grid grid-cols-3 gap-2">
+    <div className="border-t border-[#EEEEEE] bg-white font-sans px-4 py-2">
+      <div className="grid grid-cols-3 gap-1 bg-[#F3F3F3] p-1 rounded-full border border-[#E5E5E5]">
         {paymentTabs.map((tab) => {
           const isActive = paymentMethod === tab.id;
           return (
@@ -29,14 +29,14 @@ export default function PaymentSelector({
               key={tab.id}
               type="button"
               onClick={() => setPaymentMethod(tab.id)}
-              className={`min-h-[64px] py-2.5 px-2 rounded-2xl transition-all duration-150 flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-[38px] px-2 rounded-full transition-colors duration-150 inline-flex items-center justify-center gap-1.5 cursor-pointer text-[11px] leading-none ${
                 isActive
-                  ? 'bg-[#E6E2D3] border-2 border-[#000000] text-[#000000] font-extrabold'
-                  : 'bg-[#EEEEEE]/70 border border-[#E5E5E5] text-zinc-600 hover:border-[#000000] hover:text-[#000000] font-bold'
+                  ? 'bg-[#E6E2D3] border border-[#000000]/20 text-[#000000] font-extrabold shadow-xs'
+                  : 'text-zinc-600 hover:text-[#000000] font-semibold'
               }`}
             >
               {tab.icon}
-              <span className="text-[11px] leading-none">{tab.label}</span>
+              <span>{tab.label}</span>
             </button>
           );
         })}

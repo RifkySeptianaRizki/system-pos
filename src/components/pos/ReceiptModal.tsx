@@ -28,7 +28,9 @@ interface ReceiptModalProps {
   cart: CartItem[];
   subtotal: number;
   discountAmount: number;
+  discountLabel?: string | null;
   activeDiscount: Discount | null;
+  tipAmount?: number;
   grandTotal: number;
   showVoidInput: boolean;
   setShowVoidInput: (show: boolean) => void;
@@ -59,7 +61,9 @@ export default function ReceiptModal({
   cart,
   subtotal,
   discountAmount,
+  discountLabel = null,
   activeDiscount,
+  tipAmount = 0,
   grandTotal,
   showVoidInput,
   setShowVoidInput,
@@ -111,10 +115,12 @@ export default function ReceiptModal({
   const formattedDate = receiptDateObj.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric' });
   const formattedTime = receiptDateObj.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }).replace('.', ':');
   
-  // Calculate cash & change dynamically based on input, default to grandTotal if empty or non-cash
-  const cashPaidVal = customCashPaid ? parseFloat(customCashPaid) : grandTotal;
-  const cashPaid = paymentMethod === 'Cash' ? (isNaN(cashPaidVal) ? grandTotal : cashPaidVal) : grandTotal;
-  const changeAmount = Math.max(0, cashPaid - grandTotal);
+  // Calculate cash & change dynamically based on total payable (omset + tip)
+  const resolvedDiscountLabel = discountLabel || activeDiscount?.nama || 'Diskon';
+  const amountToCollect = grandTotal + (tipAmount || 0);
+  const cashPaidVal = customCashPaid ? parseFloat(customCashPaid) : amountToCollect;
+  const cashPaid = paymentMethod === 'Cash' ? (isNaN(cashPaidVal) ? amountToCollect : cashPaidVal) : amountToCollect;
+  const changeAmount = Math.max(0, cashPaid - amountToCollect);
   const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
   const paymentMethodLabel = paymentMethod === 'Cash' ? 'Cash' : paymentMethod;
 
@@ -138,10 +144,16 @@ export default function ReceiptModal({
       ...itemsLines,
       '--------------------------------',
       `Subtotal : Rp ${subtotal.toLocaleString('id-ID')}`,
-      ...(discountAmount > 0 && activeDiscount
-        ? [`Diskon (${activeDiscount.nama}): - Rp ${discountAmount.toLocaleString('id-ID')}`]
+      ...(discountAmount > 0
+        ? [`Diskon (${resolvedDiscountLabel}): - Rp ${discountAmount.toLocaleString('id-ID')}`]
         : []),
       `*TOTAL   : Rp ${grandTotal.toLocaleString('id-ID')}*`,
+      ...(tipAmount > 0
+        ? [
+            `Tip Kapster: Rp ${tipAmount.toLocaleString('id-ID')}`,
+            `*TOTAL BAYAR: Rp ${amountToCollect.toLocaleString('id-ID')}*`,
+          ]
+        : []),
       `Metode   : ${paymentMethod}`,
       ...(paymentMethod === 'Cash'
         ? [
@@ -344,18 +356,32 @@ export default function ReceiptModal({
                     Rp {subtotal.toLocaleString('id-ID')}
                   </span>
                 </div>
-                {discountAmount > 0 && activeDiscount && (
+                {discountAmount > 0 && (
                   <div className="flex justify-between items-center">
-                    <span>Diskon ({activeDiscount.nama})</span>
+                    <span>Diskon ({resolvedDiscountLabel})</span>
                     <span className="tabular-nums text-[#000000]">
                       - Rp {discountAmount.toLocaleString('id-ID')}
                     </span>
                   </div>
                 )}
                 <div className="flex justify-between items-center pt-1 text-[11px] font-extrabold text-[#000000]">
-                  <span>Total</span>
+                  <span>{tipAmount > 0 ? 'Total Layanan' : 'Total'}</span>
                   <span className="tabular-nums">Rp {grandTotal.toLocaleString('id-ID')}</span>
                 </div>
+                {tipAmount > 0 && (
+                  <>
+                    <div className="flex justify-between items-center">
+                      <span>Tip Kapster</span>
+                      <span className="tabular-nums text-[#000000]">
+                        Rp {tipAmount.toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center pt-0.5 text-[11px] font-extrabold text-[#000000]">
+                      <span>Total Bayar</span>
+                      <span className="tabular-nums">Rp {amountToCollect.toLocaleString('id-ID')}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between items-center pt-0.5">
                   <span>Bayar ({paymentMethodLabel})</span>
                   <span className="tabular-nums text-[#000000]">
@@ -392,7 +418,12 @@ export default function ReceiptModal({
               <div className="bg-[#000000] text-white rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#E6E2D3] block">Total Bayar</span>
-                  <span className="text-xl font-extrabold tabular-nums">Rp {grandTotal.toLocaleString('id-ID')}</span>
+                  <span className="text-xl font-extrabold tabular-nums">Rp {amountToCollect.toLocaleString('id-ID')}</span>
+                  {tipAmount > 0 && (
+                    <span className="text-[10px] font-medium text-zinc-400 block mt-0.5 tabular-nums">
+                      Layanan Rp {grandTotal.toLocaleString('id-ID')} + Tip Rp {tipAmount.toLocaleString('id-ID')}
+                    </span>
+                  )}
                 </div>
                 {paymentMethod === 'Cash' && (
                   <div className="text-right">
@@ -416,12 +447,12 @@ export default function ReceiptModal({
                       type="number"
                       value={customCashPaid}
                       onChange={(e) => setCustomCashPaid(e.target.value)}
-                      placeholder={grandTotal.toString()}
+                      placeholder={amountToCollect.toString()}
                       className="w-full min-h-[46px] text-sm py-2 pl-10 pr-4 rounded-xl border border-[#E5E5E5] bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-bold tabular-nums"
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {[grandTotal, Math.ceil(grandTotal / 50000) * 50000, Math.ceil(grandTotal / 100000) * 100000]
+                    {[amountToCollect, Math.ceil(amountToCollect / 50000) * 50000, Math.ceil(amountToCollect / 100000) * 100000]
                       .filter((val, i, self) => self.indexOf(val) === i)
                       .map((suggestedVal) => (
                         <button

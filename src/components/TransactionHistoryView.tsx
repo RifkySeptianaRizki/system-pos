@@ -49,6 +49,10 @@ interface HistoryTransactionRow {
   shift_id?: string | null;
   discount_id?: string | null;
   discount_amount?: number | null;
+  manual_discount_type?: 'fixed' | 'percentage' | null;
+  manual_discount_value?: number | null;
+  discount_note?: string | null;
+  tip_amount?: number | null;
   payment_method: 'Cash' | 'QRIS' | 'Bank Transfer';
   offline_sender?: string | null;
   status: 'Draft' | 'Done' | 'Voided';
@@ -130,7 +134,7 @@ export default function TransactionHistoryView({
       const { supabase } = await import('../lib/supabaseClient');
       const { data: txData, error: txErr } = await supabase
         .from('transactions')
-        .select('id, customer_id, customer_name, customer_phone, processed_by, shift_id, discount_id, discount_amount, payment_method, offline_sender, status, void_reason, voided_at, total_amount, created_at')
+        .select('id, customer_id, customer_name, customer_phone, processed_by, shift_id, discount_id, discount_amount, manual_discount_type, manual_discount_value, discount_note, tip_amount, payment_method, offline_sender, status, void_reason, voided_at, total_amount, created_at')
         .in('status', ['Done', 'Voided', 'Draft'])
         .order('created_at', { ascending: false })
         .limit(150);
@@ -175,6 +179,8 @@ export default function TransactionHistoryView({
           ...r,
           total_amount: Number(r.total_amount) || 0,
           discount_amount: Number(r.discount_amount) || 0,
+          manual_discount_value: Number(r.manual_discount_value) || 0,
+          tip_amount: Number(r.tip_amount) || 0,
           items: itemsByTx[r.id] || [],
         }))
       );
@@ -291,19 +297,29 @@ export default function TransactionHistoryView({
     });
 
     const discountAmount = selectedTx.discount_amount || 0;
+    const tipAmount = selectedTx.tip_amount || 0;
     const subtotal = cart.length > 0
       ? cart.reduce((s, item) => s + item.treatment.harga_jual * item.quantity, 0)
       : selectedTx.total_amount + discountAmount;
     const activeDiscount = selectedTx.discount_id
       ? discounts.find((d) => d.id === selectedTx.discount_id) || null
       : null;
+    const discountLabel = (selectedTx.manual_discount_value || 0) > 0
+      ? (selectedTx.discount_note
+          ? selectedTx.discount_note
+          : selectedTx.manual_discount_type === 'percentage'
+            ? `Manual ${selectedTx.manual_discount_value}%`
+            : 'Manual')
+      : activeDiscount?.nama || null;
 
     return {
       activeCustomer,
       cart,
       subtotal,
       discountAmount,
+      discountLabel,
       activeDiscount,
+      tipAmount,
       grandTotal: selectedTx.total_amount,
     };
   }, [selectedTx, customerMap, treatmentMap, therapistMap, discounts]);
@@ -689,12 +705,26 @@ export default function TransactionHistoryView({
                         {/* Total */}
                         <td className="py-4 px-4 align-middle text-right whitespace-nowrap">
                           <span
-                            className={`text-[13px] font-bold tabular-nums tabular-nums ${
+                            className={`text-[13px] font-bold tabular-nums block ${
                               isVoided ? 'line-through text-zinc-400' : 'text-[#000000]'
                             }`}
                           >
                             Rp {tx.total_amount.toLocaleString('id-ID')}
                           </span>
+                          {((tx.discount_amount || 0) > 0 || (tx.tip_amount || 0) > 0) && (
+                            <div className="flex items-center justify-end gap-1.5 mt-0.5 text-[10px] font-semibold tabular-nums">
+                              {(tx.discount_amount || 0) > 0 && (
+                                <span className="text-emerald-700">
+                                  -Rp {(tx.discount_amount || 0).toLocaleString('id-ID')}
+                                </span>
+                              )}
+                              {(tx.tip_amount || 0) > 0 && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#E6E2D3] text-[#000000]">
+                                  +Tip {(tx.tip_amount || 0).toLocaleString('id-ID')}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </td>
 
                         {/* Aksi */}
@@ -789,7 +819,9 @@ export default function TransactionHistoryView({
           cart={selectedReceiptData.cart}
           subtotal={selectedReceiptData.subtotal}
           discountAmount={selectedReceiptData.discountAmount}
+          discountLabel={selectedReceiptData.discountLabel}
           activeDiscount={selectedReceiptData.activeDiscount}
+          tipAmount={selectedReceiptData.tipAmount}
           grandTotal={selectedReceiptData.grandTotal}
           showVoidInput={showVoidInput}
           setShowVoidInput={setShowVoidInput}

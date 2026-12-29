@@ -127,6 +127,10 @@ export interface OfflineTransaction {
   appointment_id?: string; // Sourced from appointments.id (optional)
   discount_id?: string;    // Sourced from discounts.id (optional)
   discount_amount: number; // Recorded precise currency subtraction (mandatory)
+  manual_discount_type?: 'fixed' | 'percentage' | null;
+  manual_discount_value?: number;
+  discount_note?: string | null;
+  tip_amount?: number;     // Kapster tip (stored separately from omset / total_amount)
   payment_method: 'Cash' | 'QRIS' | 'Bank Transfer';
   offline_sender?: string; // Opsi A: nama pengirim
   offline_media?: string;  // Opsi B: base64 image (pre-upload)

@@ -403,6 +403,12 @@ export default function POSTerminalView({
   const [offlineVerificationMode, setOfflineVerificationMode] = useState<OfflineVerificationMode>('sender');
   const [senderName, setSenderName] = useState('');
 
+  // Manual Discount (Rp / %) & Kapster Tip (separate from omset)
+  const [manualDiscountType, setManualDiscountType] = useState<'fixed' | 'percentage'>('fixed');
+  const [manualDiscountValue, setManualDiscountValue] = useState<string>('');
+  const [discountNote, setDiscountNote] = useState<string>('');
+  const [tipInput, setTipInput] = useState<string>('');
+
   // Image upload compression
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isCompressing, setIsCompressing] = useState(false);
@@ -533,18 +539,48 @@ export default function POSTerminalView({
     return discounts.find(d => d.id === activeCustomer.discount_id) || null;
   }, [activeCustomer, discounts]);
 
+  const parsedManualDiscount = useMemo(() => {
+    const val = Number(manualDiscountValue);
+    return Number.isFinite(val) && val > 0 ? val : 0;
+  }, [manualDiscountValue]);
+
+  const isManualDiscountActive = parsedManualDiscount > 0;
+
   const discountAmount = useMemo(() => {
+    if (isManualDiscountActive) {
+      const rawManual = manualDiscountType === 'percentage'
+        ? (subtotal * Math.min(100, parsedManualDiscount)) / 100
+        : parsedManualDiscount;
+      return Math.min(subtotal, Math.max(0, Math.round(rawManual)));
+    }
     if (!activeDiscount) return 0;
     const rawDiscount = activeDiscount.tipe === 'percentage'
       ? (subtotal * activeDiscount.nilai) / 100
       : activeDiscount.nilai;
-    return Math.round(rawDiscount);
-  }, [subtotal, activeDiscount]);
+    return Math.min(subtotal, Math.max(0, Math.round(rawDiscount)));
+  }, [subtotal, activeDiscount, isManualDiscountActive, manualDiscountType, parsedManualDiscount]);
+
+  const discountLabel = useMemo(() => {
+    if (isManualDiscountActive) {
+      if (discountNote.trim()) return discountNote.trim();
+      return manualDiscountType === 'percentage'
+        ? `Manual ${Math.min(100, parsedManualDiscount)}%`
+        : 'Manual';
+    }
+    return activeDiscount?.nama || null;
+  }, [isManualDiscountActive, discountNote, manualDiscountType, parsedManualDiscount, activeDiscount]);
 
   const grandTotal = useMemo(() => {
     const rawGrandTotal = subtotal - discountAmount;
     return Math.max(0, Math.round(rawGrandTotal));
   }, [subtotal, discountAmount]);
+
+  const tipAmount = useMemo(() => {
+    const val = Number(tipInput);
+    return Number.isFinite(val) && val > 0 ? Math.round(val) : 0;
+  }, [tipInput]);
+
+  const totalToPay = useMemo(() => grandTotal + tipAmount, [grandTotal, tipAmount]);
 
   const filteredTreatments = useMemo(
     () =>
@@ -620,8 +656,12 @@ export default function POSTerminalView({
         shift_id: activeShift?.id || null,
         operator_name: activeShift?.operator_name || undefined,
         appointment_id: activeAppointmentId,
-        discount_id: activeCustomer.discount_id || undefined,
+        discount_id: isManualDiscountActive ? undefined : (activeCustomer.discount_id || undefined),
         discount_amount: discountAmount,
+        manual_discount_type: isManualDiscountActive ? manualDiscountType : null,
+        manual_discount_value: isManualDiscountActive ? (manualDiscountType === 'percentage' ? Math.min(100, parsedManualDiscount) : Math.round(parsedManualDiscount)) : 0,
+        discount_note: isManualDiscountActive && discountNote.trim() ? discountNote.trim() : null,
+        tip_amount: tipAmount,
         payment_method: paymentMethod,
         offline_sender: requiresOfflineVerification && offlineVerificationMode === 'sender' ? senderName.trim() : undefined,
         offline_media: requiresOfflineVerification && offlineVerificationMode === 'photo' && compressedImageMeta ? compressedImageMeta.base64 : undefined,
@@ -657,6 +697,10 @@ export default function POSTerminalView({
             appointment_id: tx.appointment_id || null,
             discount_id: tx.discount_id || null,
             discount_amount: tx.discount_amount,
+            manual_discount_type: tx.manual_discount_type || null,
+            manual_discount_value: tx.manual_discount_value || 0,
+            discount_note: tx.discount_note || null,
+            tip_amount: tx.tip_amount || 0,
             payment_method: tx.payment_method,
             offline_sender: tx.offline_sender || null,
             offline_media: tx.offline_media || null,
@@ -869,6 +913,9 @@ export default function POSTerminalView({
     pendingCheckoutIdsRef.current = null;
     setSenderName('');
     setCompressedImageMeta(null);
+    setManualDiscountValue('');
+    setDiscountNote('');
+    setTipInput('');
     setActiveAppointmentId(undefined);
     setActiveWalkInTicketId(undefined);
     setLastTransactionId(null);
@@ -1110,8 +1157,19 @@ export default function POSTerminalView({
             updateItemTherapist={updateItemTherapist}
             subtotal={subtotal}
             discountAmount={discountAmount}
+            discountLabel={discountLabel}
             activeDiscount={activeDiscount}
             grandTotal={grandTotal}
+            manualDiscountType={manualDiscountType}
+            setManualDiscountType={setManualDiscountType}
+            manualDiscountValue={manualDiscountValue}
+            setManualDiscountValue={setManualDiscountValue}
+            discountNote={discountNote}
+            setDiscountNote={setDiscountNote}
+            tipAmount={tipAmount}
+            tipInput={tipInput}
+            setTipInput={setTipInput}
+            totalToPay={totalToPay}
             activeCustomer={activeCustomer}
             selectedCustomerId={selectedCustomerId}
             setSelectedCustomerId={setSelectedCustomerId}
@@ -1150,8 +1208,19 @@ export default function POSTerminalView({
                   updateItemTherapist={updateItemTherapist}
                   subtotal={subtotal}
                   discountAmount={discountAmount}
+                  discountLabel={discountLabel}
                   activeDiscount={activeDiscount}
                   grandTotal={grandTotal}
+                  manualDiscountType={manualDiscountType}
+                  setManualDiscountType={setManualDiscountType}
+                  manualDiscountValue={manualDiscountValue}
+                  setManualDiscountValue={setManualDiscountValue}
+                  discountNote={discountNote}
+                  setDiscountNote={setDiscountNote}
+                  tipAmount={tipAmount}
+                  tipInput={tipInput}
+                  setTipInput={setTipInput}
+                  totalToPay={totalToPay}
                   activeCustomer={activeCustomer}
                   selectedCustomerId={selectedCustomerId}
                   setSelectedCustomerId={setSelectedCustomerId}
@@ -1202,7 +1271,7 @@ export default function POSTerminalView({
                   Keranjang Belanja
                 </span>
                 <span className="text-[11px] font-bold tabular-nums text-zinc-500 block leading-tight mt-0.5">
-                  Total Rp {grandTotal.toLocaleString('id-ID')}
+                  Total Rp {totalToPay.toLocaleString('id-ID')}
                 </span>
               </div>
             </div>
@@ -1232,7 +1301,9 @@ export default function POSTerminalView({
         cart={cart}
         subtotal={subtotal}
         discountAmount={discountAmount}
+        discountLabel={discountLabel}
         activeDiscount={activeDiscount}
+        tipAmount={tipAmount}
         grandTotal={grandTotal}
         showVoidInput={showVoidInput}
         setShowVoidInput={setShowVoidInput}
