@@ -85,6 +85,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 | Commit 7 (`e82b611`) | Selesai | Redesign kartu layanan POS (foto dummy, `3×3` tablet, stepper inline), sticky cart, navbar ramping, & polish sidebar |
 | Commit 8 (`5447365`) | Selesai | **Rekap Komisi Kapster + Unduh CSV**, redesign Dashboard Bento 4-Card, & penyeragaman desain tabel |
 | Commit 9 (`e50aa70`) | Selesai | Fix **double-tap tombol bayar** (*idempotent lock* & loading state) + polish rasio Metode Pembayaran |
+| Commit 10 (`13211b4`) | Selesai | Redesign **Pelanggan**, **Staf & Kapster**, **Katalog Layanan**, **Antrean Walk-in**, **Janji Temu**, **Pengaturan**, & fix sync `PGRST204` |
 
 ---
 
@@ -96,6 +97,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 4. **Proteksi Tombol Void & Rules of Hooks (`ddb2b6d`):** Menambahkan otorisasi Email + Password/PIN Owner & alasan pembatalan untuk aksi Void dari akun Kasir, serta memindahkan hook `useMemo` di atas early-return di `App.tsx`.
 5. **Bug FK `audit_logs` & Status `Voided` Kembali ke `Draft` (`6a0853d`):** Menambahkan migrasi `20261228000001_fix_audit_log_operator_fk.sql` untuk menangani operator shared-terminal, memperbaiki payload Walk-in (`customer_id: null`), dan mencegah `syncEngine.js` / `src/sw.js` menimpa transaksi yang sudah `Voided`.
 6. **Bug Double-Tap Tombol Bayar di Jaringan Lambat (`e50aa70`):** Sebelumnya mengetuk tombol bayar berulang kali saat `3G Slow` memicu nota duplikat (terbukti 29 nota kembar dalam 4,2 detik dengan `session_id` berbeda). Diperbaiki dengan guard sinkron `isSubmittingRef`, state loading `Memproses Pembayaran...`, dan `txId`/`sessionId` idempotent per sesi keranjang + pelepasan lock di blok `finally` bila gagal, serta perbaikan format persentase **Metode Pembayaran** di Dashboard.
+7. **Error Sync Pelanggan `PGRST204`, Dropdown Terpotong & Timezone Janji Temu (`13211b4`):** Menghapus field `email` yang tidak ada di skema tabel `customers` Supabase pada `syncEngine.js`, mengubah menu aksi tabel ke posisi `fixed`, serta memperbaiki `appointmentTs` agar dibangun dari waktu lokal WIB (tidak bergeser +7 jam).
 
 ---
 
@@ -106,6 +108,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 3. **Layout Responsif Tablet Android & Kirim Struk WhatsApp (`061e953`, `e82b611`):** Sidebar collapsible, floating pill navbar, katalog POS `3×3` tablet dengan foto dummy & fallback SVG offline, keranjang sticky & bottom sheet, touch target `>= 48px`, serta tombol **Kirim Struk via WhatsApp (`wa.me`)** dengan normalisasi nomor `08... → 628...`.
 4. **Halaman Riwayat Transaksi (`6a0853d`, `5447365`):** Tabel terpadu dengan pencarian, filter tanggal WIB & status, pagination (`10 / 25 / 50 / Semua`), cetak ulang struk, kirim ulang WhatsApp, dan aksi Void berotorisasi Owner.
 5. **Dashboard Bento 4-Card & Laporan Komisi Kapster + CSV (`5447365`):** Redesign Dashboard Owner (4 KPI card + pill `Sync Sehat` di header, semi-circle gauge metode bayar, combo chart pendapatan, dark card operasional) dan kartu `KapsterCommissionCard.tsx` untuk menghitung omset & estimasi komisi per kapster lengkap dengan ekspor CSV (UTF-8 BOM).
+6. **Penyeragaman Halaman Manajemen, Katalog `3×3`, & Kursi Kapster Carousel (`13211b4`):** Redesign halaman **Pelanggan**, **Staf & Kapster**, **Katalog Layanan** (`3×3` + sticky inspector / modal layar kecil), **Antrean Walk-in** (Spotlight Carousel maks. 5 kartu GPU-composited + tabel antrean), **Janji Temu**, **Pengaturan**, serta penyeragaman tipografi angka `tabular-nums`.
 
 ---
 

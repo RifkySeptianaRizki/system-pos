@@ -3,7 +3,7 @@
 Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari repositori `lan090/system-pos` menjadi **Fenina Barbershop POS** yang dioptimalkan untuk operasional barbershop di **tablet Android**, mengacu pada analisis kebutuhan operasional barbershop.
 
 - **Repository Fork:** `https://github.com/RifkySeptianaRizki/system-pos`
-- **Periode / Tanggal:** `23 – 28 Desember 2026`
+- **Periode / Tanggal:** `23 – 29 Desember 2026`
 - **Pengembang:** `Rifky Septiana Rizki`
 - **Status:** `Selesai (Siap Review)`
 
@@ -22,6 +22,7 @@ Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari reposito
 | Tahap 7        | `e82b611` | Redesign kartu layanan POS (foto dummy, `3×3` tablet, stepper inline), sticky cart, navbar ramping, & polish sidebar ([07-pos-ui-polish.md](07-pos-ui-polish.md))                                                             |  [x]   |
 | Tahap 8        | `5447365` | **Rekap Komisi Kapster + Unduh CSV**, redesign Dashboard Bento 4-Card, & penyeragaman desain tabel ([08-kapster-commission-and-dashboard-redesign.md](08-kapster-commission-and-dashboard-redesign.md))                       |  [x]   |
 | Tahap 9        | `e50aa70` | Fix **double-tap tombol bayar** di `3G Slow` (*idempotent lock* & loading state) + polish rasio Metode Pembayaran ([09-fix-double-checkout-idempotency.md](09-fix-double-checkout-idempotency.md))                             |  [x]   |
+| Tahap 10       | `13211b4` | Redesign **Pelanggan**, **Staf & Kapster**, **Katalog Layanan**, **Antrean Walk-in**, **Janji Temu**, **Pengaturan**, tipografi `tabular-nums`, & fix sync `PGRST204` ([10-ui-redesign-and-customer-sync-fix.md](10-ui-redesign-and-customer-sync-fix.md)) |  [x]   |
 
 ---
 
@@ -31,6 +32,7 @@ Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari reposito
 - **Pelacakan `shift_id`, Sync Offline, `No. Nota`, `expected_cash`, & Dashboard Owner (`ddb2b6d`):** Memastikan `shift_id` terkirim saat online maupun offline, memperbaiki sinkronisasi antrean IndexedDB, mengubah `No. Nota` menjadi unik (`INV-XXXXXXXX`), memperbaiki rumus server `price * quantity`, memperbaiki hitungan `expected_cash` saat tutup shift, memperbaiki agregasi Dashboard Owner berbasis WIB, serta menambahkan proteksi **Void** dengan otorisasi akun/PIN Owner.
 - **Bug `audit_logs_performed_by_fkey` & Overwrite Status `Voided` (`6a0853d`):** Membuat migrasi `20261228000001_fix_audit_log_operator_fk.sql`, memperbaiki checkout pelanggan Walk-in (`customer_id: null`), dan mencegah `syncEngine.js` / `src/sw.js` menimpa status `Voided` kembali ke `Draft`.
 - **Bug Double-Tap Tombol Bayar di Jaringan Lambat (`e50aa70`):** Menambahkan guard sinkron `isSubmittingRef`, state loading `isCheckingOut`, dan `txId`/`sessionId` idempotent per sesi keranjang pada `POSTerminalView.tsx` & `CartPanel.tsx` sehingga ketukan ganda di `3G Slow` selalu menghasilkan tepat 1 nota (terbukti dari +29 nota duplikat menjadi +1 nota) dan tombol otomatis terbuka kembali jika gagal.
+- **Error Sync Pelanggan `PGRST204` & Timezone Janji Temu (`13211b4`):** Menghapus field `email` yang tidak ada di skema tabel `customers` Supabase pada `syncEngine.js`, memperbaiki dropdown aksi tabel agar tidak terpotong `overflow-x-auto`, serta membangun `appointmentTs` dari waktu lokal WIB agar tidak bergeser +7 jam.
 
 ---
 
