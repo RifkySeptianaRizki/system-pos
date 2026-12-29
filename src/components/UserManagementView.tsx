@@ -1,20 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  Search, 
-  User, 
-  Mail, 
-  Lock, 
-  Eye, 
-  EyeOff, 
-  Shield, 
-  UserCheck, 
-  UserX, 
-  Loader2, 
-  AlertCircle, 
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Plus,
+  Search,
+  User,
+  Users,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  Shield,
+  UserCheck,
+  UserX,
+  Scissors,
+  Loader2,
+  AlertCircle,
   CheckCircle,
   X,
-  Edit2
+  Edit2,
+  ChevronLeft,
+  ChevronRight,
+  MoreVertical,
 } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { generateSalt, hashPassword } from '../utils/crypto';
@@ -27,14 +32,17 @@ interface UserManagementViewProps {
   isOnline: boolean;
 }
 
+const PAGE_SIZE = 10;
+
 export default function UserManagementView({
   therapists = [],
   onAddTherapist,
   onUpdateTherapist,
-  isOnline
 }: UserManagementViewProps) {
   const [activeTab, setActiveTab] = useState<'staff' | 'therapists'>('staff');
-  
+  const [roleFilter, setRoleFilter] = useState<'Semua' | 'Owner/Manager' | 'Kasir/Front Desk'>('Semua');
+  const [currentPage, setCurrentPage] = useState(1);
+
   // Staff account states
   const [users, setUsers] = useState<SystemUser[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -44,13 +52,17 @@ export default function UserManagementView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  // Fixed floating menu state (never clipped by table overflow)
+  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [menuCoords, setMenuCoords] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
+
   // Staff Form states
   const [formData, setFormData] = useState({
     username: '',
     email: '',
     nama_lengkap: '',
     role: 'Kasir/Front Desk' as SystemUser['role'],
-    password: ''
+    password: '',
   });
   const [showPassword, setShowPassword] = useState(false);
 
@@ -84,9 +96,24 @@ export default function UserManagementView({
     fetchUsers();
   }, []);
 
+  useEffect(() => {
+    setCurrentPage(1);
+    setActiveMenuId(null);
+  }, [activeTab, searchTerm, therapistSearchTerm, roleFilter]);
+
+  const stats = useMemo(() => {
+    const totalStaff = users.length;
+    const activeStaff = users.filter((u) => u.is_active).length;
+    const ownerCount = users.filter((u) => u.role === 'Owner/Manager').length;
+    const kasirCount = users.filter((u) => u.role === 'Kasir/Front Desk').length;
+    const totalKapster = therapists.length;
+    const activeKapster = therapists.filter((t) => t.is_active !== false).length;
+    return { totalStaff, activeStaff, ownerCount, kasirCount, totalKapster, activeKapster };
+  }, [users, therapists]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleToggleActive = async (userId: string, currentStatus: boolean) => {
@@ -102,8 +129,8 @@ export default function UserManagementView({
         .eq('id', userId);
 
       if (error) throw error;
-      
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, is_active: !currentStatus } : u));
+
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, is_active: !currentStatus } : u)));
       setSuccessMsg(`Status pengguna berhasil ${!currentStatus ? 'diaktifkan' : 'dinonaktifkan'}.`);
     } catch (err: any) {
       console.error('[UserManagement] Failed to update status:', err);
@@ -122,7 +149,7 @@ export default function UserManagementView({
     const cleanEmail = formData.email.trim().toLowerCase();
 
     if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
-      setErrorMsg('Username hanya boleh huruf kecil, angka, underscore, dan minimal 3-20 karakter.');
+      setErrorMsg('Username hanya boleh huruf kecil, angka, underscore, dan 3–20 karakter.');
       return;
     }
 
@@ -145,12 +172,10 @@ export default function UserManagementView({
         role: formData.role,
         password_salt: salt,
         password_hash: hash,
-        is_active: true
+        is_active: true,
       };
 
-      const { error } = await supabase
-        .from('users')
-        .insert(newUser);
+      const { error } = await supabase.from('users').insert(newUser);
 
       if (error) {
         if (error.message.includes('unique') || error.code === '23505') {
@@ -159,28 +184,25 @@ export default function UserManagementView({
         throw error;
       }
 
-      setSuccessMsg(`Akun staff baru "${formData.nama_lengkap}" berhasil terdaftar.`);
+      setSuccessMsg(`Akun staf baru "${formData.nama_lengkap}" berhasil terdaftar.`);
       setIsDrawerOpen(false);
-      
       setFormData({
         username: '',
         email: '',
         nama_lengkap: '',
         role: 'Kasir/Front Desk',
-        password: ''
+        password: '',
       });
       setShowPassword(false);
-      
       fetchUsers();
     } catch (err: any) {
       console.error('[UserManagement] Registration failed:', err);
-      setErrorMsg(err.message || 'Gagal mendaftarkan staff baru. Periksa koneksi internet Anda.');
+      setErrorMsg(err.message || 'Gagal mendaftarkan staf baru. Periksa koneksi internet Anda.');
     } finally {
       setActionLoading(null);
     }
   };
 
-  // Kapster event handlers
   const handleTherapistSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -201,7 +223,7 @@ export default function UserManagementView({
         const newTherapist: Therapist = {
           id: crypto.randomUUID(),
           nama: name,
-          is_active: true
+          is_active: true,
         };
         await onAddTherapist(newTherapist);
         setSuccessMsg(`Kapster baru "${name}" berhasil didaftarkan.`);
@@ -211,7 +233,7 @@ export default function UserManagementView({
       setEditingTherapist(null);
     } catch (err: any) {
       console.error('[UserManagement] Kapster submit failed:', err);
-      setErrorMsg(err.message || 'Gagal menyimpan data terapis.');
+      setErrorMsg(err.message || 'Gagal menyimpan data kapster.');
     } finally {
       setActionLoading(null);
     }
@@ -229,349 +251,620 @@ export default function UserManagementView({
       setSuccessMsg(`Status kapster "${therapist.nama}" berhasil ${nextStatus ? 'diaktifkan' : 'dinonaktifkan'}.`);
     } catch (err: any) {
       console.error('[UserManagement] Failed to update therapist status:', err);
-      setErrorMsg('Gagal memperbarui status aktif terapis.');
+      setErrorMsg('Gagal memperbarui status aktif kapster.');
     } finally {
       setActionLoading(null);
     }
   };
 
-  const filteredUsers = users.filter(u => {
-    const searchLower = searchTerm.toLowerCase();
-    return (
-      u.nama_lengkap.toLowerCase().includes(searchLower) ||
-      (u.username && u.username.toLowerCase().includes(searchLower)) ||
-      u.email.toLowerCase().includes(searchLower)
-    );
-  });
+  const filteredUsers = useMemo(() => {
+    const searchLower = searchTerm.trim().toLowerCase();
+    return users.filter((u) => {
+      const matchesSearch =
+        !searchLower ||
+        u.nama_lengkap.toLowerCase().includes(searchLower) ||
+        (u.username && u.username.toLowerCase().includes(searchLower)) ||
+        u.email.toLowerCase().includes(searchLower);
+      const matchesRole = roleFilter === 'Semua' || u.role === roleFilter;
+      return matchesSearch && matchesRole;
+    });
+  }, [users, searchTerm, roleFilter]);
 
-  const filteredTherapists = therapists.filter(t =>
-    t.nama.toLowerCase().includes(therapistSearchTerm.toLowerCase())
-  );
+  const filteredTherapists = useMemo(() => {
+    const q = therapistSearchTerm.trim().toLowerCase();
+    return therapists.filter((t) => !q || t.nama.toLowerCase().includes(q));
+  }, [therapists, therapistSearchTerm]);
+
+  const activeListLength = activeTab === 'staff' ? filteredUsers.length : filteredTherapists.length;
+  const totalPages = Math.max(1, Math.ceil(activeListLength / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = activeListLength === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const endIdx = Math.min(activeListLength, safePage * PAGE_SIZE);
+
+  const paginatedUsers = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredUsers.slice(start, start + PAGE_SIZE);
+  }, [filteredUsers, safePage]);
+
+  const paginatedTherapists = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredTherapists.slice(start, start + PAGE_SIZE);
+  }, [filteredTherapists, safePage]);
+
+  const openMenu = (id: string, target: HTMLElement, menuHeight = 88) => {
+    if (activeMenuId === id) {
+      setActiveMenuId(null);
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const openUpward = rect.bottom + menuHeight > window.innerHeight - 16;
+    setMenuCoords({
+      top: openUpward ? rect.top - menuHeight - 6 : rect.bottom + 6,
+      right: Math.max(16, window.innerWidth - rect.right),
+    });
+    setActiveMenuId(id);
+  };
 
   return (
-    <div className="space-y-6 font-sans" id="user-management-view">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white rounded-2xl p-5 shadow-premium-sm border border-[#E5E5E5]">
-        <div>
-          <h2 className="text-lg font-bold text-[#000000] tracking-tight">User Management &amp; Roles</h2>
-          <p className="text-[11px] text-zinc-500 font-medium mt-0.5">Create staff accounts, allocate RBAC permissions, and manage terminal operators.</p>
+    <div className="space-y-5 font-sans" id="user-management-view">
+      {/* ── Top Row: Title Left + 3 KPI Cards Right (matching CustomerDBView) ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+        {/* Left Header Block */}
+        <div className="xl:col-span-3 flex flex-col justify-between gap-4 py-1">
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight leading-tight">
+              Staf &amp; Kapster
+            </h2>
+            <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">
+              Kelola akun operator sistem, hak akses RBAC, dan daftar kapster Fenina Barbershop.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setSuccessMsg(null);
+              if (activeTab === 'staff') {
+                setIsDrawerOpen(true);
+              } else {
+                setEditingTherapist(null);
+                setTherapistNameInput('');
+                setIsTherapistDrawerOpen(true);
+              }
+            }}
+            className="w-fit min-h-[44px] px-5 bg-[#000000] hover:bg-zinc-800 text-white rounded-full text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4 text-[#E6E2D3]" />
+            <span>{activeTab === 'staff' ? 'Tambah Akun Staf' : 'Tambah Kapster'}</span>
+          </button>
         </div>
-        <button 
-          onClick={() => {
-            setErrorMsg(null);
-            setSuccessMsg(null);
-            if (activeTab === 'staff') {
-              setIsDrawerOpen(true);
-            } else {
-              setEditingTherapist(null);
-              setTherapistNameInput('');
-              setIsTherapistDrawerOpen(true);
-            }
-          }}
-          className="bg-[#000000] text-white hover:bg-[#000000] hover:shadow-premium-md transition-all font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-premium-sm text-xs cursor-pointer h-9"
-        >
-          <Plus className="w-4 h-4" />
-          {activeTab === 'staff' ? 'Add Staff Account' : 'Add Kapster'}
-        </button>
+
+        {/* Right 3 KPI Cards */}
+        <div className="xl:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* KPI 1: Total Akun Staf */}
+          <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-zinc-500 block">Total Akun Staf</span>
+                <span className="text-3xl font-extrabold text-[#000000] tabular-nums tabular-nums tracking-tight mt-2 block leading-none">
+                  {stats.totalStaff}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#EEEEEE] flex items-center justify-center shrink-0">
+                <Users className="w-4.5 h-4.5 text-[#000000]" />
+              </div>
+            </div>
+            <div className="pt-3 border-t border-[#EEEEEE] flex items-center justify-between text-xs">
+              <span className="text-zinc-500 font-medium">Status akun aktif</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold tabular-nums">
+                {stats.activeStaff} Aktif
+              </span>
+            </div>
+          </div>
+
+          {/* KPI 2: Distribusi Role */}
+          <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-zinc-500 block">Owner &amp; Kasir</span>
+                <span className="text-3xl font-extrabold text-[#000000] tabular-nums tabular-nums tracking-tight mt-2 block leading-none">
+                  {stats.ownerCount} <span className="text-base font-bold text-zinc-400">/</span> {stats.kasirCount}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#EEEEEE] flex items-center justify-center shrink-0">
+                <Shield className="w-4.5 h-4.5 text-[#000000]" />
+              </div>
+            </div>
+            <div className="pt-3 border-t border-[#EEEEEE] flex items-center justify-between text-xs">
+              <span className="text-zinc-500 font-medium">Hak akses RBAC</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#E6E2D3] text-[#000000] text-[11px] font-bold">
+                {stats.ownerCount} Owner · {stats.kasirCount} Kasir
+              </span>
+            </div>
+          </div>
+
+          {/* KPI 3: Kapster Barbershop */}
+          <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-zinc-500 block">Kapster Terdaftar</span>
+                <span className="text-3xl font-extrabold text-[#000000] tabular-nums tabular-nums tracking-tight mt-2 block leading-none">
+                  {stats.totalKapster}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#000000] flex items-center justify-center shrink-0">
+                <Scissors className="w-4.5 h-4.5 text-[#E6E2D3]" />
+              </div>
+            </div>
+            <div className="pt-3 border-t border-[#EEEEEE] flex items-center justify-between text-xs">
+              <span className="text-zinc-500 font-medium">Siap melayani kursi</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EEEEEE] text-[#000000] text-[11px] font-bold tabular-nums">
+                {stats.activeKapster} Aktif
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Tabs selection */}
-      <div className="flex gap-2 border-b border-[#E5E5E5] pb-px">
-        <button
-          onClick={() => {
-            setErrorMsg(null);
-            setSuccessMsg(null);
-            setActiveTab('staff');
-          }}
-          className={`pb-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === 'staff'
-              ? 'border-[#000000] text-[#000000]'
-              : 'border-transparent text-zinc-500 hover:text-[#000000]'
-          }`}
-        >
-          Akun Staff System
-        </button>
-        <button
-          onClick={() => {
-            setErrorMsg(null);
-            setSuccessMsg(null);
-            setActiveTab('therapists');
-          }}
-          className={`pb-2.5 px-4 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-            activeTab === 'therapists'
-              ? 'border-[#000000] text-[#000000]'
-              : 'border-transparent text-zinc-500 hover:text-[#000000]'
-          }`}
-        >
-          Daftar Kapster Barbershop
-        </button>
-      </div>
-
-      {/* Success/Error Alerts */}
+      {/* Inline Success / Error Banners */}
       {successMsg && (
-        <div className="bg-[#EDF6F2] border border-[#C2DDD0] rounded-xl p-4 flex items-start gap-3 text-xs font-bold text-[#244A3A] animate-fade-in">
-          <CheckCircle className="w-4.5 h-4.5 text-emerald-600 flex-shrink-0 mt-0.5" />
-          <p>{successMsg}</p>
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-emerald-800">
+          <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <span>{successMsg}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 text-xs font-bold text-rose-950 animate-fade-in">
-          <AlertCircle className="w-4.5 h-4.5 text-red-600 flex-shrink-0 mt-0.5" />
-          <p>{errorMsg}</p>
+        <div className="bg-red-50 border border-red-200 rounded-2xl px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-red-700">
+          <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+          <span>{errorMsg}</span>
         </div>
       )}
 
-      {/* Main Table Card */}
-      <div className="bg-white border border-[#E5E5E5] rounded-2xl shadow-premium-md overflow-hidden">
-        {activeTab === 'staff' ? (
-          <>
-            {/* Search Toolbar */}
-            <div className="p-4 border-b border-[#E5E5E5] bg-[#EEEEEE]/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative w-full max-w-sm">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#000000]">
-                  <Search className="w-3.5 h-3.5" />
-                </span>
-                <input 
-                  type="text"
-                  placeholder="Cari staff berdasarkan nama, username, email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-white border border-[#E5E5E5] rounded-xl py-2 pl-9 pr-4 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] placeholder:text-zinc-350"
-                />
-              </div>
-              <span className="text-[10px] font-bold text-[#000000] font-mono bg-[#FFF0F2] px-3 py-1.5 rounded-xl border border-[#E5E5E5]/50 flex-shrink-0">
-                Total: {filteredUsers.length} Staff Terdaftar
-              </span>
+      {/* ── Main Table Card (Full Width) ── */}
+      <section className="bg-white rounded-3xl border border-[#E5E5E5] overflow-hidden">
+        {/* Card Header: Title + Tab Switcher + Search/Role Filters */}
+        <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-[#EEEEEE] flex flex-col gap-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-[#000000] tracking-tight">
+                {activeTab === 'staff' ? 'Daftar Akun Staf Sistem' : 'Daftar Kapster Barbershop'}
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                {activeTab === 'staff'
+                  ? 'Kelola akses login kasir, owner, dan status aktif operator POS'
+                  : 'Kelola nama kapster yang tampil pada Terminal POS, Antrean Walk-in, dan struk'}
+              </p>
             </div>
 
-            {/* Table list */}
-            <div className="overflow-x-auto">
-              {isLoading ? (
-                <div className="py-20 flex flex-col items-center justify-center text-zinc-400 gap-3">
-                  <Loader2 className="w-6 h-6 text-[#000000] animate-spin" />
-                  <span className="text-xs font-bold">Memuat data staff...</span>
-                </div>
-              ) : (
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-[#EEEEEE]/10 border-b border-[#E5E5E5] text-zinc-400">
-                      <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Nama Lengkap</th>
-                      <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Username</th>
-                      <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Email Address</th>
-                      <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Role RBAC</th>
-                      <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Status</th>
-                      <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E5E5E5]/30">
-                    {filteredUsers.length > 0 ? (
-                      filteredUsers.map((user) => (
-                        <tr key={user.id} className="hover:bg-[#EEEEEE]/10 transition-colors">
-                          <td className="py-4 px-6">
+            {/* Segmented Tab Switcher */}
+            <div className="inline-flex items-center bg-[#F7F7F7] border border-[#E5E5E5] p-1 rounded-xl gap-0.5 self-start sm:self-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                  setActiveTab('staff');
+                }}
+                className={`min-h-[34px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  activeTab === 'staff'
+                    ? 'bg-[#000000] text-white'
+                    : 'text-zinc-600 hover:text-[#000000]'
+                }`}
+              >
+                Akun Staf ({stats.totalStaff})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                  setActiveTab('therapists');
+                }}
+                className={`min-h-[34px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                  activeTab === 'therapists'
+                    ? 'bg-[#000000] text-white'
+                    : 'text-zinc-600 hover:text-[#000000]'
+                }`}
+              >
+                Daftar Kapster ({stats.totalKapster})
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder={
+                  activeTab === 'staff'
+                    ? 'Cari staf berdasarkan nama, username, atau email...'
+                    : 'Cari kapster berdasarkan nama...'
+                }
+                value={activeTab === 'staff' ? searchTerm : therapistSearchTerm}
+                onChange={(e) =>
+                  activeTab === 'staff'
+                    ? setSearchTerm(e.target.value)
+                    : setTherapistSearchTerm(e.target.value)
+                }
+                className="w-full min-h-[40px] pl-10 pr-3.5 rounded-xl bg-[#F7F7F7] border border-[#E5E5E5] text-xs font-medium text-[#000000] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#000000] transition-colors"
+              />
+            </div>
+
+            {/* Role Filter Pills (Staff tab only) */}
+            {activeTab === 'staff' && (
+              <div className="inline-flex items-center bg-[#F7F7F7] border border-[#E5E5E5] p-1 rounded-xl gap-0.5 shrink-0">
+                {([
+                  { id: 'Semua', label: 'Semua' },
+                  { id: 'Owner/Manager', label: 'Owner' },
+                  { id: 'Kasir/Front Desk', label: 'Kasir' },
+                ] as const).map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setRoleFilter(pill.id)}
+                    className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                      roleFilter === pill.id
+                        ? 'bg-[#000000] text-white'
+                        : 'text-zinc-600 hover:text-[#000000]'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Table Content */}
+        {activeTab === 'staff' ? (
+          <div className="overflow-x-auto">
+            {isLoading ? (
+              <div className="py-16 flex flex-col items-center justify-center text-zinc-400 gap-3">
+                <Loader2 className="w-6 h-6 text-[#000000] animate-spin" />
+                <span className="text-xs font-medium">Memuat data staf...</span>
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse min-w-[700px]">
+                <thead>
+                  <tr className="border-b border-[#EEEEEE] text-xs font-medium text-zinc-500">
+                    <th className="py-3.5 px-5 sm:px-6">Nama Lengkap</th>
+                    <th className="py-3.5 px-4">Username</th>
+                    <th className="py-3.5 px-4">Email</th>
+                    <th className="py-3.5 px-4">Role RBAC</th>
+                    <th className="py-3.5 px-4">Status</th>
+                    <th className="py-3.5 px-5 sm:px-6 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EEEEEE] text-sm">
+                  {paginatedUsers.length > 0 ? (
+                    paginatedUsers.map((user) => {
+                      const isOwner = user.role === 'Owner/Manager';
+                      const isLockedMain = user.id === 'e0000000-0000-0000-0000-000000000001';
+                      return (
+                        <tr key={user.id} className="hover:bg-[#FAFAFA] transition-colors">
+                          <td className="py-3.5 px-5 sm:px-6">
                             <div className="flex items-center gap-3">
-                              <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-premium-sm ${
-                                user.role === 'Owner/Manager' ? 'bg-[#000000] text-white border border-black/10' : 'bg-[#FFF0F2] text-[#000000] border border-[#D4D4D4]/50'
-                              }`}>
-                                {user.nama_lengkap.charAt(0)}
+                              <div
+                                className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                                  isOwner
+                                    ? 'bg-[#000000] text-[#E6E2D3]'
+                                    : 'bg-[#E6E2D3] text-[#000000]'
+                                }`}
+                              >
+                                {user.nama_lengkap.charAt(0).toUpperCase()}
                               </div>
-                              <div>
-                                <p className="text-xs font-bold text-[#000000]">{user.nama_lengkap}</p>
-                              </div>
+                              <p className="text-[13px] font-semibold text-[#000000] truncate max-w-[180px]">
+                                {user.nama_lengkap}
+                              </p>
                             </div>
                           </td>
-                          <td className="py-4 px-6 text-xs font-semibold text-zinc-500 font-mono">
+                          <td className="py-3.5 px-4 text-xs tabular-nums text-zinc-600 whitespace-nowrap">
                             @{user.username || 'n/a'}
                           </td>
-                          <td className="py-4 px-6 text-xs font-semibold text-zinc-500">
-                            {user.email}
-                          </td>
-                          <td className="py-4 px-6">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider uppercase border ${
-                              user.role === 'Owner/Manager' 
-                                ? 'bg-[#000000] text-white border-transparent shadow-premium-sm' 
-                                : 'bg-zinc-55 text-zinc-600 border-zinc-200 bg-zinc-50'
-                            }`}>
-                              <Shield className="w-3 h-3" />
-                              {user.role}
+                          <td className="py-3.5 px-4 text-xs text-zinc-600 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5">
+                              <Mail className="w-3.5 h-3.5 text-zinc-400" />
+                              <span>{user.email}</span>
                             </span>
                           </td>
-                          <td className="py-4 px-6">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold border ${
-                              user.is_active ? 'bg-[#EDF6F2] text-[#244A3A] border-[#D2E3DB]' : 'bg-red-50 text-red-700 border-red-200'
-                            }`}>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                                isOwner
+                                  ? 'bg-[#000000] text-[#E6E2D3]'
+                                  : 'bg-[#EEEEEE] text-[#000000]'
+                              }`}
+                            >
+                              <Shield className="w-3 h-3" />
+                              <span>{user.role}</span>
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                                user.is_active
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-red-50 text-red-700'
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  user.is_active ? 'bg-emerald-500' : 'bg-red-500'
+                                }`}
+                              />
                               {user.is_active ? 'Aktif' : 'Nonaktif'}
                             </span>
                           </td>
-                          <td className="py-4 px-6 text-right">
-                            {user.id === 'e0000000-0000-0000-0000-000000000001' ? (
-                              <span className="text-[10px] text-zinc-400 font-bold italic">Akun Utama Locked</span>
+                          <td className="py-3.5 px-5 sm:px-6 text-right whitespace-nowrap">
+                            {isLockedMain ? (
+                              <span className="text-[11px] text-zinc-400 font-medium">
+                                Akun Utama
+                              </span>
                             ) : (
                               <button
-                                onClick={() => handleToggleActive(user.id, user.is_active)}
-                                disabled={actionLoading !== null}
-                                className={`px-2.5 py-1 text-xs font-bold hover:underline cursor-pointer flex items-center gap-1 ml-auto bg-transparent border-none ${
-                                  user.is_active
-                                    ? 'text-red-600 hover:text-[#DC2626]'
-                                    : 'text-emerald-600 hover:text-emerald-800'
-                                }`}
+                                type="button"
+                                aria-label={`Aksi untuk ${user.nama_lengkap}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openMenu(`staff:${user.id}`, e.currentTarget, 48);
+                                }}
+                                className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-xl text-zinc-500 hover:text-[#000000] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
                               >
                                 {actionLoading === user.id ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : user.is_active ? (
-                                  <>
-                                    <UserX className="w-3.5 h-3.5" />
-                                    Deactivate
-                                  </>
+                                  <Loader2 className="w-4 h-4 animate-spin" />
                                 ) : (
-                                  <>
-                                    <UserCheck className="w-3.5 h-3.5" />
-                                    Activate
-                                  </>
+                                  <MoreVertical className="w-4 h-4" />
                                 )}
                               </button>
                             )}
                           </td>
                         </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={6} className="py-8 text-center text-xs text-zinc-400 font-semibold">
-                          Tidak ditemukan hasil yang cocok dengan pencarian.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Kapster Search Toolbar */}
-            <div className="p-4 border-b border-[#E5E5E5] bg-[#EEEEEE]/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative w-full max-w-sm">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#000000]">
-                  <Search className="w-3.5 h-3.5" />
-                </span>
-                <input 
-                  type="text"
-                  placeholder="Cari kapster berdasarkan nama..."
-                  value={therapistSearchTerm}
-                  onChange={(e) => setTherapistSearchTerm(e.target.value)}
-                  className="w-full bg-white border border-[#E5E5E5] rounded-xl py-2 pl-9 pr-4 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] placeholder:text-zinc-350"
-                />
-              </div>
-              <span className="text-[10px] font-bold text-[#000000] font-mono bg-[#FFF0F2] px-3 py-1.5 rounded-xl border border-[#E5E5E5]/50 flex-shrink-0">
-                Total: {filteredTherapists.length} Kapster Terdaftar
-              </span>
-            </div>
-
-            {/* Kapster Table list */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-[#EEEEEE]/10 border-b border-[#E5E5E5] text-zinc-400">
-                    <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Nama Terapis</th>
-                    <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Status Agenda</th>
-                    <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E5E5E5]/30">
-                  {filteredTherapists.length > 0 ? (
-                    filteredTherapists.map((therapist) => (
-                      <tr key={therapist.id} className="hover:bg-[#EEEEEE]/10 transition-colors">
-                        <td className="py-4 px-6">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-[#EEEEEE] text-[#000000] border border-[#E5E5E5] flex items-center justify-center text-xs font-bold shadow-premium-sm">
-                              {therapist.nama.charAt(0).toUpperCase()}
-                            </div>
-                            <div>
-                              <p className="text-xs font-bold text-[#000000]">{therapist.nama}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="py-4 px-6">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-bold border ${
-                            therapist.is_active ? 'bg-[#EDF6F2] text-[#244A3A] border-[#D2E3DB]' : 'bg-red-50 text-red-700 border-red-200'
-                          }`}>
-                            {therapist.is_active ? 'Aktif' : 'Nonaktif'}
-                          </span>
-                        </td>
-                        <td className="py-4 px-6 text-right">
-                          <div className="flex items-center justify-end gap-3.5">
-                            <button
-                              onClick={() => {
-                                setEditingTherapist(therapist);
-                                setTherapistNameInput(therapist.nama);
-                                setErrorMsg(null);
-                                setSuccessMsg(null);
-                                setIsTherapistDrawerOpen(true);
-                              }}
-                              className="text-stone-500 hover:text-[#000000] flex items-center gap-1 text-xs font-bold bg-transparent border-none cursor-pointer"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                              Edit Nama
-                            </button>
-                            <button
-                              onClick={() => handleToggleTherapistActive(therapist)}
-                              disabled={actionLoading !== null}
-                              className={`px-2.5 py-1 text-xs font-bold hover:underline cursor-pointer flex items-center gap-1 bg-transparent border-none ${
-                                therapist.is_active
-                                  ? 'text-red-600 hover:text-[#DC2626]'
-                                  : 'text-emerald-600 hover:text-emerald-800'
-                              }`}
-                            >
-                              {actionLoading === therapist.id ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : therapist.is_active ? (
-                                <>
-                                  <UserX className="w-3.5 h-3.5" />
-                                  Deactivate
-                                </>
-                              ) : (
-                                <>
-                                  <UserCheck className="w-3.5 h-3.5" />
-                                  Activate
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
+                      );
+                    })
                   ) : (
                     <tr>
-                      <td colSpan={3} className="py-8 text-center text-xs text-zinc-400 font-semibold">
-                        Tidak ditemukan hasil kapster yang cocok dengan pencarian.
+                      <td colSpan={6} className="py-12 text-center text-xs text-zinc-400">
+                        Tidak ditemukan akun staf yang cocok dengan pencarian.
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[540px]">
+              <thead>
+                <tr className="border-b border-[#EEEEEE] text-xs font-medium text-zinc-500">
+                  <th className="py-3.5 px-5 sm:px-6">Nama Kapster</th>
+                  <th className="py-3.5 px-4">Status Layanan</th>
+                  <th className="py-3.5 px-5 sm:px-6 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEEEEE] text-sm">
+                {paginatedTherapists.length > 0 ? (
+                  paginatedTherapists.map((therapist) => (
+                    <tr key={therapist.id} className="hover:bg-[#FAFAFA] transition-colors">
+                      <td className="py-3.5 px-5 sm:px-6">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-[#E6E2D3] text-[#000000] flex items-center justify-center text-xs font-bold shrink-0">
+                            {therapist.nama.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-[13px] font-semibold text-[#000000]">
+                              {therapist.nama}
+                            </p>
+                            <p className="text-[11px] text-zinc-400 mt-0.5">Kapster Barbershop</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                            therapist.is_active
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-red-50 text-red-700'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              therapist.is_active ? 'bg-emerald-500' : 'bg-red-500'
+                            }`}
+                          />
+                          {therapist.is_active ? 'Aktif' : 'Nonaktif'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 sm:px-6 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          aria-label={`Aksi untuk ${therapist.nama}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openMenu(`therapist:${therapist.id}`, e.currentTarget, 92);
+                          }}
+                          className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-xl text-zinc-500 hover:text-[#000000] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
+                        >
+                          {actionLoading === therapist.id ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <MoreVertical className="w-4 h-4" />
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={3} className="py-12 text-center text-xs text-zinc-400">
+                      Tidak ditemukan kapster yang cocok dengan pencarian.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Clean Footer Pagination */}
+        <div className="px-5 sm:px-6 py-3.5 border-t border-[#EEEEEE] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+          <span className="tabular-nums text-[11px]">
+            Menampilkan {startIdx}–{endIdx} dari {activeListLength}{' '}
+            {activeTab === 'staff' ? 'staf' : 'kapster'}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>Prev</span>
+            </button>
+            <span className="px-2 text-xs font-medium tabular-nums text-zinc-600">
+              Hal {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 cursor-pointer transition-colors"
+            >
+              <span>Next</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Floating Fixed Action Dropdown (never clipped by table overflow) */}
+      {activeMenuId && (() => {
+        const [kind, targetId] = activeMenuId.split(':');
+        if (kind === 'staff') {
+          const targetUser = users.find((u) => u.id === targetId);
+          if (!targetUser) return null;
+          return (
+            <>
+              <div
+                className="fixed inset-0 z-40 cursor-default"
+                onClick={() => setActiveMenuId(null)}
+              />
+              <div
+                style={{ top: menuCoords.top, right: menuCoords.right }}
+                className="fixed w-44 bg-white border border-[#E5E5E5] rounded-2xl shadow-xl py-1.5 z-50 text-left overflow-hidden"
+              >
+                <button
+                  type="button"
+                  disabled={actionLoading !== null}
+                  onClick={() => {
+                    setActiveMenuId(null);
+                    handleToggleActive(targetUser.id, targetUser.is_active);
+                  }}
+                  className={`w-full px-3.5 min-h-[40px] text-xs font-semibold transition-colors flex items-center gap-2.5 cursor-pointer ${
+                    targetUser.is_active
+                      ? 'text-red-600 hover:bg-red-50'
+                      : 'text-emerald-700 hover:bg-emerald-50'
+                  }`}
+                >
+                  {targetUser.is_active ? (
+                    <>
+                      <UserX className="w-3.5 h-3.5" />
+                      <span>Nonaktifkan Akun</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="w-3.5 h-3.5" />
+                      <span>Aktifkan Akun</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </>
+          );
+        }
+
+        const targetTherapist = therapists.find((t) => t.id === targetId);
+        if (!targetTherapist) return null;
+        return (
+          <>
+            <div
+              className="fixed inset-0 z-40 cursor-default"
+              onClick={() => setActiveMenuId(null)}
+            />
+            <div
+              style={{ top: menuCoords.top, right: menuCoords.right }}
+              className="fixed w-44 bg-white border border-[#E5E5E5] rounded-2xl shadow-xl py-1.5 z-50 text-left overflow-hidden"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuId(null);
+                  setEditingTherapist(targetTherapist);
+                  setTherapistNameInput(targetTherapist.nama);
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                  setIsTherapistDrawerOpen(true);
+                }}
+                className="w-full px-3.5 min-h-[40px] text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] transition-colors flex items-center gap-2.5 cursor-pointer"
+              >
+                <Edit2 className="w-3.5 h-3.5 text-zinc-500" />
+                <span>Edit Nama</span>
+              </button>
+              <button
+                type="button"
+                disabled={actionLoading !== null}
+                onClick={() => {
+                  setActiveMenuId(null);
+                  handleToggleTherapistActive(targetTherapist);
+                }}
+                className={`w-full px-3.5 min-h-[40px] text-xs font-semibold transition-colors flex items-center gap-2.5 cursor-pointer border-t border-[#EEEEEE] ${
+                  targetTherapist.is_active
+                    ? 'text-red-600 hover:bg-red-50'
+                    : 'text-emerald-700 hover:bg-emerald-50'
+                }`}
+              >
+                {targetTherapist.is_active ? (
+                  <>
+                    <UserX className="w-3.5 h-3.5" />
+                    <span>Nonaktifkan</span>
+                  </>
+                ) : (
+                  <>
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Aktifkan</span>
+                  </>
+                )}
+              </button>
             </div>
           </>
-        )}
-      </div>
+        );
+      })()}
 
-      {/* Staff Register Side-Drawer Overlay */}
+      {/* ── Staff Register Side-Drawer Overlay ── */}
       {isDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div 
-            className="absolute inset-0 bg-stone-900/20 backdrop-blur-xs transition-opacity" 
+        <div className="fixed inset-0 z-[60] flex justify-end">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
             onClick={() => setIsDrawerOpen(false)}
           />
 
-          <div className="relative w-full max-w-[460px] h-full bg-white shadow-premium-lg flex flex-col border-l border-[#E5E5E5] rounded-l-3xl overflow-hidden">
+          <div className="relative w-full max-w-[460px] h-full bg-white shadow-2xl flex flex-col border-l border-[#E5E5E5] z-10 rounded-t-3xl md:rounded-t-none md:rounded-l-3xl overflow-hidden">
             {/* Header */}
-            <div className="px-8 py-6 border-b border-[#E5E5E5] flex justify-between items-center bg-[#EEEEEE]/20">
+            <div className="px-6 sm:px-8 py-5 border-b border-[#EEEEEE] flex justify-between items-center bg-white">
               <h3 className="text-base font-bold text-[#000000] flex items-center gap-2">
                 <User className="w-5 h-5 text-[#000000]" />
-                Register Staff Account
+                Tambah Akun Staf
               </h3>
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="text-zinc-400 hover:text-[#000000] p-1.5 rounded-full hover:bg-[#EEEEEE] transition-colors"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-zinc-400 hover:text-[#000000] rounded-full hover:bg-[#EEEEEE] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -579,94 +872,108 @@ export default function UserManagementView({
 
             {/* Form */}
             <form onSubmit={handleFormSubmit} className="flex-grow flex flex-col justify-between overflow-hidden">
-              <div className="px-8 py-6 overflow-y-auto space-y-5 flex-1 text-xs">
-                <p className="text-xs font-semibold text-zinc-500">
-                  Daftarkan staff baru ke database local POS. Akun akan terbuat dengan unique salt dan hashed password via PBKDF2 secara instan.
+              <div className="px-6 sm:px-8 py-6 overflow-y-auto space-y-5 flex-1 text-xs">
+                <p className="text-xs font-medium text-zinc-500">
+                  Daftarkan akun operator baru ke database POS. Password otomatis di-hash aman dengan PBKDF2.
                 </p>
 
                 {/* Nama Lengkap */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Nama Lengkap Staff *</label>
-                  <input 
-                    type="text" 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Nama Lengkap Staf *
+                  </label>
+                  <input
+                    type="text"
                     name="nama_lengkap"
                     required
                     value={formData.nama_lengkap}
                     onChange={handleInputChange}
-                    placeholder="Contoh: Aiko Tanaka"
-                    className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                    placeholder="Contoh: Budi Santoso"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                   />
                 </div>
 
                 {/* Username */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Username Login *</label>
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Username Login *
+                  </label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-xs font-bold">@</span>
-                    <input 
-                      type="text" 
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-xs font-bold">
+                      @
+                    </span>
+                    <input
+                      type="text"
                       name="username"
                       required
                       value={formData.username}
                       onChange={handleInputChange}
-                      placeholder="aikotanaka"
-                      className="w-full pl-8 pr-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                      placeholder="budisantoso"
+                      className="w-full min-h-[44px] pl-8 pr-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                     />
                   </div>
-                  <span className="text-[10px] text-zinc-400 font-bold block mt-1">Gunakan huruf kecil, angka, dan underscore saja.</span>
+                  <span className="text-[11px] text-zinc-400 block mt-1">
+                    Gunakan huruf kecil, angka, dan underscore saja (3–20 karakter).
+                  </span>
                 </div>
 
                 {/* Email */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Email Address *</label>
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Alamat Email *
+                  </label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#000000]">
-                      <Mail className="w-3.5 h-3.5" />
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400">
+                      <Mail className="w-4 h-4" />
                     </span>
-                    <input 
-                      type="email" 
+                    <input
+                      type="email"
                       name="email"
                       required
                       value={formData.email}
                       onChange={handleInputChange}
-                      placeholder="aiko@fenina.com"
-                      className="w-full pl-10 pr-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                      placeholder="budi@fenina.com"
+                      className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                     />
                   </div>
                 </div>
 
                 {/* RBAC Role Selection */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Role Otorisasi (RBAC) *</label>
-                  <select 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Role Otorisasi (RBAC) *
+                  </label>
+                  <select
                     name="role"
                     value={formData.role}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all cursor-pointer"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors cursor-pointer"
                   >
                     <option value="Kasir/Front Desk">Kasir/Front Desk (Operasional POS)</option>
-                    <option value="Owner/Manager">Owner/Manager (Full Analytics & Admin)</option>
+                    <option value="Owner/Manager">Owner/Manager (Full Analytics &amp; Admin)</option>
                   </select>
                 </div>
 
                 {/* Password */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Password Kredensial *</label>
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Password Kredensial *
+                  </label>
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400">
-                      <Lock className="w-3.5 h-3.5 text-[#000000]" />
+                      <Lock className="w-4 h-4" />
                     </span>
-                    <input 
-                      type={showPassword ? 'text' : 'password'} 
+                    <input
+                      type={showPassword ? 'text' : 'password'}
                       name="password"
                       required
                       value={formData.password}
                       onChange={handleInputChange}
                       placeholder="Minimal 6 karakter..."
-                      className="w-full pl-10 pr-10 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                      className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                     />
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       tabIndex={-1}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#000000] cursor-pointer"
@@ -678,26 +985,26 @@ export default function UserManagementView({
               </div>
 
               {/* Footer */}
-              <div className="px-8 py-6 border-t border-[#E5E5E5] bg-[#EEEEEE]/20 flex justify-end gap-3.5">
-                <button 
+              <div className="px-6 sm:px-8 py-4 border-t border-[#EEEEEE] bg-white flex justify-end gap-3">
+                <button
                   type="button"
                   onClick={() => setIsDrawerOpen(false)}
-                  className="px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-zinc-500 border border-[#E5E5E5] hover:bg-zinc-100 transition-colors"
+                  className="min-h-[44px] px-5 rounded-full font-bold text-xs text-zinc-600 border border-[#E5E5E5] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
-                <button 
+                <button
                   type="submit"
                   disabled={actionLoading === 'submit'}
-                  className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-white transition-all cursor-pointer bg-[#000000] hover:bg-[#000000] shadow-premium-sm hover:shadow-premium-md`}
+                  className="min-h-[44px] px-6 rounded-full font-bold text-xs text-white bg-[#000000] hover:bg-zinc-800 transition-colors cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
                 >
                   {actionLoading === 'submit' ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Mendaftarkan...
+                      <span>Mendaftarkan...</span>
                     </>
                   ) : (
-                    'Daftarkan Staff'
+                    <span>Daftarkan Staf</span>
                   )}
                 </button>
               </div>
@@ -706,24 +1013,25 @@ export default function UserManagementView({
         </div>
       )}
 
-      {/* Kapster Side-Drawer Overlay */}
+      {/* ── Kapster Side-Drawer Overlay ── */}
       {isTherapistDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div 
-            className="absolute inset-0 bg-stone-900/20 backdrop-blur-xs transition-opacity" 
+        <div className="fixed inset-0 z-[60] flex justify-end">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
             onClick={() => setIsTherapistDrawerOpen(false)}
           />
 
-          <div className="relative w-full max-w-[460px] h-full bg-white shadow-premium-lg flex flex-col border-l border-[#E5E5E5] rounded-l-3xl overflow-hidden">
+          <div className="relative w-full max-w-[460px] h-full bg-white shadow-2xl flex flex-col border-l border-[#E5E5E5] z-10 rounded-t-3xl md:rounded-t-none md:rounded-l-3xl overflow-hidden">
             {/* Header */}
-            <div className="px-8 py-6 border-b border-[#E5E5E5] flex justify-between items-center bg-[#EEEEEE]/20">
+            <div className="px-6 sm:px-8 py-5 border-b border-[#EEEEEE] flex justify-between items-center bg-white">
               <h3 className="text-base font-bold text-[#000000] flex items-center gap-2">
-                <User className="w-5 h-5 text-[#000000]" />
+                <Scissors className="w-5 h-5 text-[#000000]" />
                 {editingTherapist ? 'Edit Nama Kapster' : 'Tambah Kapster'}
               </h3>
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsTherapistDrawerOpen(false)}
-                className="text-zinc-400 hover:text-[#000000] p-1.5 rounded-full hover:bg-[#EEEEEE] transition-colors cursor-pointer"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-zinc-400 hover:text-[#000000] rounded-full hover:bg-[#EEEEEE] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -731,48 +1039,50 @@ export default function UserManagementView({
 
             {/* Form */}
             <form onSubmit={handleTherapistSubmit} className="flex-grow flex flex-col justify-between overflow-hidden">
-              <div className="px-8 py-6 overflow-y-auto space-y-5 flex-1 text-xs">
-                <p className="text-xs font-semibold text-zinc-500">
-                  {editingTherapist 
-                    ? 'Ubah nama kapster untuk ditampilkan pada jadwal booking dan struk thermal.' 
-                    : 'Daftarkan kapster baru untuk penjadwalan layanan salon.'}
+              <div className="px-6 sm:px-8 py-6 overflow-y-auto space-y-5 flex-1 text-xs">
+                <p className="text-xs font-medium text-zinc-500">
+                  {editingTherapist
+                    ? 'Ubah nama kapster yang tampil pada Terminal POS, jadwal booking, dan struk.'
+                    : 'Daftarkan kapster baru untuk penjadwalan layanan Fenina Barbershop.'}
                 </p>
 
                 {/* Nama Lengkap */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Nama Kapster *</label>
-                  <input 
-                    type="text" 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Nama Kapster *
+                  </label>
+                  <input
+                    type="text"
                     required
                     value={therapistNameInput}
                     onChange={(e) => setTherapistNameInput(e.target.value)}
-                    placeholder="Contoh: Aiko"
-                    className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                    placeholder="Contoh: Andi"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                   />
                 </div>
               </div>
 
               {/* Footer */}
-              <div className="px-8 py-6 border-t border-[#E5E5E5] bg-[#EEEEEE]/20 flex justify-end gap-3.5">
-                <button 
+              <div className="px-6 sm:px-8 py-4 border-t border-[#EEEEEE] bg-white flex justify-end gap-3">
+                <button
                   type="button"
                   onClick={() => setIsTherapistDrawerOpen(false)}
-                  className="px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-zinc-500 border border-[#E5E5E5] hover:bg-zinc-100 transition-colors cursor-pointer"
+                  className="min-h-[44px] px-5 rounded-full font-bold text-xs text-zinc-600 border border-[#E5E5E5] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
-                <button 
+                <button
                   type="submit"
                   disabled={actionLoading === 'therapist-submit'}
-                  className="px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-white transition-all cursor-pointer bg-[#000000] hover:bg-[#000000] shadow-premium-sm hover:shadow-premium-md"
+                  className="min-h-[44px] px-6 rounded-full font-bold text-xs text-white bg-[#000000] hover:bg-zinc-800 transition-colors cursor-pointer inline-flex items-center gap-2 disabled:opacity-50"
                 >
                   {actionLoading === 'therapist-submit' ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />
-                      Menyimpan...
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Menyimpan...</span>
                     </>
                   ) : (
-                    'Simpan Terapis'
+                    <span>Simpan Kapster</span>
                   )}
                 </button>
               </div>

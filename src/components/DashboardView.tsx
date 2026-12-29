@@ -392,20 +392,20 @@ export default function DashboardView({
   const trendBadge = useMemo(() => {
     if (revenueTrend === 'Up') {
       return (
-        <span className="bg-green-50 border border-green-200 text-green-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-0.5 font-mono uppercase tracking-wide">
+        <span className="bg-green-50 border border-green-200 text-green-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-0.5 tabular-nums uppercase tracking-wide">
           ▲ Tren: Meningkat
         </span>
       );
     }
     if (revenueTrend === 'Down') {
       return (
-        <span className="bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-0.5 font-mono uppercase tracking-wide">
+        <span className="bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-0.5 tabular-nums uppercase tracking-wide">
           ▼ Tren: Menurun
         </span>
       );
     }
     return (
-      <span className="bg-zinc-50 border border-zinc-200 text-zinc-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-0.5 font-mono uppercase tracking-wide">
+      <span className="bg-zinc-50 border border-zinc-200 text-zinc-600 text-[10px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-0.5 tabular-nums uppercase tracking-wide">
         ■ Tren: Stabil
       </span>
     );
@@ -603,15 +603,15 @@ export default function DashboardView({
           <div className="flex items-center justify-between gap-2 pt-1">
             <span className="text-[11px] font-medium text-zinc-400">vs kemarin</span>
             {revenueGrowthPercentage > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full tabular-nums">
                 ↑ {revenueGrowthPercentage.toFixed(1)}%
               </span>
             ) : revenueGrowthPercentage < 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-red-50 text-red-600 px-2.5 py-0.5 rounded-full font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-red-50 text-red-600 px-2.5 py-0.5 rounded-full tabular-nums">
                 ↓ {Math.abs(revenueGrowthPercentage).toFixed(1)}%
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#EEEEEE] text-zinc-500 px-2.5 py-0.5 rounded-full font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#EEEEEE] text-zinc-500 px-2.5 py-0.5 rounded-full tabular-nums">
                 0%
               </span>
             )}
@@ -639,15 +639,15 @@ export default function DashboardView({
           <div className="flex items-center justify-between gap-2 pt-1 relative z-10">
             <span className="text-[11px] font-medium text-zinc-400">nota lunas hari ini</span>
             {transactionGrowthDiff > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full tabular-nums">
                 ↑ +{transactionGrowthDiff}
               </span>
             ) : transactionGrowthDiff < 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-red-500/20 text-red-300 px-2.5 py-0.5 rounded-full font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-red-500/20 text-red-300 px-2.5 py-0.5 rounded-full tabular-nums">
                 ↓ {transactionGrowthDiff}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/10 text-zinc-300 px-2.5 py-0.5 rounded-full font-mono">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/10 text-zinc-300 px-2.5 py-0.5 rounded-full tabular-nums">
                 +0
               </span>
             )}
@@ -697,7 +697,7 @@ export default function DashboardView({
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="text-[11px] font-medium text-zinc-400 font-mono">
+            <span className="text-[11px] font-medium text-zinc-400 tabular-nums">
               {shiftSummary.shiftStatus === 'Open' ? `⏱ ${shiftSummary.shiftDuration}` : 'Belum dibuka'}
             </span>
             <span
@@ -725,7 +725,7 @@ export default function DashboardView({
                 <h3 className="text-base font-bold text-[#000000] tracking-tight">Metode Pembayaran</h3>
                 <p className="text-[11px] text-zinc-500 mt-0.5">Komposisi transaksi hari ini</p>
               </div>
-              <span className="text-[11px] font-bold bg-[#EEEEEE] text-[#000000] px-3 py-1 rounded-full font-mono">
+              <span className="text-[11px] font-bold bg-[#EEEEEE] text-[#000000] px-3 py-1 rounded-full tabular-nums">
                 {successTransactionsCount} Nota
               </span>
             </div>
@@ -788,7 +788,7 @@ export default function DashboardView({
                           style={{ width: `${row.pct}%`, backgroundColor: row.color }}
                         />
                       </div>
-                      <span className="font-bold font-mono tabular-nums text-[#000000] w-9 text-right">
+                      <span className="font-bold tabular-nums tabular-nums text-[#000000] w-9 text-right">
                         {row.pct}%
                       </span>
                     </div>
@@ -798,7 +798,7 @@ export default function DashboardView({
                 {/* Membership mini strip */}
                 <div className="pt-3 mt-2 border-t border-[#EEEEEE] flex items-center justify-between text-[11px] text-zinc-500">
                   <span className="font-medium">Member Terdaftar</span>
-                  <span className="font-bold text-[#000000] font-mono">
+                  <span className="font-bold text-[#000000] tabular-nums">
                     {membershipTierCounts.Platinum + membershipTierCounts.Gold + membershipTierCounts.Silver} Pelanggan
                   </span>
                 </div>
@@ -879,7 +879,7 @@ export default function DashboardView({
                           y={y + 3}
                           textAnchor="end"
                           fill="#9CA3AF"
-                          className="text-[9px] font-mono font-semibold"
+                          className="text-[9px] tabular-nums font-semibold"
                         >
                           {formatYLabel(maxRevenueValue * (1 - ratio))}
                         </text>
@@ -942,7 +942,7 @@ export default function DashboardView({
                           }`}
                         >
                           <div className="bg-white border border-[#E5E5E5] shadow-sm text-[#000000] text-[9px] px-2 py-1 rounded-xl text-center leading-tight">
-                            <span className="block font-extrabold font-mono">{p.raw}</span>
+                            <span className="block font-extrabold tabular-nums">{p.raw}</span>
                             <span className="block text-[8px] text-zinc-400 font-medium">{p.label}</span>
                           </div>
                         </foreignObject>
@@ -1010,7 +1010,7 @@ export default function DashboardView({
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-10 h-10 rounded-2xl flex items-center justify-center text-xs font-extrabold font-mono shrink-0 ${
+                        className={`w-10 h-10 rounded-2xl flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 ${
                           idx === 0
                             ? 'bg-[#000000] text-[#E6E2D3]'
                             : 'bg-[#E6E2D3] text-[#000000]'
@@ -1027,10 +1027,10 @@ export default function DashboardView({
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-[11px] font-bold bg-white border border-[#E5E5E5] text-[#000000] px-2.5 py-0.5 rounded-full font-mono">
+                      <span className="text-[11px] font-bold bg-white border border-[#E5E5E5] text-[#000000] px-2.5 py-0.5 rounded-full tabular-nums">
                         {item.percentage}%
                       </span>
-                      <div className="text-right font-mono tabular-nums min-w-[54px]">
+                      <div className="text-right tabular-nums tabular-nums min-w-[54px]">
                         <div className="text-xs font-bold text-[#000000]">{item.count}</div>
                         <div className="text-[10px] text-zinc-400 font-sans">Sesi</div>
                       </div>
@@ -1103,7 +1103,7 @@ export default function DashboardView({
                 {shiftSummary.shiftStatus === 'Open' && (
                   <div className="text-right shrink-0">
                     <span className="text-[10px] text-zinc-400 block">Ekspektasi Kas</span>
-                    <span className="text-sm font-extrabold font-mono text-[#E6E2D3]">
+                    <span className="text-sm font-extrabold tabular-nums text-[#E6E2D3]">
                       Rp {shiftSummary.expectedCash.toLocaleString('id-ID')}
                     </span>
                   </div>
@@ -1125,7 +1125,7 @@ export default function DashboardView({
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-[10px] text-zinc-400 block">Total Booking</span>
-                  <span className="text-sm font-extrabold font-mono text-white">{bookingStats.total}</span>
+                  <span className="text-sm font-extrabold tabular-nums text-white">{bookingStats.total}</span>
                 </div>
               </div>
 
@@ -1202,7 +1202,7 @@ export default function DashboardView({
               <div className="space-y-4">
                 <h4 className="text-[10px] font-bold text-[#000000] uppercase tracking-widest border-b border-zinc-100 pb-1">Circuit Breaker &amp; Clock Sync</h4>
                 
-                <div className="grid grid-cols-2 gap-3 font-mono">
+                <div className="grid grid-cols-2 gap-3 tabular-nums">
                   <div className="bg-[#EEEEEE] p-3 rounded-xl border border-[#E5E5E5]">
                     <span className="text-[9px] font-bold text-zinc-400 uppercase block mb-1">Breaker Status</span>
                     <span className={`text-xs font-bold ${systemDiagnostics.circuitBreakerStatus === 'CLOSED' ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
@@ -1224,7 +1224,7 @@ export default function DashboardView({
                   </div>
                 </div>
 
-                <div className="bg-[#EEEEEE] p-3 rounded-xl border border-[#E5E5E5] flex justify-between items-center font-mono">
+                <div className="bg-[#EEEEEE] p-3 rounded-xl border border-[#E5E5E5] flex justify-between items-center tabular-nums">
                   <span className="text-xs text-zinc-600">Integrity Checker Status</span>
                   <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full ${systemDiagnostics.integrityStatus === 'CLEAN' ? 'bg-green-100 text-[#16A34A]' : 'bg-red-100 text-[#DC2626]'}`}>
                     {systemDiagnostics.integrityStatus}
@@ -1237,7 +1237,7 @@ export default function DashboardView({
                 {systemDiagnostics.localIssues && systemDiagnostics.localIssues.length > 0 ? (
                   <div className="max-h-40 overflow-y-auto space-y-2 border border-red-100 p-2 rounded-xl bg-red-50/50">
                     {systemDiagnostics.localIssues.map((issue: any, index: number) => (
-                      <div key={index} className="p-2.5 bg-white rounded-lg border border-red-200/50 font-mono text-xs leading-tight space-y-1">
+                      <div key={index} className="p-2.5 bg-white rounded-lg border border-red-200/50 tabular-nums text-xs leading-tight space-y-1">
                         <div className="flex justify-between items-center text-red-800">
                           <span className="font-bold">{issue.type}</span>
                           <span className="text-zinc-400 text-[10px]">{issue.quarantinedAt?.split('T')[1]?.substring(0,8)}</span>
@@ -1284,11 +1284,11 @@ export default function DashboardView({
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-zinc-500 font-normal">Modal Awal:</span>
-                  <span className="font-bold font-mono">Rp {shiftSummary.startingCash.toLocaleString('id-ID')}</span>
+                  <span className="font-bold tabular-nums">Rp {shiftSummary.startingCash.toLocaleString('id-ID')}</span>
                 </div>
                 <div className="flex justify-between items-center border-t border-[#E5E5E5] pt-2">
                   <span className="text-zinc-500 font-normal font-bold">Ekspektasi Uang di Laci:</span>
-                  <span className="font-bold text-primary font-mono text-sm">Rp {shiftSummary.expectedCash.toLocaleString('id-ID')}</span>
+                  <span className="font-bold text-primary tabular-nums text-sm">Rp {shiftSummary.expectedCash.toLocaleString('id-ID')}</span>
                 </div>
               </div>
 
@@ -1305,7 +1305,7 @@ export default function DashboardView({
                     type="number"
                     value={actualCashInput}
                     onChange={(e) => setActualCashInput(e.target.value)}
-                    className="w-full bg-[#EEEEEE] border border-[#E5E5E5] rounded-xl pl-9 pr-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#000000] font-mono text-[#000000]"
+                    className="w-full bg-[#EEEEEE] border border-[#E5E5E5] rounded-xl pl-9 pr-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-[#000000] tabular-nums text-[#000000]"
                     placeholder="Masukkan jumlah fisik kas laci..."
                   />
                 </div>
@@ -1313,7 +1313,7 @@ export default function DashboardView({
 
               {/* Variance display */}
               {actualCashInput.trim() !== '' && (
-                <div className="flex justify-between items-center p-3 rounded-xl border text-xs font-bold font-mono bg-[#EEEEEE] border-[#E5E5E5] text-[#000000]">
+                <div className="flex justify-between items-center p-3 rounded-xl border text-xs font-bold tabular-nums bg-[#EEEEEE] border-[#E5E5E5] text-[#000000]">
                   <span>Selisih (Variance):</span>
                   <span className={`${
                     calculatedVariance === 0 ? 'text-[#16A34A]' :

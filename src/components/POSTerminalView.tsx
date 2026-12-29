@@ -1044,7 +1044,7 @@ export default function POSTerminalView({
                 value={startingCashInput}
                 onChange={(e) => setStartingCashInput(e.target.value)}
                 placeholder="0"
-                className="w-full min-h-[48px] bg-[#EEEEEE] border border-[#E5E5E5] rounded-2xl py-3 pl-10 pr-4 text-xs font-mono text-zinc-900 focus:outline-none focus:border-[#000000] transition-all"
+                className="w-full min-h-[48px] bg-[#EEEEEE] border border-[#E5E5E5] rounded-2xl py-3 pl-10 pr-4 text-xs tabular-nums text-zinc-900 focus:outline-none focus:border-[#000000] transition-all"
               />
             </div>
           </div>
@@ -1238,7 +1238,7 @@ export default function POSTerminalView({
                 <span className="text-xs font-extrabold text-[#000000] block leading-tight">
                   Keranjang Belanja
                 </span>
-                <span className="text-[11px] font-bold font-mono text-zinc-500 block leading-tight mt-0.5">
+                <span className="text-[11px] font-bold tabular-nums text-zinc-500 block leading-tight mt-0.5">
                   Total Rp {grandTotal.toLocaleString('id-ID')}
                 </span>
               </div>
@@ -1317,7 +1317,7 @@ export default function POSTerminalView({
                   value={actualCashInput}
                   onChange={(e) => setActualCashInput(e.target.value)}
                   placeholder="0"
-                  className="w-full min-h-[48px] bg-[#EEEEEE] border border-[#E5E5E5] rounded-2xl py-3 pl-10 pr-4 text-xs font-mono text-[#000000] focus:outline-none focus:border-[#000000] transition-all"
+                  className="w-full min-h-[48px] bg-[#EEEEEE] border border-[#E5E5E5] rounded-2xl py-3 pl-10 pr-4 text-xs tabular-nums text-[#000000] focus:outline-none focus:border-[#000000] transition-all"
                 />
               </div>
             </div>

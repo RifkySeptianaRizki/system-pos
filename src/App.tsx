@@ -124,6 +124,7 @@ export default function App() {
   const { isInstallable, installed, showIOSPrompt, installApp } = usePWAInstall();
   const queryClient = useQueryClient();
   const [currentTab, setCurrentTab] = useState('pos');
+  const [settingsSubTab, setSettingsSubTab] = useState<'umum' | 'antrean'>('umum');
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth <= 1024 : false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -1121,9 +1122,19 @@ export default function App() {
   };
 
   const handleAddAppointment = async (app: Appointment) => {
-    // Determine target ISO timestamp
-    const todayStr = new Date().toISOString().split('T')[0];
-    const appointmentTs = `${todayStr}T${app.startTime}:00.000Z`;
+    // Build UTC ISO timestamp from local WIB date & time (avoid +7h shift from hardcoded 'Z')
+    const now = new Date();
+    const [h, m] = app.startTime.split(':').map(Number);
+    const localStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      Number.isFinite(h) ? h : 9,
+      Number.isFinite(m) ? m : 0,
+      0,
+      0
+    );
+    const appointmentTs = localStart.toISOString();
 
     const dbPayload = {
       id: app.id,
@@ -1896,167 +1907,301 @@ export default function App() {
           )}
 
           {currentTab === 'settings' && (
-            <div className="space-y-6 max-w-3xl anim-fade-in" id="settings-tab">
-              <div className="border-b border-outline-variant pb-4">
-                <h2 className="text-xl font-bold text-[#000000] font-display flex items-center gap-2">
-                  <Sliders className="w-5 h-5 text-primary" />
-                  System Settings
-                </h2>
-                <p className="text-xs font-medium text-[#71717A] mt-1">Configure offline preferences, view local IndexedDB queues, and inspect Supabase trigger configurations.</p>
+            <div className="space-y-5 font-sans anim-fade-in" id="settings-tab">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
+                <div>
+                  <p className="text-xs font-medium text-zinc-500">Konfigurasi &amp; Preferensi</p>
+                  <h2 className="text-2xl sm:text-[28px] font-extrabold text-[#000000] tracking-tight leading-tight mt-0.5">
+                    Pengaturan
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-2 rounded-full px-3.5 min-h-[40px] text-xs font-bold border bg-white border-[#E5E5E5] text-[#000000]">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${isOnline ? 'bg-emerald-500' : 'bg-red-500 animate-pulse'}`} />
+                    <span>{isOnline ? `Online · ${pendingSyncCount} Antrean` : `Offline · ${pendingSyncCount} Antrean`}</span>
+                  </div>
+                </div>
               </div>
 
-              {/* Network, Role and General System state card */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                <div className="bg-white border border-[#D4D4D4] rounded-xl p-6 shadow-sm space-y-4">
-                  <h3 className="text-sm font-semibold text-[#000000]">Status Sinkronisasi Lokal</h3>
-                  
-                  <div className="flex justify-between items-center p-3 bg-surface-container rounded-lg border border-outline-variant/50">
-                    <span className="text-xs font-semibold">Status Jaringan:</span>
-                    <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${isOnline ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {isOnline ? 'ONLINE (Direct)' : 'OFFLINE (Queued)'}
+              <div className="flex items-center gap-6 border-b border-[#E5E5E5]">
+                <button
+                  type="button"
+                  onClick={() => setSettingsSubTab('umum')}
+                  className={`pb-2.5 text-xs transition-colors cursor-pointer border-b-2 -mb-px ${
+                    settingsSubTab === 'umum'
+                      ? 'border-[#000000] text-[#000000] font-bold'
+                      : 'border-transparent text-zinc-500 font-semibold hover:text-[#000000]'
+                  }`}
+                >
+                  Umum
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettingsSubTab('antrean')}
+                  className={`pb-2.5 text-xs transition-colors cursor-pointer border-b-2 -mb-px flex items-center gap-1.5 ${
+                    settingsSubTab === 'antrean'
+                      ? 'border-[#000000] text-[#000000] font-bold'
+                      : 'border-transparent text-zinc-500 font-semibold hover:text-[#000000]'
+                  }`}
+                >
+                  <span>Antrean &amp; Sinkronisasi</span>
+                  {pendingSyncCount > 0 && (
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#E6E2D3] text-[#000000]">
+                      {pendingSyncCount}
                     </span>
-                  </div>
-
-                  <div className="flex justify-between items-center p-3 bg-surface-container rounded-lg border border-outline-variant/50">
-                    <span className="text-xs font-semibold">Antrean Mutasi Terenkripsi:</span>
-                    <span className="text-xs font-bold text-[#000000]">{pendingSyncCount} Record</span>
-                  </div>
-
-                  <div className="flex justify-between items-center p-3 bg-surface-container rounded-lg border border-outline-variant/50">
-
-                  </div>
-
-                  {!isOnline && (
-                    <button 
-                      onClick={() => setIsOnline(true)}
-                      className="w-full bg-primary-container text-on-primary-container py-2.5 rounded-lg text-xs font-bold hover:bg-opacity-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Paksa Hubungkan ke Supabase (FIFO Sync)
-                    </button>
                   )}
-                </div>
-
-                <div className="bg-white border border-[#D4D4D4] rounded-xl p-6 shadow-sm space-y-4 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#000000]">Kategori Keanggotaan (Loyalty Tiers)</h3>
-                    <p className="text-sm text-on-surface-variant leading-relaxed mt-2 font-normal">
-                      Otomatisasi dijalankan di server Supabase via database trigger dari tabel <code>transactions</code> ketika berstatus **'Done'**:
-                    </p>
-                    <ul className="text-sm mt-3 space-y-2 list-disc list-inside font-normal text-on-surface-variant">
-                      <li><strong className="font-semibold text-[#000000]">Silver:</strong> Default tanpa minimal kriteria</li>
-                      <li><strong className="font-semibold text-[#000000]">Gold:</strong> Belanja &gt; Rp 2.000.000 ATAU &gt; 10 kunjungan</li>
-                      <li><strong className="font-semibold text-zinc-900">Platinum:</strong> Belanja &gt; Rp 5.000.000 ATAU &gt; 25 kunjungan</li>
-                    </ul>
-                  </div>
-
-                  <div className="bg-zinc-900 text-stone-200 text-xs font-mono p-2 rounded-lg leading-relaxed mt-2 max-h-24 overflow-y-auto">
-                    -- Supabase Trigger code in triggers.sql<br />
-                    CREATE TRIGGER trg_on_transaction_finished<br />
-                    AFTER INSERT OR UPDATE ON transactions...
-                  </div>
-                </div>
-
+                </button>
               </div>
 
-              {/* Kartu Integrasi PWA */}
-              <div className="bg-white border border-[#D4D4D4] rounded-xl p-6 shadow-sm space-y-4">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#E6E2D3] flex items-center justify-center border border-[#E5E5E5]">
-                    <Download className="w-4 h-4 text-[#000000]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#000000]">Aplikasi Native Desktop &amp; Mobile (PWA)</h3>
-                    <p className="text-[11px] font-medium text-[#71717A] mt-0.5">Jalankan Fenina Barbershop langsung dari layar utama untuk kemudahan akses offline.</p>
-                  </div>
-                </div>
+              {settingsSubTab === 'umum' ? (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <div className="lg:col-span-7 space-y-4">
+                    <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] space-y-4">
+                      <div className="flex items-center gap-2">
+                        <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
+                        <h3 className="text-sm font-bold text-[#000000]">Profil Outlet</h3>
+                      </div>
 
-                {installed ? (
-                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-start gap-3">
-                    <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
-                    <div>
-                      <h4 className="text-xs font-bold text-green-800">Aplikasi Terpasang (Standalone Mode)</h4>
-                      <p className="text-xs font-normal text-green-700 mt-1 leading-relaxed">
-                        Fenina Barbershop saat ini berjalan sebagai aplikasi native terinstal. Anda mendapatkan performa optimal dan perlindungan sinkronisasi data offline terbaik.
-                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Nama Usaha</span>
+                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000]">
+                            Fenina Barbershop
+                          </div>
+                        </div>
+                        <div>
+                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Peran Akun</span>
+                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000]">
+                            {userRole}
+                          </div>
+                        </div>
+                        <div>
+                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Zona Waktu</span>
+                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000]">
+                            Asia / Jakarta (WIB)
+                          </div>
+                        </div>
+                        <div>
+                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Antrean Lokal</span>
+                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000] tabular-nums">
+                            {pendingSyncCount} data menunggu
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
+                        <h3 className="text-sm font-bold text-[#000000]">Preferensi Operasional</h3>
+                      </div>
+
+                      <div className="divide-y divide-[#EEEEEE]">
+                        <div className="py-3.5 flex items-center justify-between gap-4">
+                          <div>
+                            <p className="text-xs font-bold text-[#000000]">Mode Koneksi Langsung (Online)</p>
+                            <p className="text-[11px] font-medium text-zinc-500 mt-0.5">Kirim transaksi langsung ke cloud tanpa antrean offline.</p>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isOnline}
+                            aria-label="Mode koneksi langsung"
+                            onClick={() => setIsOnline(!isOnline)}
+                            className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                              isOnline ? 'bg-emerald-500' : 'bg-zinc-300'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
+                                isOnline ? 'translate-x-6' : 'translate-x-1'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        <div className="py-3.5 flex items-center justify-between gap-4">
+                          <div>
+                            <p className="text-xs font-bold text-[#000000]">Sinkronisasi Antrean Lokal</p>
+                            <p className="text-[11px] font-medium text-zinc-500 mt-0.5">
+                              {pendingSyncCount > 0 ? `${pendingSyncCount} transaksi siap dikirim ke server.` : 'Semua data sudah tersinkron.'}
+                            </p>
+                          </div>
+                          {!isOnline ? (
+                            <button
+                              type="button"
+                              onClick={() => setIsOnline(true)}
+                              className="min-h-[40px] px-4 py-2 rounded-full border border-[#E5E5E5] bg-white hover:bg-[#EEEEEE] text-xs font-bold text-[#000000] flex items-center gap-1.5 cursor-pointer flex-shrink-0 transition-colors"
+                            >
+                              <RefreshCw className="w-3.5 h-3.5" />
+                              Sinkronkan
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#E6E2D3] text-[#000000] flex-shrink-0">
+                              Otomatis
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="py-3.5 flex items-center justify-between gap-4">
+                          <div>
+                            <p className="text-xs font-bold text-[#000000]">Aplikasi Desktop &amp; Mobile (PWA)</p>
+                            <p className="text-[11px] font-medium text-zinc-500 mt-0.5">
+                              {installed
+                                ? 'Berjalan dalam mode aplikasi standalone.'
+                                : showIOSPrompt
+                                  ? 'Safari iOS: Bagikan lalu Tambahkan ke Layar Utama.'
+                                  : 'Pasang di perangkat untuk akses lebih cepat.'}
+                            </p>
+                          </div>
+                          {installed ? (
+                            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+                              Terpasang
+                            </span>
+                          ) : isInstallable ? (
+                            <button
+                              type="button"
+                              onClick={installApp}
+                              className="min-h-[40px] px-4 py-2 rounded-full bg-[#000000] text-white hover:opacity-90 text-xs font-bold flex items-center gap-1.5 cursor-pointer flex-shrink-0 transition-opacity"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Pasang
+                            </button>
+                          ) : (
+                            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#EEEEEE] text-zinc-600 flex-shrink-0">
+                              Didukung
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
-                ) : isInstallable ? (
-                  <div className="border border-[#D4D4D4] bg-[#EEEEEE] rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div className="space-y-1">
-                      <h4 className="text-xs font-bold text-[#000000]">Aplikasi Siap Diunduh</h4>
-                      <p className="text-xs font-normal text-on-surface-variant leading-relaxed max-w-lg">
-                        Unduh Fenina Barbershop untuk mendapatkan shortcut di desktop komputer atau handphone Anda. Nikmati transisi layar lebih cepat dan keandalan data 100% offline.
-                      </p>
-                    </div>
-                    <button 
-                      onClick={installApp}
-                      className="bg-[#000000] text-white hover:bg-[#000000] font-bold text-xs px-5 py-3 rounded-xl transition-all shadow-[0_4px_14px_rgba(0,0,0,0.20)] hover:shadow-[0_6px_20px_rgba(0,0,0,0.30)] flex items-center gap-2 cursor-pointer flex-shrink-0 self-stretch sm:self-auto justify-center"
-                    >
-                      <Download className="w-4 h-4" />
-                      Pasang Aplikasi
-                    </button>
-                  </div>
-                ) : showIOSPrompt ? (
-                  <div className="border border-[#D4D4D4] bg-[#EEEEEE] rounded-xl p-4 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Smartphone className="w-4 h-4 text-[#000000]" />
-                      <h4 className="text-xs font-bold text-[#000000]">Petunjuk Instalasi untuk iOS Safari (iPhone / iPad)</h4>
-                    </div>
-                    <p className="text-xs font-normal text-on-surface-variant leading-relaxed">
-                      Browser iOS Safari tidak mendukung unduhan otomatis sekali klik. Silakan ikuti langkah manual berikut untuk memasang Fenina Barbershop:
-                    </p>
-                    <ol className="text-xs font-normal text-on-surface-variant space-y-2 pl-4 list-decimal leading-relaxed">
-                      <li>
-                        Ketuk tombol <strong>Bagikan (Share)</strong> <span className="bg-zinc-100 px-1.5 py-0.5 rounded border border-zinc-200 text-[10px] font-mono">📥</span> atau <span className="bg-zinc-100 px-1.5 py-0.5 rounded border border-zinc-200 text-[10px] font-mono">⎋</span> di bar bawah Safari Anda.
-                      </li>
-                      <li>
-                        Gulir menu bagikan ke bawah, pilih opsi <strong>"Tambahkan ke Layar Utama" (Add to Home Screen)</strong> <span className="bg-zinc-100 px-1.5 py-0.5 rounded border border-zinc-200 text-[10px] font-mono">＋</span>.
-                      </li>
-                      <li>
-                        Ketuk tombol <strong>"Tambah" (Add)</strong> di sudut kanan atas layar untuk mengonfirmasi.
-                      </li>
-                    </ol>
-                  </div>
-                ) : (
-                  <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-4 flex items-start gap-3">
-                    <Info className="w-5 h-5 text-zinc-500 mt-0.5 flex-shrink-0" />
-                    <div>
-                      <h4 className="text-xs font-bold text-zinc-700">PWA Didukung oleh Browser Anda</h4>
-                      <p className="text-xs font-normal text-zinc-600 mt-1 leading-relaxed">
-                        Aplikasi PWA dapat berjalan optimal di browser modern seperti Google Chrome, Microsoft Edge, Safari, dan Opera. Pastikan Anda menggunakan salah satu browser tersebut untuk memasang Fenina Barbershop sebagai aplikasi standalone.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
 
-              {/* Detailed IndexedDB Queue Inspector Dashboard */}
-              <Suspense fallback={
-                <div className="bg-white border border-[#D4D4D4] rounded-xl p-8 text-center space-y-4 shadow-md">
-                  <div className="w-8 h-8 border-4 border-[#000000] border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="text-xs text-on-surface-variant font-semibold">Memuat Telemetri &amp; Antrean...</p>
-                </div>
-              }>
-                <QueueInspector userRole={userRole} />
-              </Suspense>
+                  <div className="lg:col-span-5 space-y-4">
+                    <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
+                        <h3 className="text-sm font-bold text-[#000000]">Layanan &amp; Integrasi</h3>
+                      </div>
 
-              {/* Developer walkthrough hints */}
-              <div className="bg-white border border-[#D4D4D4] rounded-xl p-6 shadow-sm space-y-3">
-                <div className="flex items-center gap-1.5 text-primary">
-                  <Info className="w-4 h-4 text-[#000000]" />
-                  <span className="font-semibold text-xs uppercase tracking-wide">Developer &amp; QA Walkthrough Guide:</span>
-                </div>
-                <div className="text-sm font-normal text-on-surface-variant leading-relaxed space-y-1">
-                  <p>1. **Uji Kasus Offline:** Matikan jaringan dengan memilih tombol **OFFLINE** di kanan atas.</p>
-                  <p>2. **Proses POS Transaksi:** Pilih menu Terminal POS, isi keranjang, select Pembayaran **Opsi B (Bukti Transfer)**.</p>
-                  <p>3. **Uji Komperesor Berkas:** Unggah foto acak pada input berkas. Utilitas visual akan menampilkan kompresi instan dari foto asli (misal 5MB) berukuran super kecil (112KB), di bawah batas standar **&lt; 150KB**!</p>
-                  <p>4. **Selesaikan Transaksi:** Selesaikan dan cetak struk. Transaksi akan langsung masuk ke tabel IndexedDB.</p>
-                  <p>5. **Kembali Online:** Klik tombol **ONLINE**. Tonton sinkronisasi FIFO instan, total omset bertambah, dan loyalty tier pemilik dihitung ulang secara otomatis berkat database triggers!</p>
-                </div>
-              </div>
+                      <div className="divide-y divide-[#EEEEEE]">
+                        <div className="py-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-2xl bg-[#EEEEEE] flex items-center justify-center shrink-0">
+                              {isOnline ? <Wifi className="w-4 h-4 text-[#000000]" /> : <CloudOff className="w-4 h-4 text-zinc-500" />}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#000000] truncate">Supabase Cloud</p>
+                              <p className="text-[11px] font-medium text-zinc-500 truncate">Sinkronisasi data &amp; transaksi</p>
+                            </div>
+                          </div>
+                          <span className={`text-[11px] font-bold px-3 py-1 rounded-full flex-shrink-0 ${
+                            isOnline
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-red-50 text-red-700 border border-red-200'
+                          }`}>
+                            {isOnline ? 'Terhubung' : 'Offline'}
+                          </span>
+                        </div>
 
+                        <div className="py-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-2xl bg-[#EEEEEE] flex items-center justify-center shrink-0">
+                              <Database className="w-4 h-4 text-[#000000]" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#000000] truncate">IndexedDB Lokal</p>
+                              <p className="text-[11px] font-medium text-zinc-500 truncate">Penyimpanan aman saat offline</p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex-shrink-0">
+                            Aktif
+                          </span>
+                        </div>
+
+                        <div className="py-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-2xl bg-[#EEEEEE] flex items-center justify-center shrink-0">
+                              <Smartphone className="w-4 h-4 text-[#000000]" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#000000] truncate">Mode Aplikasi (PWA)</p>
+                              <p className="text-[11px] font-medium text-zinc-500 truncate">Akses cepat di desktop &amp; HP</p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#EEEEEE] text-zinc-600 flex-shrink-0">
+                            {installed ? 'Terpasang' : 'Siap'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
+                        <h3 className="text-sm font-bold text-[#000000]">Kategori Keanggotaan</h3>
+                      </div>
+
+                      <div className="divide-y divide-[#EEEEEE]">
+                        <div className="py-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-2xl bg-[#EEEEEE] flex items-center justify-center text-xs font-extrabold text-[#000000] shrink-0">
+                              S
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#000000]">Silver</p>
+                              <p className="text-[11px] font-medium text-zinc-500 truncate">Pelanggan baru (tanpa minimal)</p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#EEEEEE] text-zinc-600 flex-shrink-0">
+                            Dasar
+                          </span>
+                        </div>
+
+                        <div className="py-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-2xl bg-[#E6E2D3] flex items-center justify-center text-xs font-extrabold text-[#000000] shrink-0">
+                              G
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#000000]">Gold</p>
+                              <p className="text-[11px] font-medium text-zinc-500 truncate">Belanja &gt; Rp 2 jt atau &gt; 10x</p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#E6E2D3] text-[#000000] flex-shrink-0">
+                            Menengah
+                          </span>
+                        </div>
+
+                        <div className="py-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-2xl bg-[#000000] flex items-center justify-center text-xs font-extrabold text-white shrink-0">
+                              P
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#000000]">Platinum</p>
+                              <p className="text-[11px] font-medium text-zinc-500 truncate">Belanja &gt; Rp 5 jt atau &gt; 25x</p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#000000] text-white flex-shrink-0">
+                            VIP
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <Suspense fallback={
+                  <div className="bg-white rounded-3xl p-6 border border-[#E5E5E5] text-center space-y-3">
+                    <div className="w-6 h-6 border-2 border-[#000000] border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p className="text-xs text-zinc-500 font-semibold">Memuat antrean...</p>
+                  </div>
+                }>
+                  <QueueInspector userRole={userRole} />
+                </Suspense>
+              )}
             </div>
           )}
         </div>

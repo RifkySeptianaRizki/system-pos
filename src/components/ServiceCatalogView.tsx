@@ -1,18 +1,19 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  Plus, 
-  Search, 
-  Trash2, 
-  Edit, 
-  X, 
-  Info, 
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Plus,
+  Search,
+  Trash2,
+  X,
   AlertCircle,
-  Scissors,
-  Bookmark,
   Sparkles,
-  Wifi
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  ArrowUpDown,
+  Clock
 } from 'lucide-react';
 import { Treatment } from '../types';
+import { getServiceDummyImage, getServiceFallbackSvg } from '../utils/serviceThumbnails';
 
 interface ServiceCatalogViewProps {
   treatments: Treatment[];
@@ -21,14 +22,26 @@ interface ServiceCatalogViewProps {
   userRole?: string;
 }
 
-export default function ServiceCatalogView({ treatments, onAddTreatment, onDeleteTreatment, userRole }: ServiceCatalogViewProps) {
+type SortOption = 'name-asc' | 'price-asc' | 'price-desc';
+const PAGE_SIZE = 9;
+
+export default function ServiceCatalogView({
+  treatments,
+  onAddTreatment,
+  onDeleteTreatment,
+  userRole,
+}: ServiceCatalogViewProps) {
   const [activeCategory, setActiveCategory] = useState('Semua');
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('name-asc');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Form states
   const [formData, setFormData] = useState<{
     nama_layanan: string;
     kategori: string;
@@ -37,41 +50,82 @@ export default function ServiceCatalogView({ treatments, onAddTreatment, onDelet
     description: string;
   }>({
     nama_layanan: '',
-    kategori: 'Hair Care',
+    kategori: 'Hair Cutting',
     harga_jual: '',
-    duration: 60,
-    description: ''
+    duration: 30,
+    description: '',
   });
 
-  // Categories list
-  const categories = ['Semua', 'Hair Care', 'Grooming', 'Hair Styling'];
+  // Dynamic categories with counts from actual treatments
+  const categoriesWithCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    treatments.forEach((t) => {
+      const cat = t.kategori || 'Lainnya';
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
+    const sortedCats = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'id'));
+    return [
+      { name: 'Semua', count: treatments.length },
+      ...sortedCats.map((name) => ({ name, count: counts[name] })),
+    ];
+  }, [treatments]);
 
-  // Handle inputs
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: name === 'harga_jual' || name === 'duration' 
-        ? (value === '' ? '' : Number(value)) 
-        : value
+      [name]:
+        name === 'harga_jual' || name === 'duration'
+          ? value === ''
+            ? ''
+            : Number(value)
+          : value,
     }));
   };
 
-  // Check validation error
   const isPriceInvalid = formData.harga_jual === '' || Number(formData.harga_jual) <= 0;
   const showPriceError = formData.harga_jual !== '' && Number(formData.harga_jual) <= 0;
 
-  // Search & Filter Memo
   const filteredTreatments = useMemo(() => {
-    return treatments.filter(t => {
-      const matchesSearch = t.nama_layanan.toLowerCase().includes(searchTerm.toLowerCase()) || 
-                            t.kategori.toLowerCase().includes(searchTerm.toLowerCase());
+    const q = searchTerm.trim().toLowerCase();
+    const list = treatments.filter((t) => {
+      const matchesSearch =
+        !q ||
+        t.nama_layanan.toLowerCase().includes(q) ||
+        t.kategori.toLowerCase().includes(q);
       const matchesCategory = activeCategory === 'Semua' || t.kategori === activeCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [treatments, activeCategory, searchTerm]);
 
-  // Form Submit handler
+    return [...list].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.harga_jual - b.harga_jual;
+      if (sortBy === 'price-desc') return b.harga_jual - a.harga_jual;
+      return a.nama_layanan.localeCompare(b.nama_layanan, 'id');
+    });
+  }, [treatments, activeCategory, searchTerm, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeCategory, searchTerm, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredTreatments.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedTreatments = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredTreatments.slice(start, start + PAGE_SIZE);
+  }, [filteredTreatments, safePage]);
+
+  // Keep selected item synced with visible list
+  const selectedTreatment = useMemo(() => {
+    if (selectedId) {
+      const found = filteredTreatments.find((t) => t.id === selectedId);
+      if (found) return found;
+    }
+    return paginatedTreatments[0] || filteredTreatments[0] || null;
+  }, [selectedId, filteredTreatments, paginatedTreatments]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isPriceInvalid) return;
@@ -81,9 +135,15 @@ export default function ServiceCatalogView({ treatments, onAddTreatment, onDelet
       nama_layanan: formData.nama_layanan || 'Signature Layanan',
       kategori: formData.kategori,
       harga_jual: Number(formData.harga_jual),
-      description: formData.description || 'Premium layanan service.',
+      duration: Number(formData.duration) || 30,
+      description: formData.description || 'Layanan barbershop profesional.',
       availableOffline: true,
-      icon: formData.kategori === 'Hair Care' ? 'content_cut' : formData.kategori === 'Grooming' ? 'spa' : 'face'
+      icon:
+        formData.kategori === 'Hair Cutting' || formData.kategori === 'Hair Care'
+          ? 'content_cut'
+          : formData.kategori === 'Grooming'
+            ? 'spa'
+            : 'face',
     };
 
     try {
@@ -91,16 +151,16 @@ export default function ServiceCatalogView({ treatments, onAddTreatment, onDelet
       setSubmitError(null);
       await onAddTreatment(newTreatment);
       setIsDrawerOpen(false);
-      
+      setSelectedId(newTreatment.id);
       setFormData({
         nama_layanan: '',
-        kategori: 'Hair Care',
+        kategori: 'Hair Cutting',
         harga_jual: '',
-        duration: 60,
-        description: ''
+        duration: 30,
+        description: '',
       });
     } catch (err: any) {
-      console.error("Gagal menyimpan layanan ke Supabase:", err);
+      console.error('Gagal menyimpan layanan ke Supabase:', err);
       setSubmitError(err.message || 'Gagal menyimpan layanan ke server cloud.');
     } finally {
       setIsSaving(false);
@@ -112,141 +172,461 @@ export default function ServiceCatalogView({ treatments, onAddTreatment, onDelet
     setIsSaving(false);
     setFormData({
       nama_layanan: '',
-      kategori: 'Hair Care',
+      kategori: activeCategory !== 'Semua' ? activeCategory : 'Hair Cutting',
       harga_jual: '',
-      duration: 60,
-      description: ''
+      duration: 30,
+      description: '',
     });
     setIsDrawerOpen(true);
   };
 
+  const activeCount = useMemo(
+    () => treatments.filter((t) => t.is_active !== false).length,
+    [treatments]
+  );
+
   return (
-    <div className="space-y-6 font-sans" id="service-catalog-view">
-      {/* Header Panel */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white rounded-2xl p-5 shadow-premium-sm border border-[#E5E5E5]">
+    <div className="space-y-5 font-sans" id="service-catalog-view">
+      {/* ── Top Header (matching Plinth Product Library) ── */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-[#000000] tracking-tight">Service Catalog</h2>
-          <p className="text-[11px] text-zinc-500 font-medium mt-0.5">Manage layanan details, categories, durations, and price policies.</p>
+          <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight">
+            Katalog Layanan
+          </h2>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            {treatments.length} layanan terdaftar, {activeCount} aktif &amp; siap digunakan di Terminal POS.
+          </p>
         </div>
 
-        {userRole !== 'Terapis' ? (
-          <button 
-            onClick={handleOpenDrawer}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#000000] text-white hover:bg-[#000000] hover:shadow-premium-md transition-all font-bold rounded-xl shadow-premium-sm text-xs cursor-pointer h-9"
-          >
-            <Plus className="w-4 h-4" />
-            Add New Service
-          </button>
-        ) : (
-          <div className="text-[10px] bg-zinc-100 text-zinc-400 border border-zinc-200 px-3 py-2 rounded-xl font-bold opacity-60 self-end">
-            Catalog locked (Kapster Mode)
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Search Input */}
+          <div className="relative flex-1 sm:flex-initial min-w-[210px]">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Cari layanan atau kategori..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full min-h-[42px] pl-10 pr-3.5 rounded-full bg-white border border-[#E5E5E5] text-xs font-medium text-[#000000] placeholder:text-zinc-400 focus:outline-none focus:border-[#000000] transition-colors"
+            />
           </div>
-        )}
-      </div>
 
-      {/* Nav Tabs & Search bar */}
-      <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 border-b border-[#E5E5E5]">
-        <div className="flex gap-4 md:gap-6 -mb-[1px] overflow-x-auto w-full md:w-auto">
-          {categories.map((cat) => (
+          {userRole !== 'Terapis' && (
             <button
-              key={cat}
-              onClick={() => setActiveCategory(cat)}
-              className={`font-bold text-xs pb-3.5 px-2 whitespace-nowrap transition-all border-b-2 cursor-pointer ${
-                activeCategory === cat ? 'text-[#000000] border-[#000000]' 
-                  : 'text-zinc-400 border-transparent hover:text-[#000000]'
-              }`}
+              type="button"
+              onClick={handleOpenDrawer}
+              className="min-h-[42px] px-5 bg-[#000000] hover:bg-zinc-800 text-white rounded-full text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer shrink-0"
             >
-              {cat}
+              <Plus className="w-4 h-4 text-[#E6E2D3]" />
+              <span>Tambah Layanan</span>
             </button>
-          ))}
-        </div>
-
-        <div className="relative w-full md:w-64 pb-2.5 md:pb-0">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#000000] w-3.5 h-3.5" />
-          <input 
-            type="text"
-            placeholder="Cari layanan..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-white border border-[#E5E5E5] rounded-xl py-2 pl-9 pr-4 text-xs font-semibold focus:outline-none focus:border-[#000000] text-[#000000] placeholder:text-zinc-300"
-          />
+          )}
         </div>
       </div>
 
-      {/* Grid of Layanan Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filteredTreatments.map((treatment) => (
-          <div 
-            key={treatment.id} 
-            className="bg-white border border-[#E5E5E5] rounded-2xl p-6 shadow-premium-sm hover:shadow-premium-md hover:scale-[1.01] transition-all duration-300 relative overflow-hidden group flex flex-col justify-between"
-          >
-            <div>
-              <div className="flex justify-between items-start mb-4">
-                <span className={`px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider uppercase border ${
-                  treatment.kategori === 'Hair Care' 
-                    ? 'bg-[#FFF0F2] text-[#000000] border-[#D4D4D4]/50' 
-                    : treatment.kategori === 'Grooming' 
-                    ? 'bg-[#EEEEEE] text-[#000000] border-[#E5E5E5]/50' 
-                    : 'bg-emerald-50 text-emerald-800 border-emerald-250'
-                }`}>
-                  {treatment.kategori}
+      {/* ── Category Pills Row + Sort Dropdown ── */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+          {categoriesWithCounts.map((cat) => {
+            const active = activeCategory === cat.name;
+            return (
+              <button
+                key={cat.name}
+                type="button"
+                onClick={() => setActiveCategory(cat.name)}
+                className={`inline-flex items-center gap-1.5 px-3.5 min-h-[36px] rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                  active
+                    ? 'bg-[#000000] text-white'
+                    : 'bg-white border border-[#E5E5E5] text-zinc-600 hover:text-[#000000] hover:bg-[#EEEEEE]'
+                }`}
+              >
+                <span>{cat.name}</span>
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    active ? 'text-[#E6E2D3]' : 'text-zinc-400'
+                  }`}
+                >
+                  {cat.count}
                 </span>
+              </button>
+            );
+          })}
+        </div>
 
-                {userRole !== 'Terapis' && (
-                  <div className="flex gap-1 md:opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button 
-                      onClick={() => onDeleteTreatment(treatment.id)}
-                      className="p-1.5 text-red-500 hover:text-white rounded-lg hover:bg-red-500 cursor-pointer transition-colors"
-                      title="Delete Layanan"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+        {/* Sort Control */}
+        <label className="inline-flex items-center gap-1.5 bg-white border border-[#E5E5E5] rounded-full px-3.5 min-h-[36px] text-xs font-semibold text-zinc-600 self-start md:self-auto shrink-0">
+          <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400" />
+          <select
+            aria-label="Urutkan layanan"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortOption)}
+            className="bg-transparent text-xs font-semibold text-[#000000] focus:outline-none cursor-pointer"
+          >
+            <option value="name-asc">Nama A–Z</option>
+            <option value="price-asc">Harga Termurah</option>
+            <option value="price-desc">Harga Termahal</option>
+          </select>
+        </label>
+      </div>
+
+      {/* ── Main Split Layout: 3x3 Grid Left (8 cols) + Sticky Detail Inspector Right (4 cols) ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* LEFT: 3x3 Service Library Grid + Pagination */}
+        <div className="xl:col-span-8 space-y-5">
+          {paginatedTreatments.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {paginatedTreatments.map((treatment) => {
+                const isSelected = selectedTreatment?.id === treatment.id;
+                const imgSrc = getServiceDummyImage(
+                  treatment.id,
+                  treatment.kategori,
+                  treatment.nama_layanan
+                );
+                const fallbackSvg = getServiceFallbackSvg(treatment.nama_layanan, treatment.kategori);
+
+                return (
+                  <button
+                    key={treatment.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedId(treatment.id);
+                      if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+                        setIsDetailModalOpen(true);
+                      }
+                    }}
+                    className={`text-left bg-white rounded-[24px] p-2.5 transition-all duration-150 cursor-pointer flex flex-col justify-between group ${
+                      isSelected
+                        ? 'ring-2 ring-[#242329] shadow-[0_12px_32px_rgba(0,0,0,0.08)]'
+                        : 'border border-[#EFEFEF] shadow-[0_10px_28px_rgba(0,0,0,0.06)] hover:shadow-[0_14px_34px_rgba(0,0,0,0.10)]'
+                    }`}
+                  >
+                    <div>
+                      <div className="relative aspect-[4/3] w-full rounded-[18px] overflow-hidden bg-[#F4F4F5] mb-3">
+                        <img
+                          src={imgSrc}
+                          alt={treatment.nama_layanan}
+                          loading="lazy"
+                          onError={(e) => {
+                            const target = e.currentTarget;
+                            if (target.dataset.fallbackApplied !== '1') {
+                              target.dataset.fallbackApplied = '1';
+                              target.src = fallbackSvg;
+                            }
+                          }}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                        <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 text-[11px] font-semibold bg-black/30 backdrop-blur-md text-white px-2.5 py-1 rounded-full tabular-nums">
+                          <Clock className="w-3 h-3" />
+                          {treatment.duration || 30} mnt
+                        </span>
+                      </div>
+
+                      <div className="px-1">
+                        <h3 className="text-sm font-bold text-[#000000] line-clamp-1 leading-snug tracking-tight">
+                          {treatment.nama_layanan}
+                        </h3>
+                        <p className="text-xs font-medium text-zinc-500 mt-0.5 line-clamp-1">
+                          {treatment.kategori}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 mt-3 px-1">
+                      <span className="text-[15px] font-extrabold tabular-nums text-[#000000] whitespace-nowrap">
+                        Rp {treatment.harga_jual.toLocaleString('id-ID')}
+                      </span>
+                      <span
+                        className={`min-h-[34px] px-4 rounded-full text-xs font-bold inline-flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected
+                            ? 'bg-[#242329] text-white shadow-[0_6px_16px_rgba(0,0,0,0.18)]'
+                            : 'bg-[#EEEEEE] text-[#000000] group-hover:bg-[#242329] group-hover:text-white'
+                        }`}
+                      >
+                        {isSelected ? 'Dipilih' : 'Detail'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bg-white border border-[#E5E5E5] rounded-3xl py-16 text-center text-xs text-zinc-400">
+              Tidak ada layanan yang ditemukan untuk kategori "{activeCategory}".
+            </div>
+          )}
+
+          {/* Grid Pagination */}
+          {filteredTreatments.length > PAGE_SIZE && (
+            <div className="bg-white border border-[#E5E5E5] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+              <span className="tabular-nums text-[11px]">
+                Menampilkan {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, filteredTreatments.length)} dari{' '}
+                {filteredTreatments.length} layanan
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={safePage <= 1}
+                  className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 cursor-pointer transition-colors"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
+                </button>
+                <span className="px-2 text-xs font-medium tabular-nums text-zinc-600">
+                  Hal {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={safePage >= totalPages}
+                  className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 cursor-pointer transition-colors"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT: Sticky Service Detail Inspector Card (Desktop xl+ only) */}
+        <aside className="hidden xl:block xl:col-span-4 xl:sticky xl:top-20">
+          {selectedTreatment ? (
+            <div className="bg-white border border-[#E5E5E5] rounded-3xl p-5 space-y-5">
+              {/* Preview Image */}
+              <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#EEEEEE]">
+                <img
+                  src={getServiceDummyImage(
+                    selectedTreatment.id,
+                    selectedTreatment.kategori,
+                    selectedTreatment.nama_layanan
+                  )}
+                  alt={selectedTreatment.nama_layanan}
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (target.dataset.fallbackApplied !== '1') {
+                      target.dataset.fallbackApplied = '1';
+                      target.src = getServiceFallbackSvg(
+                        selectedTreatment.nama_layanan,
+                        selectedTreatment.kategori
+                      );
+                    }
+                  }}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+
+              {/* Title & Category */}
+              <div>
+                <h3 className="text-base font-extrabold text-[#000000] leading-snug">
+                  {selectedTreatment.nama_layanan}
+                </h3>
+                <p className="text-xs text-zinc-500 mt-0.5">{selectedTreatment.kategori}</p>
+              </div>
+
+              {/* Key-Value Specification List */}
+              <div className="space-y-2.5 text-xs border-y border-[#EEEEEE] py-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Harga Jual</span>
+                  <span className="font-bold tabular-nums text-[#000000]">
+                    Rp {selectedTreatment.harga_jual.toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Kategori</span>
+                  <span className="font-semibold text-[#000000]">{selectedTreatment.kategori}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Estimasi Durasi</span>
+                  <span className="font-semibold tabular-nums text-[#000000]">
+                    {selectedTreatment.duration || 30} menit
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-zinc-500">Ketersediaan</span>
+                  <span className="font-semibold text-[#000000]">POS &amp; Antrean Walk-in</span>
+                </div>
+                {selectedTreatment.description && (
+                  <div className="pt-2 border-t border-[#EEEEEE]">
+                    <span className="text-zinc-500 block mb-1">Deskripsi</span>
+                    <p className="text-zinc-700 leading-relaxed">{selectedTreatment.description}</p>
                   </div>
                 )}
               </div>
 
-              <h3 className="text-sm font-bold text-[#000000] mb-2">{treatment.nama_layanan}</h3>
-              <p className="text-xs text-zinc-500 mb-4 leading-relaxed font-semibold">{treatment.description}</p>
-            </div>
+              {/* Status & Action */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 bg-[#F7F7F7] border border-[#EEEEEE] rounded-2xl px-3.5 py-2.5">
+                  <div>
+                    <span className="text-xs font-bold text-[#000000] block">Status Katalog</span>
+                    <span className="text-[11px] text-zinc-500">Sinkronisasi lokal &amp; cloud</span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Offline Ok
+                  </span>
+                </div>
 
-            <div className="flex items-center justify-between border-t border-[#E5E5E5]/60 pt-4.5 mt-4">
-              <span className="text-xs font-bold text-[#000000] font-mono bg-[#FFF0F2] px-2.5 py-1 rounded-md border border-[#D4D4D4]/30">
-                Rp {treatment.harga_jual.toLocaleString('id-ID')}
-              </span>
-              <div className="flex items-center gap-1.5 text-emerald-600 font-bold" title="Offline Available">
-                <Wifi className="w-3.5 h-3.5" />
-                <span className="text-[9px] uppercase tracking-wider">Offline Ok</span>
+                {userRole !== 'Terapis' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Hapus layanan "${selectedTreatment.nama_layanan}" dari katalog?`
+                        )
+                      ) {
+                        onDeleteTreatment(selectedTreatment.id);
+                        setSelectedId(null);
+                      }
+                    }}
+                    className="w-full min-h-[44px] px-4 rounded-full border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Hapus Layanan</span>
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-        ))}
-
-        {filteredTreatments.length === 0 && (
-          <div className="col-span-full py-16 text-center text-xs text-zinc-400 font-semibold">
-            Tidak ada katalog layanan yang ditemukan untuk kategori "{activeCategory}".
-          </div>
-        )}
+          ) : (
+            <div className="bg-white border border-[#E5E5E5] rounded-3xl p-8 text-center text-xs text-zinc-400">
+              Pilih salah satu kartu layanan untuk melihat detailnya.
+            </div>
+          )}
+        </aside>
       </div>
 
-      {/* Drawer Overlay Modal */}
+      {/* ── Mobile / Tablet Detail Modal (< xl) ── */}
+      {isDetailModalOpen && selectedTreatment && (
+        <div className="fixed inset-0 z-[60] xl:hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setIsDetailModalOpen(false)}
+          />
+          <div className="relative z-10 bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E5E5E5] shadow-2xl max-h-[90dvh] overflow-y-auto p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                Detail Layanan
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsDetailModalOpen(false)}
+                className="min-w-[36px] min-h-[36px] rounded-full bg-[#F7F7F7] hover:bg-[#EEEEEE] flex items-center justify-center text-[#000000] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden bg-[#EEEEEE]">
+              <img
+                src={getServiceDummyImage(
+                  selectedTreatment.id,
+                  selectedTreatment.kategori,
+                  selectedTreatment.nama_layanan
+                )}
+                alt={selectedTreatment.nama_layanan}
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (target.dataset.fallbackApplied !== '1') {
+                    target.dataset.fallbackApplied = '1';
+                    target.src = getServiceFallbackSvg(
+                      selectedTreatment.nama_layanan,
+                      selectedTreatment.kategori
+                    );
+                  }
+                }}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div>
+              <h3 className="text-base font-extrabold text-[#000000] leading-snug">
+                {selectedTreatment.nama_layanan}
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">{selectedTreatment.kategori}</p>
+            </div>
+
+            <div className="space-y-2.5 text-xs border-y border-[#EEEEEE] py-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-500">Harga Jual</span>
+                <span className="font-bold tabular-nums text-[#000000]">
+                  Rp {selectedTreatment.harga_jual.toLocaleString('id-ID')}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-500">Estimasi Durasi</span>
+                <span className="font-semibold tabular-nums text-[#000000]">
+                  {selectedTreatment.duration || 30} menit
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-zinc-500">Status Katalog</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Offline Ok
+                </span>
+              </div>
+              {selectedTreatment.description && (
+                <div className="pt-2 border-t border-[#EEEEEE]">
+                  <span className="text-zinc-500 block mb-1">Deskripsi</span>
+                  <p className="text-zinc-700 leading-relaxed">{selectedTreatment.description}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-2.5 pt-1">
+              {userRole !== 'Terapis' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Hapus layanan "${selectedTreatment.nama_layanan}" dari katalog?`
+                      )
+                    ) {
+                      onDeleteTreatment(selectedTreatment.id);
+                      setSelectedId(null);
+                      setIsDetailModalOpen(false);
+                    }
+                  }}
+                  className="flex-1 min-h-[44px] px-4 rounded-full border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Hapus</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsDetailModalOpen(false)}
+                className="flex-1 min-h-[44px] px-4 rounded-full bg-[#000000] text-white text-xs font-bold hover:bg-zinc-800 transition-colors cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Drawer Overlay Modal (Tambah Layanan Baru) ── */}
       {isDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div 
-            className="absolute inset-0 bg-stone-900/20 backdrop-blur-xs transition-opacity" 
+        <div className="fixed inset-0 z-[60] flex justify-end">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
             onClick={() => setIsDrawerOpen(false)}
           />
 
-          {/* Form Panel */}
-          <div className="relative w-full max-w-[460px] h-full bg-white shadow-premium-lg flex flex-col border-l border-[#E5E5E5] rounded-l-3xl overflow-hidden anim-slide-in">
+          <div className="relative w-full max-w-[460px] h-full bg-white shadow-2xl flex flex-col border-l border-[#E5E5E5] z-10 rounded-t-3xl md:rounded-t-none md:rounded-l-3xl overflow-hidden">
             {/* Header */}
-            <div className="flex justify-between items-center px-8 py-6 border-b border-[#E5E5E5] bg-[#EEEEEE]/20">
+            <div className="flex justify-between items-center px-6 sm:px-8 py-5 border-b border-[#EEEEEE] bg-white">
               <h2 className="text-base font-bold text-[#000000] flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-[#000000]" />
                 Tambah Layanan Baru
               </h2>
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsDrawerOpen(false)}
-                className="text-zinc-400 hover:text-[#000000] transition-colors p-1.5 rounded-full hover:bg-[#EEEEEE] cursor-pointer"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-zinc-400 hover:text-[#000000] transition-colors rounded-full hover:bg-[#EEEEEE] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -254,64 +634,81 @@ export default function ServiceCatalogView({ treatments, onAddTreatment, onDelet
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="flex-grow flex flex-col justify-between overflow-hidden">
-              <div className="flex-1 overflow-y-auto px-8 py-6 space-y-5 text-xs">
+              <div className="flex-1 overflow-y-auto px-6 sm:px-8 py-6 space-y-5 text-xs">
                 {submitError && (
-                  <div className="bg-red-50 border border-red-200 p-3.5 rounded-xl text-red-950 font-bold flex flex-col gap-1 mt-1">
-                    <span className="flex items-center gap-1.5 text-red-700 text-[10px] uppercase tracking-widest font-bold">
+                  <div className="bg-red-50 border border-red-200 p-3.5 rounded-2xl text-red-700 font-semibold flex flex-col gap-1">
+                    <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider font-bold">
                       <AlertCircle className="w-4 h-4 text-red-600" />
-                      Gagal Menyimpan!
+                      Gagal Menyimpan
                     </span>
-                    <p className="text-[11px] font-bold leading-relaxed">{submitError}</p>
+                    <p className="text-xs font-medium leading-relaxed">{submitError}</p>
                   </div>
                 )}
 
-                {/* Field: Service Name */}
+                {/* Nama Layanan */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Nama Layanan *</label>
-                  <input 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Nama Layanan *
+                  </label>
+                  <input
                     type="text"
                     required
                     name="nama_layanan"
                     value={formData.nama_layanan}
                     onChange={handleInputChange}
-                    placeholder="Contoh: Signature Hair Spa"
-                    className="w-full bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl px-4 py-3 font-semibold text-xs text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                    placeholder="Contoh: Gentleman Haircut & Wash"
+                    className="w-full min-h-[44px] bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl px-4 py-2.5 font-semibold text-xs text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                   />
                 </div>
 
-                {/* Field: Category */}
+                {/* Kategori */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Kategori *</label>
-                  <select 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Kategori *
+                  </label>
+                  <input
+                    type="text"
+                    required
                     name="kategori"
+                    list="fenina-service-categories"
                     value={formData.kategori}
                     onChange={handleInputChange}
-                    className="w-full bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl px-4 py-3 font-semibold text-xs text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all cursor-pointer"
-                  >
-                    <option value="Hair Care">Hair Care</option>
-                    <option value="Grooming">Grooming</option>
-                    <option value="Hair Styling">Hair Styling</option>
-                  </select>
+                    placeholder="Hair Cutting"
+                    className="w-full min-h-[44px] bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl px-4 py-2.5 font-semibold text-xs text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
+                  />
+                  <datalist id="fenina-service-categories">
+                    {categoriesWithCounts
+                      .filter((c) => c.name !== 'Semua')
+                      .map((c) => (
+                        <option key={c.name} value={c.name} />
+                      ))}
+                  </datalist>
                 </div>
 
-                {/* Field: Price */}
+                {/* Harga Jual */}
                 <div className="space-y-1.5 relative">
-                  <label className={`block text-[10px] font-bold uppercase tracking-wider ${showPriceError ? 'text-red-500' : 'text-[#000000]'}`}>
+                  <label
+                    className={`block text-[11px] font-bold uppercase tracking-wider ${
+                      showPriceError ? 'text-red-600' : 'text-[#000000]'
+                    }`}
+                  >
                     Harga Jual (IDR) *
                   </label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#000000] font-bold text-xs">Rp</span>
-                    <input 
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#000000] font-bold text-xs">
+                      Rp
+                    </span>
+                    <input
                       type="number"
                       name="harga_jual"
                       required
                       placeholder="0"
                       value={formData.harga_jual}
                       onChange={handleInputChange}
-                      className={`w-full rounded-xl pl-10 pr-10 py-3 text-xs font-semibold focus:outline-none transition-all ${
-                        showPriceError 
-                          ? 'bg-red-50/50 border-2 border-red-500 text-red-900 focus:ring-2 focus:ring-red-200' 
-                          : 'bg-[#FDF9FA] focus:bg-white border border-[#E5E5E5] text-[#000000] focus:border-[#000000]'
+                      className={`w-full min-h-[44px] rounded-xl pl-10 pr-10 py-2.5 text-xs font-semibold focus:outline-none transition-colors ${
+                        showPriceError
+                          ? 'bg-red-50 border border-red-500 text-red-900'
+                          : 'bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] text-[#000000] focus:border-[#000000]'
                       }`}
                     />
                     {showPriceError && (
@@ -321,56 +718,60 @@ export default function ServiceCatalogView({ treatments, onAddTreatment, onDelet
                     )}
                   </div>
                   {showPriceError && (
-                    <p className="text-xs text-red-600 bg-red-50/70 border border-red-100 p-3 rounded-xl mt-1.5 font-bold flex items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 text-red-600 flex-shrink-0" />
-                      Harga mustahil: Nilai minus atau nol dilarang oleh aturan Supabase Catalog.
+                    <p className="text-xs text-red-600 bg-red-50 border border-red-100 p-3 rounded-xl mt-1.5 font-medium flex items-center gap-1.5">
+                      <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                      Harga harus lebih besar dari Rp 0.
                     </p>
                   )}
                 </div>
 
-                {/* Field: Duration */}
+                {/* Durasi */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#000000]">Durasi Pengerjaan (Menit)</label>
-                  <input 
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#000000]">
+                    Durasi Pengerjaan (Menit)
+                  </label>
+                  <input
                     type="number"
                     name="duration"
                     value={formData.duration}
                     onChange={handleInputChange}
-                    placeholder="60"
-                    className="w-full bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl px-4 py-3 text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                    placeholder="30"
+                    className="w-full min-h-[44px] bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl px-4 py-2.5 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                   />
                 </div>
 
-                {/* Field: Description */}
+                {/* Deskripsi */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-[#000000]">Deskripsi Layanan</label>
-                  <textarea 
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-[#000000]">
+                    Deskripsi Layanan
+                  </label>
+                  <textarea
                     name="description"
                     rows={3}
                     value={formData.description}
                     onChange={handleInputChange}
-                    placeholder="Masukkan deskripsi teknik kerja..."
-                    className="w-full bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl px-4 py-3 text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] resize-none transition-all shadow-premium-sm"
+                    placeholder="Masukkan deskripsi singkat layanan..."
+                    className="w-full bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl px-4 py-3 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] resize-none transition-colors"
                   />
                 </div>
               </div>
 
               {/* Drawer Footer */}
-              <div className="px-8 py-6 border-t border-[#E5E5E5] flex justify-end gap-3.5 bg-[#EEEEEE]/20">
-                <button 
+              <div className="px-6 sm:px-8 py-4 border-t border-[#EEEEEE] flex justify-end gap-3 bg-white">
+                <button
                   type="button"
                   onClick={() => setIsDrawerOpen(false)}
-                  className="px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-zinc-500 border border-[#E5E5E5] hover:bg-zinc-100 transition-colors"
+                  className="min-h-[44px] px-5 rounded-full font-bold text-xs text-zinc-600 border border-[#E5E5E5] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
-                <button 
+                <button
                   type="submit"
                   disabled={isPriceInvalid || isSaving}
-                  className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-white transition-all cursor-pointer ${
+                  className={`min-h-[44px] px-6 rounded-full font-bold text-xs text-white transition-colors ${
                     isPriceInvalid || isSaving
-                      ? 'bg-zinc-200 text-zinc-400 border border-[#E5E5E5] cursor-not-allowed opacity-50 shadow-none' 
-                      : 'bg-[#000000] hover:bg-[#000000] shadow-premium-sm hover:shadow-premium-md'
+                      ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed'
+                      : 'bg-[#000000] hover:bg-zinc-800 cursor-pointer'
                   }`}
                 >
                   {isSaving ? 'Menyimpan...' : 'Simpan Layanan'}

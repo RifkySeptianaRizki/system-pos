@@ -504,7 +504,7 @@ export default function KapsterCommissionCard({
               value={commissionRateInput}
               onChange={(e) => handleRateChange(e.target.value)}
               onBlur={handleRateBlur}
-              className="w-10 bg-[#F7F7F7] border border-[#E5E5E5] rounded-lg px-1.5 py-0.5 text-center text-xs font-bold font-mono text-[#000000] focus:outline-none focus:border-[#000000]"
+              className="w-10 bg-[#F7F7F7] border border-[#E5E5E5] rounded-lg px-1.5 py-0.5 text-center text-xs font-bold tabular-nums text-[#000000] focus:outline-none focus:border-[#000000]"
             />
             <span className="text-zinc-400">%</span>
           </label>
@@ -551,7 +551,7 @@ export default function KapsterCommissionCard({
               >
                 <span>{PERIOD_LABELS[key]}</span>
                 <span
-                  className={`text-[11px] font-mono px-1.5 py-0.2 rounded-md ${
+                  className={`text-[11px] tabular-nums px-1.5 py-0.2 rounded-md ${
                     active ? 'bg-white/15 text-[#E6E2D3]' : 'bg-white text-zinc-500 border border-[#E5E5E5]'
                   }`}
                 >
@@ -566,17 +566,17 @@ export default function KapsterCommissionCard({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="inline-flex items-center gap-1.5 bg-[#F7F7F7] border border-[#EEEEEE] rounded-xl px-3 py-1.5">
             <span className="text-zinc-500">Layanan</span>
-            <span className="font-bold font-mono tabular-nums text-[#000000]">{totals.serviceCount}</span>
+            <span className="font-bold tabular-nums tabular-nums text-[#000000]">{totals.serviceCount}</span>
           </div>
           <div className="inline-flex items-center gap-1.5 bg-[#F7F7F7] border border-[#EEEEEE] rounded-xl px-3 py-1.5">
             <span className="text-zinc-500">Omset</span>
-            <span className="font-bold font-mono tabular-nums text-[#000000]">
+            <span className="font-bold tabular-nums tabular-nums text-[#000000]">
               Rp {totals.totalRevenue.toLocaleString('id-ID')}
             </span>
           </div>
           <div className="inline-flex items-center gap-1.5 bg-[#E6E2D3] rounded-xl px-3 py-1.5">
             <span className="text-[#000000]/75 font-medium">Total Komisi</span>
-            <span className="font-extrabold font-mono tabular-nums text-[#000000]">
+            <span className="font-extrabold tabular-nums tabular-nums text-[#000000]">
               Rp {totals.commissionAmount.toLocaleString('id-ID')}
             </span>
           </div>
@@ -710,7 +710,7 @@ export default function KapsterCommissionCard({
                             style={{ width: `${Math.max(sharePct > 0 ? 4 : 0, sharePct)}%` }}
                           />
                         </div>
-                        <span className="text-xs font-semibold font-mono tabular-nums text-zinc-700 w-9 text-right">
+                        <span className="text-xs font-semibold tabular-nums tabular-nums text-zinc-700 w-9 text-right">
                           {sharePct}%
                         </span>
                       </div>
@@ -718,7 +718,7 @@ export default function KapsterCommissionCard({
 
                     {/* 4. Total Omset + Rate Subtext */}
                     <td className="py-4 px-4">
-                      <div className="text-[13px] font-semibold font-mono tabular-nums text-[#000000]">
+                      <div className="text-[13px] font-semibold tabular-nums tabular-nums text-[#000000]">
                         Rp {row.totalRevenue.toLocaleString('id-ID')}
                       </div>
                       <div className="text-[11px] text-zinc-500 mt-0.5">
@@ -730,7 +730,7 @@ export default function KapsterCommissionCard({
 
                     {/* 5. Jumlah Layanan */}
                     <td className="py-4 px-4 text-center">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold font-mono tabular-nums text-zinc-700">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums tabular-nums text-zinc-700">
                         <Scissors className="w-3.5 h-3.5 text-zinc-400" />
                         {row.serviceCount}
                       </span>
@@ -739,7 +739,7 @@ export default function KapsterCommissionCard({
                     {/* 6. Estimasi Komisi */}
                     <td className="py-4 px-5 sm:px-6 text-right">
                       <span
-                        className={`text-[13px] font-bold font-mono tabular-nums ${
+                        className={`text-[13px] font-bold tabular-nums tabular-nums ${
                           row.commissionAmount > 0 ? 'text-[#000000]' : 'text-zinc-400'
                         }`}
                       >
@@ -770,7 +770,7 @@ export default function KapsterCommissionCard({
               <option value={50}>50</option>
             </select>
           </label>
-          <span className="font-mono text-[11px] text-zinc-500">
+          <span className="tabular-nums text-[11px] text-zinc-500">
             {startIdx}–{endIdx} dari {filteredRows.length} baris
           </span>
         </div>
@@ -785,7 +785,7 @@ export default function KapsterCommissionCard({
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Prev</span>
           </button>
-          <span className="px-2 text-xs font-medium text-zinc-600 font-mono">
+          <span className="px-2 text-xs font-medium text-zinc-600 tabular-nums">
             Hal {safePage} / {totalPages}
           </span>
           <button

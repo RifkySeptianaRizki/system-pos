@@ -166,12 +166,12 @@ export default function CartPanel({
                       <h4 className="text-xs font-extrabold text-[#000000] leading-snug line-clamp-1">
                         {item.treatment.nama_layanan}
                       </h4>
-                      <p className="text-[11px] text-zinc-500 mt-0.5 font-semibold font-mono">
+                      <p className="text-[11px] text-zinc-500 mt-0.5 font-semibold tabular-nums">
                         {item.quantity} × Rp {item.treatment.harga_jual.toLocaleString('id-ID')}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <span className="text-xs font-extrabold text-[#000000] font-mono whitespace-nowrap">
+                      <span className="text-xs font-extrabold text-[#000000] tabular-nums whitespace-nowrap">
                         Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
                       </span>
                       <button
@@ -198,7 +198,7 @@ export default function CartPanel({
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="min-w-[24px] text-center text-xs font-extrabold font-mono text-[#000000]">
+                  <span className="min-w-[24px] text-center text-xs font-extrabold tabular-nums text-[#000000]">
                     {item.quantity}
                   </span>
                   {addToCart && (
@@ -258,13 +258,13 @@ export default function CartPanel({
             <>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-zinc-500 font-normal truncate">Subtotal</span>
-                <span className="font-bold font-mono text-zinc-800 whitespace-nowrap">
+                <span className="font-bold tabular-nums text-zinc-800 whitespace-nowrap">
                   Rp {subtotal.toLocaleString('id-ID')}
                 </span>
               </div>
               <div className="flex justify-between items-center text-green-600 gap-2">
                 <span className="font-normal truncate">Diskon ({activeDiscount.nama})</span>
-                <span className="font-bold font-mono whitespace-nowrap">
+                <span className="font-bold tabular-nums whitespace-nowrap">
                   - Rp {discountAmount.toLocaleString('id-ID')}
                 </span>
               </div>
@@ -272,7 +272,7 @@ export default function CartPanel({
           )}
           <div className="flex justify-between items-center gap-2">
             <span className="text-sm font-extrabold text-[#000000]">Grand Total</span>
-            <span className="text-base font-extrabold text-[#000000] font-mono whitespace-nowrap">
+            <span className="text-base font-extrabold text-[#000000] tabular-nums whitespace-nowrap">
               Rp {grandTotal.toLocaleString('id-ID')}
             </span>
           </div>

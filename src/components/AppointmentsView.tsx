@@ -45,44 +45,40 @@ interface RenderedAppointment {
 // Default seed therapists for offline/demo mode (replaced by DB data in production)
 const DEFAULT_THERAPISTS: Therapist[] = [];
 
-// Pastel colors function for categorizing services
+// Palette-aligned category card styles matching Fenina Barbershop (#E6E2D3 card, #000000 left accent)
 const getPastelColor = (category: string) => {
   const cat = category ? category.toLowerCase() : '';
   if (cat.includes('hair')) {
-    // Hair category: soft rose
     return {
-      bg: 'bg-[#FFF0F2]',
-      border: 'border-[#D4D4D4]/60',
-      borderLeft: 'border-l-[#EED1D5]',
-      text: 'text-[#000000]',
-      badge: 'bg-[#FCE1E5] text-[#000000] border-[#EED1D5]/40'
-    };
-  } else if (cat.includes('massage') || cat.includes('reflexology') || cat.includes('spa') || cat.includes('layanan')) {
-    // Massage category: soft sage
-    return {
-      bg: 'bg-[#EDF6F2]',
-      border: 'border-[#C2DDD0]/60',
-      borderLeft: 'border-l-[#D2E3DB]',
-      text: 'text-[#244A3A]',
-      badge: 'bg-[#DCEEE5] text-[#244A3A] border-[#D2E3DB]/40'
-    };
-  } else if (cat.includes('face') || cat.includes('facial') || cat.includes('care')) {
-    // Facial category: soft lavender
-    return {
-      bg: 'bg-[#F6F0FA]',
-      border: 'border-[#DECBE6]/60',
-      borderLeft: 'border-l-[#E6D8ED]',
-      text: 'text-[#3E2E52]',
-      badge: 'bg-[#EEDEF5] text-[#3E2E52] border-[#E6D8ED]/40'
-    };
-  } else {
-    // Fallback default color
-    return {
-      bg: 'bg-[#FAF4F5]',
-      border: 'border-[#E5E5E5]',
+      bg: 'bg-[#E6E2D3]',
+      border: 'border-[#D4CEBC]',
       borderLeft: 'border-l-[#000000]',
       text: 'text-[#000000]',
-      badge: 'bg-[#D4D4D4]/20 text-[#000000] border-[#D4D4D4]/30'
+      badge: 'bg-[#E6E2D3] text-[#000000] border-[#D4CEBC]'
+    };
+  } else if (cat.includes('massage') || cat.includes('reflexology') || cat.includes('spa') || cat.includes('layanan')) {
+    return {
+      bg: 'bg-[#E6E2D3]/80',
+      border: 'border-[#D4CEBC]',
+      borderLeft: 'border-l-[#000000]',
+      text: 'text-[#000000]',
+      badge: 'bg-[#E6E2D3] text-[#000000] border-[#D4CEBC]'
+    };
+  } else if (cat.includes('face') || cat.includes('facial') || cat.includes('care')) {
+    return {
+      bg: 'bg-[#E6E2D3]/65',
+      border: 'border-[#D4CEBC]',
+      borderLeft: 'border-l-[#000000]',
+      text: 'text-[#000000]',
+      badge: 'bg-[#E6E2D3] text-[#000000] border-[#D4CEBC]'
+    };
+  } else {
+    return {
+      bg: 'bg-[#E6E2D3]',
+      border: 'border-[#D4CEBC]',
+      borderLeft: 'border-l-[#000000]',
+      text: 'text-[#000000]',
+      badge: 'bg-[#E6E2D3] text-[#000000] border-[#D4CEBC]'
     };
   }
 };
@@ -97,11 +93,33 @@ export default function AppointmentsView({
   therapistList,
   userRole
 }: AppointmentsViewProps) {
-  const [selectedDate, setSelectedDate] = useState('Hari ini, 24 Okt 2023');
-  const [viewMode, setViewMode] = useState<'Hari' | 'Minggu'>('Hari');
-  const [activeTooltip, setActiveTooltip] = useState<string | null>('siti-conflict'); 
+  const [selectedDateObj, setSelectedDateObj] = useState<Date>(() => new Date());
+  const [viewMode, setViewMode] = useState<'matrix' | 'agenda'>('matrix');
+  const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedAppIdForAction, setSelectedAppIdForAction] = useState<string | null>(null);
+
+  const selectedDateLabel = useMemo(() => {
+    const today = new Date();
+    const isToday =
+      selectedDateObj.getFullYear() === today.getFullYear() &&
+      selectedDateObj.getMonth() === today.getMonth() &&
+      selectedDateObj.getDate() === today.getDate();
+    const formatted = selectedDateObj.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    return isToday ? `Hari ini, ${formatted}` : formatted;
+  }, [selectedDateObj]);
+
+  const shiftDate = (days: number) => {
+    setSelectedDateObj((prev) => {
+      const next = new Date(prev);
+      next.setDate(next.getDate() + days);
+      return next;
+    });
+  };
 
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [selectedTherapistId, setSelectedTherapistId] = useState<string>('ALL');
@@ -111,6 +129,17 @@ export default function AppointmentsView({
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (selectedAppIdForAction) setSelectedAppIdForAction(null);
+        else if (isDrawerOpen) setIsDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isDrawerOpen, selectedAppIdForAction]);
 
   // Resolve active daftar kapster: prefer prop from DB, fall back to defaults
   const activeTherapists = useMemo(() => {
@@ -141,22 +170,44 @@ export default function AppointmentsView({
     '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'
   ];
 
+  const displayHours = useMemo(() => {
+    let maxH = 17;
+    for (const app of appointments) {
+      if (app.startTime) {
+        const h = parseInt(app.startTime.split(':')[0], 10);
+        if (Number.isFinite(h) && h > maxH && h <= 23) maxH = h;
+      }
+    }
+    const list = [...hours];
+    for (let h = 18; h <= maxH; h++) {
+      list.push(`${String(h).padStart(2, '0')}:00`);
+    }
+    return list;
+  }, [appointments]);
+
   // Map app-wide state to local list
   const dynamicAppointments = useMemo(() => {
     // Map additional custom ones dynamically
     const customList = appointments.map((app, index) => {
-      // Calculate top of cell based on hours
-      const hourIndex = hours.indexOf(app.startTime);
-      const calculatedTop = hourIndex !== -1 ? (hourIndex * 80) + 40 : 400 + (index * 60);
-      
       // Calculate duration in minutes if possible
       let durationInMins = 60;
+      let startHours = 9;
+      let startMins = 0;
+      if (app.startTime) {
+        const [sh, sm] = app.startTime.split(':').map(Number);
+        if (!Number.isNaN(sh) && !Number.isNaN(sm)) {
+          startHours = sh;
+          startMins = sm;
+        }
+      }
       if (app.startTime && app.endTime) {
         const [sh, sm] = app.startTime.split(':').map(Number);
         const [eh, em] = app.endTime.split(':').map(Number);
         durationInMins = (eh * 60 + em) - (sh * 60 + sm);
         if (durationInMins <= 0) durationInMins = 60;
       }
+      const calculatedTop = Math.max(8, ((startHours - 9) + startMins / 60) * 80 + 40);
+      const calculatedHeight = Math.max(72, Math.round((durationInMins / 60) * 80) - 6);
 
       // Find layanan category
       const treatment = treatments.find(t => t.id === app.service_id);
@@ -171,7 +222,7 @@ export default function AppointmentsView({
         timeSlot: app.startTime,
         duration: durationInMins,
         top: calculatedTop,
-        height: 64,
+        height: calculatedHeight,
         isConflict: app.isConflict || false,
         isDashed: app.dashed || false,
         category: category
@@ -276,96 +327,190 @@ export default function AppointmentsView({
     });
   };
 
+  const openNewBooking = (preset?: { timeSlot?: string; therapistId?: string }) => {
+    const defaultTherapist =
+      activeTherapists.find((t) => t.id === preset?.therapistId) ?? activeTherapists[0];
+    setFormData((prev) => ({
+      ...prev,
+      timeSlot: preset?.timeSlot ?? prev.timeSlot,
+      therapistId: defaultTherapist?.id ?? '',
+      therapistName: defaultTherapist?.nama ?? '',
+    }));
+    setIsDrawerOpen(true);
+  };
+
   return (
-    <div className="space-y-6 font-sans" id="appointments-view">
-      {/* Controls Bar & Header */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white rounded-2xl p-5 shadow-premium-sm border border-[#E5E5E5]">
+    <div className="space-y-5 font-sans" id="appointments-view">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pt-1">
         <div>
-          <h2 className="text-lg font-bold text-[#000000] tracking-tight">Kapster Scheduling Matrix</h2>
-          <p className="text-[11px] text-zinc-500 font-medium mt-0.5">Coordinate client treatments, manage work schedules and mitigate conflict overlaps.</p>
+          <h2 className="text-2xl sm:text-[28px] font-extrabold text-[#000000] tracking-tight leading-tight">
+            Jadwal Kapster
+          </h2>
+          <p className="text-xs font-medium text-zinc-500 mt-0.5">
+            Atur jadwal layanan dan cegah bentrok antar kapster.
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5 items-center justify-between md:justify-end">
-          <div className="flex items-center gap-1 bg-[#FDF9FA] px-3 py-1.5 rounded-xl border border-[#E5E5E5]">
-            <button className="p-1 hover:bg-white rounded-lg transition-colors cursor-pointer text-[#000000]">
+        <div className="flex flex-wrap gap-2 items-center">
+          <div className="inline-flex items-center gap-1 bg-white px-2 min-h-[40px] rounded-full border border-[#E5E5E5]">
+            <button
+              type="button"
+              onClick={() => shiftDate(-1)}
+              aria-label="Hari sebelumnya"
+              className="p-1.5 hover:bg-[#EEEEEE] rounded-full transition-colors cursor-pointer text-[#000000]"
+            >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
-            <span className="font-bold text-xs text-[#000000] px-2 font-mono">{selectedDate}</span>
-            <button className="p-1 hover:bg-white rounded-lg transition-colors cursor-pointer text-[#000000]">
+            <button
+              type="button"
+              onClick={() => setSelectedDateObj(new Date())}
+              title="Kembali ke hari ini"
+              className="font-bold text-xs text-[#000000] px-2 tabular-nums cursor-pointer hover:opacity-75 whitespace-nowrap"
+            >
+              {selectedDateLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => shiftDate(1)}
+              aria-label="Hari berikutnya"
+              className="p-1.5 hover:bg-[#EEEEEE] rounded-full transition-colors cursor-pointer text-[#000000]"
+            >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="flex gap-1 bg-[#FDF9FA] p-1 rounded-xl border border-[#E5E5E5]">
-            <button 
-              onClick={() => setViewMode('Hari')}
-              className={`px-3.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                viewMode === 'Hari' 
-                  ? 'bg-white shadow-premium-sm text-[#000000] border border-[#E5E5E5]/50 font-bold' 
-                  : 'text-[#000000] hover:text-[#000000] opacity-80'
+          <div className="inline-flex gap-1 bg-white p-1 rounded-full border border-[#E5E5E5] min-h-[40px] items-center">
+            <button
+              type="button"
+              onClick={() => setViewMode('matrix')}
+              className={`px-3.5 py-1.5 text-xs rounded-full transition-colors cursor-pointer ${
+                viewMode === 'matrix'
+                  ? 'bg-[#000000] text-white font-bold'
+                  : 'text-zinc-600 font-semibold hover:text-[#000000]'
               }`}
             >
-              Lanes Hari
+              Matriks
             </button>
-            <button 
-              onClick={() => setViewMode('Minggu')}
-              className={`px-3.5 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-                viewMode === 'Minggu' 
-                  ? 'bg-white shadow-premium-sm text-[#000000] border border-[#E5E5E5]/50 font-bold' 
-                  : 'text-[#000000] hover:text-[#000000] opacity-80'
+            <button
+              type="button"
+              onClick={() => setViewMode('agenda')}
+              className={`px-3.5 py-1.5 text-xs rounded-full transition-colors cursor-pointer ${
+                viewMode === 'agenda'
+                  ? 'bg-[#000000] text-white font-bold'
+                  : 'text-zinc-600 font-semibold hover:text-[#000000]'
               }`}
             >
-              Agenda Minggu
+              Daftar Agenda
             </button>
           </div>
 
-          <button 
-            onClick={() => setIsDrawerOpen(true)}
-            className="bg-[#000000] text-white hover:bg-[#000000] hover:shadow-premium-md transition-all font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 text-xs shadow-premium-sm cursor-pointer ml-auto md:ml-0"
+          <button
+            type="button"
+            onClick={() => openNewBooking()}
+            disabled={activeTherapists.length === 0}
+            className="bg-[#000000] text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity font-bold px-4 min-h-[40px] rounded-full flex items-center gap-1.5 text-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            New Booking
+            <span>Booking Baru</span>
           </button>
         </div>
       </div>
 
-      {/* Bento Matrix Calendar Scheduling Card */}
+      {/* Main Content */}
       {activeTherapists.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 bg-white border border-[#E5E5E5] rounded-2xl shadow-premium-sm space-y-4 min-h-[450px]">
-          <div className="w-16 h-16 rounded-full bg-[#FFF5F6] border border-[#E5E5E5] flex items-center justify-center animate-pulse">
+        <div className="flex flex-col items-center justify-center p-12 bg-white border border-[#E5E5E5] rounded-3xl space-y-4 min-h-[400px]">
+          <div className="w-14 h-14 rounded-2xl bg-[#EEEEEE] flex items-center justify-center">
             <Users className="w-6 h-6 text-[#000000]" />
           </div>
           <div className="text-center max-w-sm space-y-1.5">
             <h3 className="text-sm font-bold text-[#000000]">Kapster Tidak Ditemukan</h3>
             <p className="text-xs text-zinc-500 leading-relaxed font-medium">
-              Tidak ada kapster aktif yang terdaftar di database. Pastikan perangkat Anda terhubung ke internet untuk sinkronisasi pertama kali.
+              Belum ada kapster aktif yang terdaftar. Pastikan data kapster sudah tersedia atau perangkat terhubung ke internet.
             </p>
           </div>
+        </div>
+      ) : viewMode === 'agenda' ? (
+        <div className="bg-white border border-[#E5E5E5] rounded-3xl p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EEEEEE]">
+            <div className="flex items-center gap-2">
+              <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
+              <h3 className="text-sm font-bold text-[#000000]">Daftar Agenda ({dynamicAppointments.length})</h3>
+            </div>
+          </div>
+          {dynamicAppointments.length === 0 ? (
+            <div className="py-12 text-center space-y-2">
+              <p className="text-sm font-bold text-[#000000]">Belum ada jadwal booking</p>
+              <p className="text-xs text-zinc-500">Klik tombol Booking Baru untuk menambahkan jadwal pelanggan.</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#EEEEEE]">
+              {[...dynamicAppointments]
+                .sort((a, b) => a.timeSlot.localeCompare(b.timeSlot))
+                .map((app) => {
+                  const rawApp = appointments.find((r) => r.id === app.id);
+                  const status = rawApp?.status || 'Scheduled';
+                  return (
+                    <button
+                      type="button"
+                      key={app.id}
+                      onClick={() => setSelectedAppIdForAction(app.id)}
+                      className="w-full py-3.5 px-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left hover:bg-[#FAFAFA] rounded-xl transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="px-3 py-1 rounded-full bg-[#EEEEEE] text-[#000000] text-xs font-extrabold tabular-nums shrink-0">
+                          {app.timeSlot}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#000000] truncate">{app.treatmentName}</p>
+                          <p className="text-[11px] font-medium text-zinc-500 truncate">
+                            {app.customerName} · Kapster {app.therapistName} ({app.duration} mnt)
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[11px] font-bold px-3 py-1 rounded-full self-start sm:self-center shrink-0 ${
+                          app.isConflict
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : status === 'Done'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : status === 'Cancelled'
+                                ? 'bg-zinc-100 text-zinc-500'
+                                : 'bg-[#E6E2D3] text-[#000000]'
+                        }`}
+                      >
+                        {app.isConflict ? 'Bentrok' : status}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          )}
         </div>
       ) : isMobile ? (
         <div className="space-y-4">
           {/* 1. Swiper Kapster Horizontal */}
-          <div className="flex overflow-x-auto gap-2 p-3 bg-white border border-[#E5E5E5] rounded-2xl shadow-sm no-scrollbar scroll-smooth">
-            <button 
+          <div className="flex overflow-x-auto gap-2 p-3 bg-white border border-[#E5E5E5] rounded-3xl no-scrollbar scroll-smooth">
+            <button
               type="button"
               onClick={() => setSelectedTherapistId('ALL')}
-              className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex-shrink-0 cursor-pointer ${
-                selectedTherapistId === 'ALL' 
-                  ? 'bg-[#000000] text-white shadow-sm' 
-                  : 'bg-[#EEEEEE] text-[#000000] border border-[#E5E5E5]/50'
+              className={`px-4 min-h-[44px] text-xs font-bold rounded-full transition-all flex-shrink-0 cursor-pointer ${
+                selectedTherapistId === 'ALL'
+                  ? 'bg-[#000000] text-white'
+                  : 'bg-[#EEEEEE] text-[#000000]'
               }`}
             >
               Semua Kapster
             </button>
-            {activeTherapists.map(t => (
-              <button 
+            {activeTherapists.map((t) => (
+              <button
                 type="button"
                 key={t.id}
                 onClick={() => setSelectedTherapistId(t.id)}
-                className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex-shrink-0 cursor-pointer ${
-                  selectedTherapistId === t.id 
-                    ? 'bg-[#000000] text-white shadow-sm' 
-                    : 'bg-[#EEEEEE] text-[#000000] border border-[#E5E5E5]/50'
+                className={`px-4 min-h-[44px] text-xs font-bold rounded-full transition-all flex-shrink-0 cursor-pointer ${
+                  selectedTherapistId === t.id
+                    ? 'bg-[#000000] text-white'
+                    : 'bg-[#EEEEEE] text-[#000000]'
                 }`}
               >
                 {t.nama}
@@ -374,50 +519,50 @@ export default function AppointmentsView({
           </div>
 
           {/* 2. Timeline Jam Kerja Vertikal */}
-          <div className="bg-white border border-[#E5E5E5] rounded-2xl shadow-md p-4 space-y-3 max-h-[600px] overflow-y-auto">
+          <div className="bg-white border border-[#E5E5E5] rounded-3xl p-4 space-y-2 max-h-[600px] overflow-y-auto">
             {hours.map((hour) => {
-              const matchedApps = dynamicAppointments.filter(app => {
-                const matchesTime = app.timeSlot === hour;
+              const hourPrefix = hour.slice(0, 2);
+              const matchedApps = dynamicAppointments.filter((app) => {
+                const matchesTime = app.timeSlot.startsWith(hourPrefix);
                 const matchesTherapist = selectedTherapistId === 'ALL' || app.therapistId === selectedTherapistId;
                 return matchesTime && matchesTherapist;
               });
 
               return (
-                <div key={hour} className="flex gap-4 items-start py-2.5 border-b border-zinc-100 last:border-0">
-                  <span className="w-12 text-xs font-mono font-bold text-[#000000] pt-1">{hour}</span>
-                  <div className="flex-1 space-y-2">
+                <div key={hour} className="flex gap-3 items-start py-2.5 border-b border-[#EEEEEE] last:border-0">
+                  <span className="w-12 text-xs tabular-nums font-bold text-[#000000] pt-2 shrink-0">{hour}</span>
+                  <div className="flex-1 space-y-2 min-w-0">
                     {matchedApps.length > 0 ? (
-                      matchedApps.map(app => {
+                      matchedApps.map((app) => {
                         const catStyle = getPastelColor(app.category);
                         return (
-                          <div 
+                          <button
+                            type="button"
                             key={app.id}
                             onClick={() => setSelectedAppIdForAction(app.id)}
-                            className={`p-3.5 rounded-xl border-l-[3px] border ${catStyle.border} ${catStyle.borderLeft} ${catStyle.bg} cursor-pointer hover:shadow-sm`}
+                            className={`w-full text-left p-3.5 rounded-2xl border-l-[3px] border ${catStyle.border} ${catStyle.borderLeft} ${catStyle.bg} cursor-pointer hover:opacity-95 transition-opacity`}
                           >
-                            <div className="flex justify-between items-center">
-                              <span className="text-xs font-bold text-[#000000]">{app.treatmentName}</span>
-                              <span className="text-[9px] font-bold text-gray-400 font-mono uppercase">{app.therapistName}</span>
+                            <div className="flex justify-between items-center gap-2">
+                              <span className="text-xs font-bold text-[#000000] truncate">{app.treatmentName}</span>
+                              <span className="text-[10px] font-bold text-zinc-500 tabular-nums shrink-0">{app.therapistName}</span>
                             </div>
-                            <p className="text-[11px] font-bold text-zinc-500 mt-1 flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#000000]"></span>
-                              {app.customerName}
+                            <p className="text-[11px] font-semibold text-zinc-600 mt-1 flex items-center gap-1.5 truncate">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#000000] shrink-0" />
+                              <span className="truncate">{app.customerName} ({app.timeSlot})</span>
                             </p>
-                          </div>
+                          </button>
                         );
                       })
                     ) : (
-                      <button 
+                      <button
                         type="button"
-                        onClick={() => {
-                          setFormData(prev => ({
-                            ...prev,
+                        onClick={() =>
+                          openNewBooking({
                             timeSlot: hour,
-                            therapistId: selectedTherapistId !== 'ALL' ? selectedTherapistId : (activeTherapists[0]?.id || '')
-                          }));
-                          setIsDrawerOpen(true);
-                        }}
-                        className="w-full py-2.5 border border-dashed border-zinc-200 hover:border-[#000000] rounded-xl flex items-center justify-center text-[10px] font-semibold text-zinc-400 hover:text-[#000000] transition-all cursor-pointer"
+                            therapistId: selectedTherapistId !== 'ALL' ? selectedTherapistId : undefined,
+                          })
+                        }
+                        className="w-full min-h-[44px] border border-dashed border-zinc-300 hover:border-[#000000] rounded-2xl flex items-center justify-center text-xs font-semibold text-zinc-500 hover:text-[#000000] transition-colors cursor-pointer"
                       >
                         + Tambah Slot {hour}
                       </button>
@@ -429,107 +574,110 @@ export default function AppointmentsView({
           </div>
         </div>
       ) : (
-        <div className="bg-white border border-[#E5E5E5] rounded-2xl shadow-premium-md overflow-hidden">
-          {/* Matrix Header (X-Axis Resources) */}
-          <div className="grid border-b border-[#E5E5E5] bg-[#EEEEEE]/20"
-            style={{ gridTemplateColumns: `80px repeat(${activeTherapists.length}, 1fr)` }}>
-            <div className="p-4 text-right text-[10px] font-bold text-zinc-400 border-r border-[#E5E5E5]/50 flex items-end justify-end font-mono">
-              WIB +07
-            </div>
-            {activeTherapists.map((therapist) => (
-              <div key={therapist.id} className="p-4 text-center border-r border-[#E5E5E5]/40 last:border-r-0">
-                <span className="text-xs font-bold text-[#000000] block leading-tight">{getTherapistDisplayName(therapist)}</span>
-                <span className="inline-block text-[9px] font-bold text-[#000000] mt-1.5 uppercase tracking-wider bg-[#EEEEEE] px-2 py-0.5 rounded-md border border-[#E5E5E5]/40">
-                  Kapster Aktif
-                </span>
+        <div className="bg-white border border-[#E5E5E5] rounded-3xl overflow-x-auto">
+          <div style={{ minWidth: `${Math.max(640, 80 + activeTherapists.length * 180)}px` }}>
+            {/* Matrix Header (X-Axis Resources) */}
+            <div
+              className="grid border-b border-[#E5E5E5] bg-[#FAFAFA]"
+              style={{ gridTemplateColumns: `80px repeat(${activeTherapists.length}, minmax(160px, 1fr))` }}
+            >
+              <div className="p-4 text-right text-[10px] font-bold text-zinc-400 border-r border-[#EEEEEE] flex items-end justify-end tabular-nums">
+                WIB +07
               </div>
-            ))}
-          </div>
-
-          {/* Matrix Body (Y-Axis Time & Resource Lanes) */}
-          <div className="grid relative bg-white min-h-[760px]"
-            style={{ gridTemplateColumns: `80px repeat(${activeTherapists.length}, 1fr)` }}>
-            {/* Horizontal Grid lines helper */}
-            <div className="absolute inset-0 pointer-events-none flex flex-col z-0">
-              {hours.map((_, i) => (
-                <div key={i} className="h-[80px] border-b border-[#E5E5E5]/20 w-full last:border-b-0" />
+              {activeTherapists.map((therapist) => (
+                <div key={therapist.id} className="p-4 text-center border-r border-[#EEEEEE] last:border-r-0">
+                  <span className="text-xs font-bold text-[#000000] block leading-tight truncate">{getTherapistDisplayName(therapist)}</span>
+                  <span className="inline-block text-[10px] font-bold text-zinc-600 mt-1.5 bg-[#EEEEEE] px-2.5 py-0.5 rounded-full">
+                    Aktif
+                  </span>
+                </div>
               ))}
             </div>
 
-            {/* Time Labels Column (Y-Axis) */}
-            <div className="relative z-10 border-r border-[#E5E5E5]/50 bg-[#EEEEEE]/5 pt-[40px]">
-              <div className="flex flex-col space-y-[62px] text-right pr-3 text-[#000000]/75 font-bold text-xs font-mono">
-                {hours.map((hour, i) => (
-                  <span key={i} className="block -translate-y-1/2">{hour}</span>
+            {/* Matrix Body (Y-Axis Time & Resource Lanes) */}
+            <div
+              className="grid relative bg-white"
+              style={{
+                gridTemplateColumns: `80px repeat(${activeTherapists.length}, minmax(160px, 1fr))`,
+                minHeight: `${displayHours.length * 80 + 40}px`,
+              }}
+            >
+              {/* Horizontal Grid lines helper */}
+              <div className="absolute inset-0 pointer-events-none flex flex-col z-0">
+                {displayHours.map((_, i) => (
+                  <div key={i} className="h-[80px] border-b border-[#EEEEEE] w-full last:border-b-0" />
                 ))}
               </div>
-            </div>
 
-            {/* Dynamic Lanes — one per active therapist */}
-            {activeTherapists.map((therapist, laneIndex) => {
-              const isLastLane = laneIndex === activeTherapists.length - 1;
-
-              return (
-                <div key={therapist.id} className={`relative z-10 ${isLastLane ? '' : 'border-r border-[#E5E5E5]/30'} p-2 min-h-full`}>
-                  {dynamicAppointments
-                    .filter(app => app.therapistId === therapist.id)
-                    .map(app => {
-                      const catStyle = getPastelColor(app.category);
-                      return (
-                        <div 
-                          key={app.id}
-                          onClick={() => {
-                            if (app.isConflict) {
-                              setActiveTooltip(activeTooltip === app.id ? null : app.id);
-                            } else {
-                              setSelectedAppIdForAction(app.id);
-                            }
-                          }}
-                          style={{ top: `${app.top}px`, height: `${app.height}px` }}
-                          className={`absolute left-[8px] right-[8px] p-3 rounded-xl shadow-premium-sm overflow-visible flex flex-col justify-between cursor-pointer transition-all hover:shadow-premium-md hover:scale-[1.01] ${
-                            app.isConflict 
-                              ? 'bg-red-50 border-2 border-rose-500 z-30 ring-4 ring-rose-100' 
-                              : app.isDashed
-                              ? 'bg-[#EEEEEE]/80 border border-dashed border-[#000000] opacity-75'
-                              : `${catStyle.bg} border ${catStyle.border} border-l-[3px] ${catStyle.borderLeft}`
-                          }`}
-                        >
-                          {/* Conflict Tooltip */}
-                          {app.isConflict && activeTooltip === app.id && (
-                            <div className="absolute -top-[64px] left-1/2 -translate-x-1/2 w-[250px] bg-rose-600 text-white rounded-xl shadow-premium-lg p-3 flex items-start gap-2 z-50 animate-pulse pointer-events-none text-left">
-                              <AlertTriangle className="w-4 h-4 text-white flex-shrink-0 mt-0.5" />
-                              <span className="text-[10px] font-bold leading-snug">Overlap terdeteksi: Kapster {therapist.nama} sudah memiliki jadwal pada jam ini!</span>
-                              <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-rose-600 rotate-45"></div>
-                            </div>
-                          )}
-                          <div>
-                            <span className={`text-[9px] font-bold block mb-0.5 uppercase tracking-wider ${
-                              app.isConflict ? 'text-red-700 font-bold' : catStyle.text
-                            }`}>
-                              {app.timeSlot} {app.isConflict && '[BENTROK]'}
-                            </span>
-                            <span className="text-xs font-bold text-[#000000] truncate block">{app.treatmentName}</span>
-                          </div>
-                          <span className="text-[11px] font-bold text-[#000000] truncate block flex items-center gap-1">
-                            <Users className={`w-3.5 h-3.5 ${app.isConflict ? 'text-red-500' : 'text-[#000000]'}`} /> {app.customerName}
-                          </span>
-                        </div>
-                      );
-                    })}
+              {/* Time Labels Column (Y-Axis) */}
+              <div className="relative z-10 border-r border-[#EEEEEE] bg-[#FAFAFA]/60 pt-[40px]">
+                <div className="flex flex-col space-y-[62px] text-right pr-3 text-zinc-500 font-bold text-xs tabular-nums">
+                  {displayHours.map((hour, i) => (
+                    <span key={i} className="block -translate-y-1/2">{hour}</span>
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+
+              {/* Dynamic Lanes — one per active therapist */}
+              {activeTherapists.map((therapist, laneIndex) => {
+                const isLastLane = laneIndex === activeTherapists.length - 1;
+
+                return (
+                  <div key={therapist.id} className={`relative z-10 ${isLastLane ? '' : 'border-r border-[#EEEEEE]'} p-2 min-h-full`}>
+                    {dynamicAppointments
+                      .filter((app) => app.therapistId === therapist.id)
+                      .map((app) => {
+                        const catStyle = getPastelColor(app.category);
+                        return (
+                          <button
+                            type="button"
+                            key={app.id}
+                            onClick={() => {
+                              if (app.isConflict) {
+                                setActiveTooltip(activeTooltip === app.id ? null : app.id);
+                              } else {
+                                setSelectedAppIdForAction(app.id);
+                              }
+                            }}
+                            style={{ top: `${app.top}px`, minHeight: `${app.height}px` }}
+                            className={`absolute left-[8px] right-[8px] px-3 py-2 rounded-2xl text-left overflow-visible flex flex-col justify-center gap-0.5 cursor-pointer transition-all hover:shadow-sm ${
+                              app.isConflict
+                                ? 'bg-red-50 border-2 border-rose-500 z-30 ring-4 ring-rose-100'
+                                : app.isDashed
+                                ? 'bg-[#EEEEEE]/80 border border-dashed border-[#000000] opacity-75'
+                                : `${catStyle.bg} border ${catStyle.border} border-l-[3px] ${catStyle.borderLeft}`
+                            }`}
+                          >
+                            {/* Conflict Tooltip */}
+                            {app.isConflict && activeTooltip === app.id && (
+                              <div className="absolute -top-[64px] left-1/2 -translate-x-1/2 w-[240px] bg-rose-600 text-white rounded-xl shadow-lg p-3 flex items-start gap-2 z-50 pointer-events-none text-left">
+                                <AlertTriangle className="w-4 h-4 text-white flex-shrink-0 mt-0.5" />
+                                <span className="text-[10px] font-bold leading-snug">Bentrok: Kapster {therapist.nama} sudah memiliki jadwal di jam ini.</span>
+                                <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-rose-600 rotate-45" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <span className={`text-[10px] font-bold block leading-none mb-1 tabular-nums ${
+                                app.isConflict ? 'text-red-700' : catStyle.text
+                              }`}>
+                                {app.timeSlot} {app.isConflict && '· Bentrok'}
+                              </span>
+                              <span className="text-xs font-bold text-[#000000] truncate block">{app.treatmentName}</span>
+                            </div>
+                            <span className="text-[11px] font-semibold text-zinc-600 truncate flex items-center gap-1">
+                              <Users className={`w-3 h-3 shrink-0 ${app.isConflict ? 'text-red-500' : 'text-zinc-500'}`} />
+                              <span className="truncate">{app.customerName}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
-
-      {/* Synchronize Diagnostics Banner */}
-      <div className="bg-[#EEEEEE]/40 p-4 rounded-2xl border border-[#E5E5E5] flex items-center gap-3 text-xs text-zinc-600 font-semibold">
-        <Info className="w-4.5 h-4.5 text-[#000000] flex-shrink-0" />
-        <span className="leading-relaxed">
-          <strong>Agenda Sinkronisasi Supabase</strong>: Semua jadwal yang diluncurkan otomatis divalidasi bentrok tabrakan di memori. Klik pada blok jadwal berwarna merah (BENTROK) untuk mensimulasikan kegagalan validasi trigger Cloud RLS.
-        </span>
-      </div>
 
       {/* Side Drawer Booking Registration */}
       {isDrawerOpen && (
@@ -557,10 +705,9 @@ export default function AppointmentsView({
             {/* Form */}
             <form onSubmit={handleBookingSubmit} className="flex-grow flex flex-col justify-between overflow-hidden">
               <div className="px-8 py-6 overflow-y-auto space-y-5 flex-1 text-xs">
-                {/* Check user role */}
                 {userRole === 'Terapis' && (
-                  <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-amber-950 font-bold mb-2 leading-relaxed">
-                    Review Mode: Anda login sebagai Terapis. Database Row Level Security (RLS) hanya mengizinkan pengamatan matrix; Tombol Submit dikunci.
+                  <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-amber-950 font-semibold mb-2 leading-relaxed">
+                    Hanya Owner atau Manager yang dapat menyimpan booking baru.
                   </div>
                 )}
 
@@ -622,7 +769,7 @@ export default function AppointmentsView({
                         onClick={() => setFormData(p => ({ ...p, therapistId: t.id, therapistName: t.nama }))}
                         className={`p-3.5 border rounded-xl text-center cursor-pointer transition-all flex flex-col items-center justify-center ${
                           formData.therapistId === t.id 
-                            ? 'border-[#000000] bg-[#FFF0F2] text-[#000000] font-bold ring-1 ring-[#000000]/40 shadow-premium-sm' 
+                            ? 'border-[#000000] bg-[#E6E2D3]/60 text-[#000000] font-bold ring-1 ring-[#000000]/30 shadow-premium-sm' 
                             : 'border-[#E5E5E5] text-[#000000] hover:bg-[#EEEEEE]/20 font-semibold'
                         }`}
                       >
@@ -673,9 +820,9 @@ export default function AppointmentsView({
                 {/* Custom Notes */}
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-bold uppercase text-[#000000] tracking-wider">Catatan Alergi / Preferensi Khusus</label>
-                  <textarea 
+                  <textarea
                     name="notes"
-                    rows={2.5}
+                    rows={3}
                     value={formData.notes}
                     onChange={(e) => setFormData(p => ({ ...p, notes: e.target.value }))}
                     className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs text-[#000000] placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] resize-none transition-all shadow-premium-sm"
@@ -754,7 +901,7 @@ export default function AppointmentsView({
                 </div>
                 <div className="flex justify-between items-center border-b border-[#EEEEEE]/50 pb-2.5">
                   <span className="font-bold text-zinc-400 text-[9px] uppercase tracking-wider">Jam Booking</span>
-                  <span className="font-bold text-[#000000] text-xs font-mono">{app.timeSlot} - {app.duration}m</span>
+                  <span className="font-bold text-[#000000] text-xs tabular-nums">{app.timeSlot} - {app.duration}m</span>
                 </div>
                 <div className="flex justify-between items-center border-b border-[#EEEEEE]/50 pb-2.5">
                   <span className="font-bold text-zinc-400 text-[9px] uppercase tracking-wider">Status Sekarang</span>
@@ -762,7 +909,7 @@ export default function AppointmentsView({
                     currentStatus === 'Done' ? 'bg-emerald-50 text-[#244A3A] border-[#D2E3DB]' :
                     currentStatus === 'Cancelled' ? 'bg-red-50 text-red-700 border-red-200' :
                     currentStatus === 'In Progress' ? 'bg-amber-50 text-amber-800 border-amber-200' :
-                    'bg-[#FFF0F2] text-[#000000] border-[#D4D4D4]/50'
+                    'bg-[#E6E2D3] text-[#000000] border-[#D4CEBC]'
                   }`}>
                     {currentStatus}
                   </span>

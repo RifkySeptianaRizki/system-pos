@@ -1,23 +1,21 @@
-import React, { useState, useMemo } from 'react';
-import { 
-  Plus, 
-  Search, 
-  Filter, 
-  ChevronLeft, 
-  ChevronRight, 
-  X, 
-  Phone, 
-  Mail, 
-  FileText,
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Plus,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Phone,
+  Mail,
+  Calendar,
   User,
-  MoreVertical,
-  Check,
-  AlertCircle,
-  Sparkles,
-  TrendingUp,
+  Users,
+  UserCheck,
   Award,
-  Coins,
-  Trash2
+  MoreVertical,
+  AlertCircle,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Customer } from '../types';
 
@@ -29,17 +27,25 @@ interface CustomerDBViewProps {
   userRole?: string;
 }
 
-export default function CustomerDBView({ customers, onAddCustomer, onEditCustomer, onDeleteCustomer, userRole }: CustomerDBViewProps) {
+const PAGE_SIZE = 10;
+
+export default function CustomerDBView({
+  customers,
+  onAddCustomer,
+  onEditCustomer,
+  onDeleteCustomer,
+  userRole,
+}: CustomerDBViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedTier, setSelectedTier] = useState('All Tiers');
+  const [selectedTier, setSelectedTier] = useState<'Semua' | 'Platinum' | 'Gold' | 'Silver'>('Semua');
+  const [currentPage, setCurrentPage] = useState(1);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [editCustomerId, setEditCustomerId] = useState<string | null>(null);
   const [activeMenuCustomerId, setActiveMenuCustomerId] = useState<string | null>(null);
+  const [menuCoords, setMenuCoords] = useState<{ top: number; right: number }>({ top: 0, right: 0 });
 
-  // RBAC logic to determine edit/registration privileges based on allowlist
   const canEditCustomer = userRole === 'Owner/Manager' || userRole === 'Kasir/Front Desk';
 
-  // Form states
   const [formData, setFormData] = useState<{
     name: string;
     phone: string;
@@ -51,61 +57,121 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
     phone: '',
     email: '',
     notes: '',
-    tier: 'Silver'
+    tier: 'Silver',
   });
 
-  const [formSubmitted, setFormSubmitted] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
 
-  // Stats calculation
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, selectedTier]);
+
+  // Analytics & Tier Distribution
   const stats = useMemo(() => {
     const total = customers.length;
-    const platinum = customers.filter(c => c.tier === 'Platinum').length;
-    const gold = customers.filter(c => c.tier === 'Gold').length;
-    const silver = customers.filter(c => c.tier === 'Silver').length;
+    const activeCount = customers.filter((c) => (c.totalVisits || 0) > 0).length;
+    const platinum = customers.filter((c) => c.tier === 'Platinum').length;
+    const gold = customers.filter((c) => c.tier === 'Gold').length;
+    const silver = customers.filter((c) => c.tier === 'Silver').length;
+    const vipCount = platinum + gold;
     const totalVisits = customers.reduce((sum, c) => sum + (c.totalVisits || 0), 0);
-    const avgVisits = total > 0 ? (totalVisits / total).toFixed(1) : '0';
+    const avgVisits = total > 0 ? (totalVisits / total).toFixed(1) : '0.0';
     const totalOmset = customers.reduce((sum, c) => sum + (c.totalOmset || 0), 0);
-    
-    return { total, platinum, gold, silver, avgVisits, totalOmset };
+
+    const tierBars = [
+      {
+        label: 'Platinum',
+        count: platinum,
+        pct: total > 0 ? Math.round((platinum / total) * 100) : 0,
+        barColor: '#000000',
+      },
+      {
+        label: 'Gold',
+        count: gold,
+        pct: total > 0 ? Math.round((gold / total) * 100) : 0,
+        barColor: '#C5B58B',
+      },
+      {
+        label: 'Silver',
+        count: silver,
+        pct: total > 0 ? Math.round((silver / total) * 100) : 0,
+        barColor: '#A1A1AA',
+      },
+    ];
+
+    const dominantTier = tierBars.reduce((best, cur) => (cur.count > best.count ? cur : best), tierBars[0]);
+
+    const topCustomer = [...customers].sort((a, b) => {
+      const visitDiff = (b.totalVisits || 0) - (a.totalVisits || 0);
+      if (visitDiff !== 0) return visitDiff;
+      return (b.totalOmset || 0) - (a.totalOmset || 0);
+    })[0] || null;
+
+    const topCustomerShare =
+      topCustomer && totalVisits > 0
+        ? Math.round(((topCustomer.totalVisits || 0) / totalVisits) * 100)
+        : 0;
+
+    return {
+      total,
+      activeCount,
+      platinum,
+      gold,
+      silver,
+      vipCount,
+      totalVisits,
+      avgVisits,
+      totalOmset,
+      tierBars,
+      dominantTier,
+      topCustomer,
+      topCustomerShare,
+    };
   }, [customers]);
 
-  // Search & Filter Memo
+  // Search & Filter
   const filteredCustomers = useMemo(() => {
-    return customers.filter(c => {
-      const matchesSearch = 
-        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.phone.includes(searchTerm) ||
-        (c.email && c.email.toLowerCase().includes(searchTerm.toLowerCase()));
-      
-      const matchesTier = selectedTier === 'All Tiers' || c.tier === selectedTier;
-      
+    const q = searchTerm.trim().toLowerCase();
+    return customers.filter((c) => {
+      const matchesSearch =
+        !q ||
+        c.name.toLowerCase().includes(q) ||
+        c.phone.includes(q) ||
+        (c.email && c.email.toLowerCase().includes(q));
+
+      const matchesTier = selectedTier === 'Semua' || c.tier === selectedTier;
       return matchesSearch && matchesTier;
     });
   }, [customers, searchTerm, selectedTier]);
 
-  // Check if phone number is already registered under another customer
+  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedCustomers = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredCustomers.slice(start, start + PAGE_SIZE);
+  }, [filteredCustomers, safePage]);
+
+  const startIdx = filteredCustomers.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const endIdx = Math.min(filteredCustomers.length, safePage * PAGE_SIZE);
+
+  // Duplicate & Phone Validation
   const duplicateCustomer = useMemo(() => {
     if (!formData.phone.trim()) return null;
     const cleanPhone = formData.phone.trim().replace(/\D/g, '');
-    
-    return customers.find(c => {
+    return customers.find((c) => {
       if (editCustomerId && c.id === editCustomerId) return false;
-      const existingClean = c.phone.replace(/\D/g, '');
-      return existingClean === cleanPhone;
+      return c.phone.replace(/\D/g, '') === cleanPhone;
     });
   }, [formData.phone, customers, editCustomerId]);
 
-  // Check if name is already registered (case-insensitive)
   const duplicateNameCustomer = useMemo(() => {
     if (!formData.name.trim()) return null;
-    return customers.find(c => {
+    return customers.find((c) => {
       if (editCustomerId && c.id === editCustomerId) return false;
       return c.name.toLowerCase().trim() === formData.name.toLowerCase().trim();
     });
   }, [formData.name, customers, editCustomerId]);
 
-  // Advanced Regex Phone validation: starts with '08' and is 10-14 digits
   const isPhoneValid = useMemo(() => {
     const cleanPhone = formData.phone.trim().replace(/\D/g, '');
     return /^08\d{8,12}$/.test(cleanPhone);
@@ -114,9 +180,11 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
   const hasValidationError = !!duplicateCustomer || !isPhoneValid;
   const phoneShowError = phoneTouched && !isPhoneValid && formData.phone.trim().length > 0;
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -124,11 +192,8 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
     if (hasValidationError) return;
 
     if (editCustomerId) {
-      const existing = customers.find(c => c.id === editCustomerId);
-      if (!existing) {
-        console.error('Customer not found');
-        return;
-      }
+      const existing = customers.find((c) => c.id === editCustomerId);
+      if (!existing) return;
 
       const updatedCustomer: Customer = {
         ...existing,
@@ -138,7 +203,7 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
         tier: formData.tier,
         email: formData.email || undefined,
         notes: formData.notes || undefined,
-        totalVisits: existing.totalVisits
+        totalVisits: existing.totalVisits,
       };
       onEditCustomer(updatedCustomer);
     } else {
@@ -150,7 +215,7 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
         joinDate: new Date().toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }),
         tier: formData.tier,
         email: formData.email || undefined,
-        notes: formData.notes || undefined
+        notes: formData.notes || undefined,
       };
       onAddCustomer(newCustomer);
     }
@@ -158,26 +223,13 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
     setIsDrawerOpen(false);
     setEditCustomerId(null);
     setPhoneTouched(false);
-    
-    setFormData({
-      name: '',
-      phone: '',
-      email: '',
-      notes: '',
-      tier: 'Silver'
-    });
+    setFormData({ name: '', phone: '', email: '', notes: '', tier: 'Silver' });
   };
 
   const openNewCustomerDrawer = () => {
     setEditCustomerId(null);
     setPhoneTouched(false);
-    setFormData({
-      name: '',
-      phone: '',
-      email: '',
-      notes: '',
-      tier: 'Silver'
-    });
+    setFormData({ name: '', phone: '', email: '', notes: '', tier: 'Silver' });
     setIsDrawerOpen(true);
   };
 
@@ -189,341 +241,459 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
       phone: customer.phone,
       email: customer.email || '',
       notes: customer.notes || '',
-      tier: customer.tier
+      tier: customer.tier,
     });
     setIsDrawerOpen(true);
   };
 
-  // Get dynamic loyalty tier badge classes
-  const getTierGradient = (tier: string) => {
+  const getTierBadgeClass = (tier: string) => {
     switch (tier) {
       case 'Platinum':
-        return 'from-slate-800 to-zinc-900 text-slate-100 border border-slate-700 shadow-premium-sm';
+        return 'bg-[#000000] text-[#E6E2D3]';
       case 'Gold':
-        return 'from-amber-100 via-[#E8C587]/30 to-amber-200 text-[#7A5B2E] border border-amber-200/60 shadow-premium-sm';
+        return 'bg-[#E6E2D3] text-[#000000]';
       case 'Silver':
       default:
-        return 'from-zinc-100 to-rose-100/40 text-rose-950 border border-red-200/40 shadow-premium-sm';
+        return 'bg-[#EEEEEE] text-zinc-700';
     }
   };
 
   return (
-    <div className="space-y-6 font-sans" id="customer-db-view">
-      {/* Utility Toolbar */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white rounded-2xl p-5 shadow-premium-sm border border-[#E5E5E5]">
-        <div>
-          <h2 className="text-lg font-bold text-[#000000] tracking-tight">Customer Database &amp; Loyalty</h2>
-          <p className="text-[11px] text-zinc-500 font-medium mt-0.5">Manage client relationships, track visits, and monitor membership rewards.</p>
-        </div>
-        <div className="flex gap-3 w-full sm:w-auto justify-end">
+    <div className="space-y-5 font-sans" id="customer-db-view">
+      {/* ── Top Row: Title Left + 3 KPI Cards Right (matching Customer List reference) ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+        {/* Left Header Block */}
+        <div className="xl:col-span-3 flex flex-col justify-between gap-4 py-1">
+          <div>
+            <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight leading-tight">
+              Daftar Pelanggan
+            </h2>
+            <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">
+              Ringkasan data pelanggan, riwayat kunjungan, dan loyalitas member Fenina Barbershop.
+            </p>
+          </div>
+
           {canEditCustomer ? (
-            <button 
+            <button
+              type="button"
               onClick={openNewCustomerDrawer}
-              className="bg-[#000000] text-white hover:bg-[#000000] hover:shadow-premium-md transition-all font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-premium-sm text-xs cursor-pointer"
+              className="w-fit min-h-[44px] px-5 bg-[#000000] hover:bg-zinc-800 text-white rounded-full text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              Register New Client
+              <Plus className="w-4 h-4 text-[#E6E2D3]" />
+              <span>Tambah Pelanggan</span>
             </button>
           ) : (
-            <div className="bg-zinc-100 text-zinc-400 border border-zinc-200 px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 select-none opacity-60">
-              <Plus className="w-4 h-4 line-through" />
-              Registration Restricted (Kapster Mode)
+            <div className="w-fit min-h-[40px] px-4 bg-[#EEEEEE] text-zinc-500 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 select-none">
+              <User className="w-3.5 h-3.5" />
+              <span>Mode Lihat (Kapster)</span>
             </div>
           )}
         </div>
-      </div>
 
-      {/* Analytics widgets row */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {/* Total Customers */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E5E5] shadow-premium-sm flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-[#FFF0F2] flex items-center justify-center text-[#000000]">
-            <User className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-zinc-400 block uppercase tracking-wider">Total Clients</span>
-            <span className="text-lg font-bold text-[#000000] block font-mono">{stats.total}</span>
-          </div>
-        </div>
-
-        {/* VIP Tier Members */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E5E5] shadow-premium-sm flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-[#F6F0FA] flex items-center justify-center text-[#9C75B5]">
-            <Award className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-zinc-400 block uppercase tracking-wider">VIP Members</span>
-            <span className="text-sm font-bold text-[#000000] block">
-              {stats.platinum} Platinum • {stats.gold} Gold
-            </span>
-          </div>
-        </div>
-
-        {/* Average visits */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E5E5] shadow-premium-sm flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-[#EDF6F2] flex items-center justify-center text-[#16A34A]">
-            <TrendingUp className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-zinc-400 block uppercase tracking-wider">Avg Visits</span>
-            <span className="text-lg font-bold text-[#000000] block font-mono">{stats.avgVisits}</span>
-          </div>
-        </div>
-
-        {/* Total Revenue Tracked */}
-        <div className="bg-white p-5 rounded-2xl border border-[#E5E5E5] shadow-premium-sm flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-[#FAF7F2] flex items-center justify-center text-[#000000]">
-            <Coins className="w-5 h-5" />
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-zinc-400 block uppercase tracking-wider">Cumulative Spend</span>
-            <span className="text-xs font-bold text-[#000000] block font-mono truncate max-w-[130px]">
-              Rp {stats.totalOmset.toLocaleString('id-ID')}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Table Card */}
-      <div className="bg-white border border-[#E5E5E5] rounded-2xl shadow-premium-md overflow-hidden">
-        {/* Table Head — Search & Tier Filter */}
-        <div className="p-4 border-b border-[#E5E5E5] bg-[#EEEEEE]/20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 flex-1">
-            {/* Tier filter */}
-            <div className="relative flex-shrink-0">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
-                <Filter className="w-3.5 h-3.5" />
-              </span>
-              <select 
-                value={selectedTier}
-                onChange={(e) => setSelectedTier(e.target.value)}
-                className="pl-8 pr-8 py-2 bg-white border border-[#E5E5E5] rounded-xl text-xs focus:outline-none focus:border-[#000000] appearance-none cursor-pointer text-[#000000] font-bold min-w-[130px]"
-              >
-                <option>All Tiers</option>
-                <option>Platinum</option>
-                <option>Gold</option>
-                <option>Silver</option>
-              </select>
+        {/* Right 3 KPI Cards */}
+        <div className="xl:col-span-9 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* KPI 1: Total Pelanggan */}
+          <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-zinc-500 block">Total Pelanggan</span>
+                <span className="text-3xl font-extrabold text-[#000000] tabular-nums tabular-nums tracking-tight mt-2 block leading-none">
+                  {stats.total}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#EEEEEE] flex items-center justify-center shrink-0">
+                <Users className="w-4.5 h-4.5 text-[#000000]" />
+              </div>
             </div>
-            {/* Search */}
-            <div className="relative flex-1 max-w-sm min-w-[200px]">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#000000]">
-                <Search className="w-3.5 h-3.5" />
+            <div className="pt-3 border-t border-[#EEEEEE] flex items-center justify-between text-xs">
+              <span className="text-zinc-500 font-medium">Terdaftar di database</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#E6E2D3] text-[#000000] text-[11px] font-bold tabular-nums">
+                {stats.silver} Silver
               </span>
-              <input 
-                type="text"
-                placeholder="Cari pelanggan berdasarkan nama, telepon..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-white border border-[#E5E5E5] rounded-xl py-2 pl-9 pr-4 text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] placeholder:text-zinc-300"
-              />
             </div>
           </div>
-          <span className="text-[10px] font-bold text-[#000000] font-mono bg-[#FFF0F2] px-3 py-1.5 rounded-xl border border-[#E5E5E5]/50 flex-shrink-0">
-            Total: {filteredCustomers.length} Record Terdaftar
-          </span>
-        </div>
 
-        {/* Data Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#EEEEEE]/10 border-b border-[#E5E5E5] text-zinc-400">
-                <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Nama Pelanggan</th>
-                <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Nomor Telepon</th>
-                <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Total Kunjungan</th>
-                <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider">Loyalty Tier</th>
-                <th className="py-3.5 px-6 text-[10px] font-bold uppercase tracking-wider text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E5E5E5]/30">
-              {filteredCustomers.length > 0 ? (
-                filteredCustomers.map((customer) => (
-                  <tr key={customer.id} className="hover:bg-[#EEEEEE]/10 transition-colors group">
-                    <td className="py-4 px-6">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shadow-premium-sm ${
-                          customer.tier === 'Platinum' ? 'bg-[#000000] text-white border border-black/10' :
-                          customer.tier === 'Gold' ? 'bg-[#FFF0F2] text-[#000000] border border-[#D4D4D4]/50' : 
-                          'bg-zinc-100 text-zinc-700 border border-zinc-200/50'
-                        }`}>
-                          {customer.name.charAt(0)}
+          {/* KPI 2: Pelanggan Aktif */}
+          <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-zinc-500 block">Pelanggan Aktif</span>
+                <span className="text-3xl font-extrabold text-[#000000] tabular-nums tabular-nums tracking-tight mt-2 block leading-none">
+                  {stats.activeCount}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#EEEEEE] flex items-center justify-center shrink-0">
+                <UserCheck className="w-4.5 h-4.5 text-[#000000]" />
+              </div>
+            </div>
+            <div className="pt-3 border-t border-[#EEEEEE] flex items-center justify-between text-xs">
+              <span className="text-zinc-500 font-medium">Rata-rata kunjungan</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold tabular-nums">
+                {stats.avgVisits}× / orang
+              </span>
+            </div>
+          </div>
+
+          {/* KPI 3: Member VIP */}
+          <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-zinc-500 block">Member VIP</span>
+                <span className="text-3xl font-extrabold text-[#000000] tabular-nums tabular-nums tracking-tight mt-2 block leading-none">
+                  {stats.vipCount}
+                </span>
+              </div>
+              <div className="w-10 h-10 rounded-full bg-[#000000] flex items-center justify-center shrink-0">
+                <Award className="w-4.5 h-4.5 text-[#E6E2D3]" />
+              </div>
+            </div>
+            <div className="pt-3 border-t border-[#EEEEEE] flex items-center justify-between text-xs">
+              <span className="text-zinc-500 font-medium">Total omset member</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EEEEEE] text-[#000000] text-[11px] font-bold tabular-nums">
+                Rp {stats.totalOmset.toLocaleString('id-ID')}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Customer List Table Card (Full Width) ── */}
+      <section className="bg-white rounded-3xl border border-[#E5E5E5] overflow-hidden">
+          {/* Card Header + Search & Tier Pills */}
+          <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-[#EEEEEE] flex flex-col gap-3.5">
+            <div>
+              <h3 className="text-base font-bold text-[#000000] tracking-tight">
+                Daftar Pelanggan
+              </h3>
+              <p className="text-xs text-zinc-500 mt-0.5">
+                Pantau kontak, tanggal bergabung, dan status loyalitas pelanggan
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Search */}
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Cari pelanggan berdasarkan nama, telepon, atau email..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full min-h-[40px] pl-10 pr-3.5 rounded-xl bg-[#F7F7F7] border border-[#E5E5E5] text-xs font-medium text-[#000000] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#000000] transition-colors"
+                />
+              </div>
+
+              {/* Tier Filter Pills */}
+              <div className="inline-flex items-center bg-[#F7F7F7] border border-[#E5E5E5] p-1 rounded-xl gap-0.5 shrink-0">
+                {(['Semua', 'Platinum', 'Gold', 'Silver'] as const).map((tier) => (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => setSelectedTier(tier)}
+                    className={`min-h-[32px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                      selectedTier === tier
+                        ? 'bg-[#000000] text-white'
+                        : 'text-zinc-600 hover:text-[#000000]'
+                    }`}
+                  >
+                    {tier}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Clean Borderless-Header Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr className="border-b border-[#EEEEEE] text-xs font-medium text-zinc-500">
+                  <th className="py-3.5 px-5 sm:px-6">Nama Pelanggan</th>
+                  <th className="py-3.5 px-4">Bergabung</th>
+                  <th className="py-3.5 px-4">Telepon</th>
+                  <th className="py-3.5 px-4 text-center">Kunjungan</th>
+                  <th className="py-3.5 px-4">Tier</th>
+                  <th className="py-3.5 px-5 sm:px-6 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEEEEE] text-sm">
+                {paginatedCustomers.length > 0 ? (
+                  paginatedCustomers.map((customer) => (
+                    <tr key={customer.id} className="hover:bg-[#FAFAFA] transition-colors">
+                      {/* Nama Pelanggan */}
+                      <td className="py-3.5 px-5 sm:px-6">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                              customer.tier === 'Platinum'
+                                ? 'bg-[#000000] text-[#E6E2D3]'
+                                : customer.tier === 'Gold'
+                                  ? 'bg-[#E6E2D3] text-[#000000]'
+                                  : 'bg-[#EEEEEE] text-zinc-700'
+                            }`}
+                          >
+                            {customer.name.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold text-[#000000] truncate max-w-[190px]">
+                              {customer.name}
+                            </p>
+                            {customer.email && (
+                              <p className="text-[11px] text-zinc-400 truncate max-w-[190px] flex items-center gap-1 mt-0.5">
+                                <Mail className="w-3 h-3 shrink-0" />
+                                <span>{customer.email}</span>
+                              </p>
+                            )}
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-xs font-bold text-[#000000]">{customer.name}</p>
-                          <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">Bergabung {customer.joinDate}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-4 px-6 text-xs font-semibold text-zinc-500 font-mono">
-                      {customer.phone}
-                    </td>
-                    <td className="py-4 px-6 text-xs font-bold text-[#000000] font-mono">
-                      {customer.totalVisits} Kunjungan
-                    </td>
-                    <td className="py-4 px-6">
-                      <span className={`inline-flex items-center text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-md bg-gradient-to-r ${getTierGradient(customer.tier)}`}>
-                        {customer.tier === 'Platinum' && '💎 '}
-                        {customer.tier === 'Gold' && '⭐ '}
-                        {customer.tier}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-right relative">
-                      {canEditCustomer ? (
-                        <>
-                          <button 
+                      </td>
+
+                      {/* Bergabung */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600">
+                          <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                          <span>{customer.joinDate || '-'}</span>
+                        </span>
+                      </td>
+
+                      {/* Telepon */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-zinc-700">
+                          <Phone className="w-3.5 h-3.5 text-zinc-400" />
+                          <span>{customer.phone}</span>
+                        </span>
+                      </td>
+
+                      {/* Kunjungan */}
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                        <span className="text-xs font-bold tabular-nums tabular-nums text-[#000000]">
+                          {customer.totalVisits}×
+                        </span>
+                      </td>
+
+                      {/* Tier Badge */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold ${getTierBadgeClass(
+                            customer.tier
+                          )}`}
+                        >
+                          {customer.tier}
+                        </span>
+                      </td>
+
+                      {/* Aksi Dropdown */}
+                      <td className="py-3.5 px-5 sm:px-6 text-right">
+                        {canEditCustomer ? (
+                          <button
+                            type="button"
+                            aria-label={`Aksi untuk ${customer.name}`}
                             onClick={(e) => {
                               e.stopPropagation();
-                              setActiveMenuCustomerId(activeMenuCustomerId === customer.id ? null : customer.id);
+                              if (activeMenuCustomerId === customer.id) {
+                                setActiveMenuCustomerId(null);
+                                return;
+                              }
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const menuHeight = 96;
+                              const openUpward = rect.bottom + menuHeight > window.innerHeight - 16;
+                              setMenuCoords({
+                                top: openUpward ? rect.top - menuHeight - 6 : rect.bottom + 6,
+                                right: Math.max(16, window.innerWidth - rect.right),
+                              });
+                              setActiveMenuCustomerId(customer.id);
                             }}
-                            className="text-[#000000] hover:text-[#000000] transition-colors p-1.5 rounded-full hover:bg-[#EEEEEE] cursor-pointer"
+                            className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-xl text-zinc-500 hover:text-[#000000] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
                           >
                             <MoreVertical className="w-4 h-4" />
                           </button>
-                          
-                          {activeMenuCustomerId === customer.id && (
-                            <>
-                              <div 
-                                className="fixed inset-0 z-10 cursor-default" 
-                                onClick={() => setActiveMenuCustomerId(null)}
-                              />
-                              <div className="absolute right-6 mt-1 w-36 bg-white border border-[#E5E5E5] rounded-xl shadow-premium-lg py-1 z-20 text-left overflow-hidden">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    openEditCustomerDrawer(customer);
-                                    setActiveMenuCustomerId(null);
-                                  }}
-                                  className="w-full px-4 py-2 text-xs font-bold text-[#000000] hover:bg-[#EEEEEE]/30 hover:text-[#000000] transition-colors flex items-center gap-2 cursor-pointer border-none text-left"
-                                >
-                                  Edit Pelanggan
-                                </button>
-                                {onDeleteCustomer && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveMenuCustomerId(null);
-                                      if (window.confirm(`Apakah Anda yakin ingin menghapus pelanggan "${customer.name}"?`)) {
-                                        onDeleteCustomer(customer.id);
-                                      }
-                                    }}
-                                    className="w-full px-4 py-2 text-xs font-bold text-[#DC2626] hover:bg-red-50 hover:text-red-700 transition-colors flex items-center gap-2 cursor-pointer border-none text-left border-t border-[#E5E5E5]/50"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                    Hapus Pelanggan
-                                  </button>
-                                )}
-                              </div>
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-xs text-stone-400 font-medium select-none italic">Restricted</span>
-                      )}
+                        ) : (
+                          <span className="text-[11px] text-zinc-400">Lihat saja</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="py-12 text-center text-xs text-zinc-400">
+                      Tidak ada pelanggan yang cocok dengan filter atau pencarian.
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-xs text-zinc-400 font-semibold">
-                    Tidak ditemukan hasil yang cocok dengan pencarian.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination bar */}
-        <div className="px-6 py-3.5 bg-[#EEEEEE]/10 border-t border-[#E5E5E5] flex justify-between items-center text-xs text-zinc-500 font-semibold">
-          <p>Menampilkan 1-{filteredCustomers.length} dari {customers.length} pelanggan</p>
-          <div className="flex gap-2">
-            <button className="p-1 rounded-lg text-zinc-300 hover:bg-[#EEEEEE] disabled:opacity-30 cursor-pointer" disabled>
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button className="p-1 rounded-lg text-zinc-500 hover:bg-[#EEEEEE] cursor-pointer">
-              <ChevronRight className="w-4 h-4" />
-            </button>
+                )}
+              </tbody>
+            </table>
           </div>
-        </div>
-      </div>
 
-      {/* Side-Drawer Form Overlay */}
+          {/* Clean Footer Pagination */}
+          <div className="px-5 sm:px-6 py-3.5 border-t border-[#EEEEEE] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+            <span className="tabular-nums text-[11px]">
+              Menampilkan {startIdx}–{endIdx} dari {filteredCustomers.length} pelanggan
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
+              </button>
+              <span className="px-2 text-xs font-medium tabular-nums text-zinc-600">
+                Hal {safePage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                className="inline-flex items-center gap-1 px-3 min-h-[34px] rounded-lg border border-[#E5E5E5] bg-white text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] disabled:opacity-40 cursor-pointer transition-colors"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+      {/* Floating Fixed Action Dropdown (never clipped by table overflow) */}
+      {activeMenuCustomerId && (() => {
+        const targetCustomer = customers.find((c) => c.id === activeMenuCustomerId);
+        if (!targetCustomer) return null;
+        return (
+          <>
+            <div
+              className="fixed inset-0 z-40 cursor-default"
+              onClick={() => setActiveMenuCustomerId(null)}
+            />
+            <div
+              style={{ top: menuCoords.top, right: menuCoords.right }}
+              className="fixed w-44 bg-white border border-[#E5E5E5] rounded-2xl shadow-xl py-1.5 z-50 text-left overflow-hidden"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  openEditCustomerDrawer(targetCustomer);
+                  setActiveMenuCustomerId(null);
+                }}
+                className="w-full px-3.5 min-h-[40px] text-xs font-semibold text-[#000000] hover:bg-[#F7F7F7] transition-colors flex items-center gap-2.5 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5 text-zinc-500" />
+                <span>Edit Pelanggan</span>
+              </button>
+              {onDeleteCustomer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMenuCustomerId(null);
+                    if (
+                      window.confirm(
+                        `Apakah Anda yakin ingin menghapus pelanggan "${targetCustomer.name}"?`
+                      )
+                    ) {
+                      onDeleteCustomer(targetCustomer.id);
+                    }
+                  }}
+                  className="w-full px-3.5 min-h-[40px] text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors flex items-center gap-2.5 cursor-pointer border-t border-[#EEEEEE]"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Hapus Pelanggan</span>
+                </button>
+              )}
+            </div>
+          </>
+        );
+      })()}
+
+      {/* ── Side-Drawer Form Overlay (Tambah / Edit Pelanggan) ── */}
       {isDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div 
-            className="absolute inset-0 bg-stone-900/20 backdrop-blur-xs transition-opacity" 
+        <div className="fixed inset-0 z-[60] flex justify-end">
+          <div
+            className="absolute inset-0 bg-black/40 backdrop-blur-xs transition-opacity"
             onClick={() => {
               setIsDrawerOpen(false);
               setEditCustomerId(null);
             }}
           />
 
-          {/* Drawer Panel */}
-          <div className="relative w-full md:max-w-[460px] h-full bg-white shadow-premium-lg flex flex-col border-l border-[#E5E5E5] z-10 rounded-t-3xl md:rounded-t-none md:rounded-l-3xl overflow-hidden">
+          <div className="relative w-full md:max-w-[460px] h-full bg-white shadow-2xl flex flex-col border-l border-[#E5E5E5] z-10 rounded-t-3xl md:rounded-t-none md:rounded-l-3xl overflow-hidden">
             {/* Drawer Header */}
-            <div className="px-8 py-6 border-b border-[#E5E5E5] flex justify-between items-center bg-[#EEEEEE]/20">
+            <div className="px-6 sm:px-8 py-5 border-b border-[#EEEEEE] flex justify-between items-center bg-white">
               <h3 className="text-base font-bold text-[#000000] flex items-center gap-2">
                 <User className="w-5 h-5 text-[#000000]" />
                 {editCustomerId ? 'Edit Data Pelanggan' : 'Tambah Pelanggan Baru'}
               </h3>
-              <button 
+              <button
+                type="button"
                 onClick={() => {
                   setIsDrawerOpen(false);
                   setEditCustomerId(null);
                 }}
-                className="text-zinc-400 hover:text-[#000000] p-1.5 rounded-full hover:bg-[#EEEEEE] transition-colors"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-zinc-400 hover:text-[#000000] rounded-full hover:bg-[#EEEEEE] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Drawer Body / Form */}
+            {/* Drawer Form */}
             <form onSubmit={handleFormSubmit} className="flex-grow flex flex-col justify-between overflow-hidden">
-              <div className="px-8 py-6 overflow-y-auto space-y-5 flex-1 text-xs">
-                <p className="text-xs font-semibold text-zinc-500">
-                  Isi informasi lengkap pelanggan di bawah ini untuk didaftarkan ke dalam database manajemen.
+              <div className="px-6 sm:px-8 py-6 overflow-y-auto space-y-5 flex-1 text-xs">
+                <p className="text-xs font-medium text-zinc-500">
+                  Isi informasi lengkap pelanggan di bawah ini untuk didaftarkan ke database member.
                 </p>
 
-                {/* Field: Nama Pelanggan */}
+                {/* Nama Pelanggan */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Nama Pelanggan *</label>
-                  <input 
-                    type="text" 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Nama Pelanggan *
+                  </label>
+                  <input
+                    type="text"
                     name="name"
                     required
                     value={formData.name}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                    placeholder="Masukkan nama lengkap"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                   />
                   {duplicateNameCustomer && (
-                    <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 border-l-2 border-l-amber-400 p-3.5 rounded-xl mt-1.5 font-semibold flex items-start gap-1 leading-snug">
-                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-amber-500" />
-                      Peringatan: Nama "{formData.name}" sudah terdaftar sebagai Member ({duplicateNameCustomer.tier}). Input diperbolehkan, namun disarankan verifikasi ganda nomor HP.
+                    <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 p-3 rounded-xl mt-1.5 font-medium flex items-start gap-1.5 leading-snug">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-500" />
+                      <span>
+                        Nama "{formData.name}" sudah terdaftar sebagai Member ({duplicateNameCustomer.tier}). Disarankan cek nomor HP agar tidak ganda.
+                      </span>
                     </p>
                   )}
                 </div>
 
-                {/* Field: Nomor Telepon */}
+                {/* Nomor Telepon */}
                 <div className="space-y-1.5">
-                  <label className={`block text-[10px] font-bold uppercase tracking-wider ${phoneShowError || !!duplicateCustomer ? 'text-red-500' : 'text-[#000000]'}`}>
+                  <label
+                    className={`block text-[11px] font-bold uppercase tracking-wider ${
+                      phoneShowError || !!duplicateCustomer ? 'text-red-600' : 'text-[#000000]'
+                    }`}
+                  >
                     Nomor Telepon *
                   </label>
                   <div className="relative">
-                    <span className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${phoneShowError || !!duplicateCustomer ? 'text-red-500' : 'text-[#000000]'}`}>
-                      <Phone className="w-3.5 h-3.5" />
+                    <span
+                      className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${
+                        phoneShowError || !!duplicateCustomer ? 'text-red-500' : 'text-zinc-400'
+                      }`}
+                    >
+                      <Phone className="w-4 h-4" />
                     </span>
-                    <input 
-                      type="tel" 
+                    <input
+                      type="tel"
                       name="phone"
                       required
+                      placeholder="08xxxxxxxxxx"
                       value={formData.phone}
                       onChange={handleInputChange}
                       onBlur={() => setPhoneTouched(true)}
-                      className={`w-full pl-9 pr-9 py-3 text-xs font-semibold rounded-xl focus:outline-none transition-all ${
+                      className={`w-full min-h-[44px] pl-10 pr-10 py-2.5 text-xs font-semibold rounded-xl focus:outline-none transition-colors ${
                         phoneShowError || !!duplicateCustomer
-                          ? 'bg-red-50/50 border-2 border-red-500 text-red-900 focus:ring-2 focus:ring-red-200' 
-                          : 'bg-[#FDF9FA] focus:bg-white border border-[#E5E5E5] text-[#000000] focus:border-[#000000]'
+                          ? 'bg-red-50 border border-red-500 text-red-900'
+                          : 'bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] text-[#000000] focus:border-[#000000]'
                       }`}
                     />
                     {(phoneShowError || !!duplicateCustomer) && (
@@ -534,41 +704,47 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
                   </div>
 
                   {phoneShowError && (
-                    <p className="text-xs text-red-600 bg-red-50/70 border border-red-100 p-3 rounded-xl mt-1.5 flex items-start gap-1 font-semibold leading-relaxed">
-                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-                      Format HP Salah: Harus diawali "08" dan berisi total 10 sampai 14 digit angka saja.
+                    <p className="text-xs text-red-600 bg-red-50 border border-red-100 p-3 rounded-xl mt-1.5 flex items-start gap-1.5 font-medium leading-relaxed">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      <span>Format HP salah: harus diawali "08" dan berisi 10–14 digit angka.</span>
                     </p>
                   )}
 
                   {duplicateCustomer && (
-                    <p className="text-xs text-red-600 bg-red-50/70 border border-red-100 p-3 rounded-xl mt-1.5 flex items-start gap-1 font-semibold leading-relaxed">
-                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-red-500" />
-                      Bentrok Database: Nomor sudah terdaftar atas nama {duplicateCustomer.name} ({duplicateCustomer.tier}).
+                    <p className="text-xs text-red-600 bg-red-50 border border-red-100 p-3 rounded-xl mt-1.5 flex items-start gap-1.5 font-medium leading-relaxed">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-red-500" />
+                      <span>
+                        Nomor sudah terdaftar atas nama {duplicateCustomer.name} ({duplicateCustomer.tier}).
+                      </span>
                     </p>
                   )}
                 </div>
 
-                {/* Field: Email Optional */}
+                {/* Email Opsional */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Email (Opsional)</label>
-                  <input 
-                    type="email" 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Email (Opsional)
+                  </label>
+                  <input
+                    type="email"
                     name="email"
                     placeholder="contoh@email.com"
                     value={formData.email}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all placeholder:text-zinc-300"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors placeholder:text-zinc-400"
                   />
                 </div>
 
-                {/* Field: Loyalty Tier Selection */}
+                {/* Loyalty Tier */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Loyalty Tier</label>
-                  <select 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Loyalty Tier
+                  </label>
+                  <select
                     name="tier"
                     value={formData.tier}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all"
+                    className="w-full min-h-[44px] px-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                   >
                     <option value="Silver">Silver</option>
                     <option value="Gold">Gold</option>
@@ -576,39 +752,41 @@ export default function CustomerDBView({ customers, onAddCustomer, onEditCustome
                   </select>
                 </div>
 
-                {/* Field: Catatan Internal */}
+                {/* Catatan Internal */}
                 <div className="space-y-1.5">
-                  <label className="block text-[10px] font-bold text-[#000000] uppercase tracking-wider">Catatan Internal</label>
-                  <textarea 
+                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                    Catatan Internal
+                  </label>
+                  <textarea
                     name="notes"
                     rows={3}
                     value={formData.notes}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#FDF9FA] border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:ring-2 focus:ring-[#000000]/20 focus:border-[#000000] shadow-premium-sm transition-all resize-none placeholder:text-zinc-300"
-                    placeholder="Masukkan catatan riwayat atau preferensi pelanggan..."
+                    className="w-full px-4 py-3 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors resize-none placeholder:text-zinc-400"
+                    placeholder="Catatan gaya rambut atau preferensi pelanggan..."
                   />
                 </div>
               </div>
 
               {/* Drawer Footer */}
-              <div className="px-8 py-6 border-t border-[#E5E5E5] bg-[#EEEEEE]/20 flex justify-end gap-3.5">
-                <button 
+              <div className="px-6 sm:px-8 py-4 border-t border-[#EEEEEE] bg-white flex justify-end gap-3">
+                <button
                   type="button"
                   onClick={() => {
                     setIsDrawerOpen(false);
                     setEditCustomerId(null);
                   }}
-                  className="px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-zinc-500 border border-[#E5E5E5] hover:bg-zinc-100 transition-colors"
+                  className="min-h-[44px] px-5 rounded-full font-bold text-xs text-zinc-600 border border-[#E5E5E5] hover:bg-[#EEEEEE] transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
-                <button 
+                <button
                   type="submit"
                   disabled={hasValidationError}
-                  className={`px-5 py-2.5 rounded-xl font-bold uppercase tracking-wider text-[10px] text-white transition-all cursor-pointer ${
-                    hasValidationError 
-                      ? 'bg-zinc-200 text-zinc-400 border border-[#E5E5E5] cursor-not-allowed opacity-50 shadow-none' 
-                      : 'bg-[#000000] hover:bg-[#000000] shadow-premium-sm hover:shadow-premium-md'
+                  className={`min-h-[44px] px-6 rounded-full font-bold text-xs text-white transition-colors ${
+                    hasValidationError
+                      ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed'
+                      : 'bg-[#000000] hover:bg-zinc-800 cursor-pointer'
                   }`}
                 >
                   {editCustomerId ? 'Simpan Perubahan' : 'Simpan Data'}
