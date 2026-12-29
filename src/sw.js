@@ -301,8 +301,8 @@ async function backgroundSyncFlush() {
           }
         }));
 
-      } else if (mut.type === 'CREATE_SERVICE') {
-        // Upsert service baru ke tabel services
+      } else if (mut.type === 'CREATE_SERVICE' || mut.type === 'UPDATE_SERVICE') {
+        // Upsert service baru / perubahan service ke tabel services
         response = await fetch(`${supabaseUrl}/rest/v1/services`, {
           method: 'POST',
           headers: {
@@ -314,6 +314,7 @@ async function backgroundSyncFlush() {
             nama_layanan: mut.payload.nama_layanan,
             kategori: mut.payload.kategori,
             harga_jual: mut.payload.harga_jual,
+            duration_minutes: Math.max(1, Number(mut.payload.duration_minutes) || 30),
             description: mut.payload.description || null,
             available_offline: Boolean(mut.payload.available_offline ?? true),
             is_active: Boolean(mut.payload.is_active ?? true)

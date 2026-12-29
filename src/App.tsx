@@ -859,6 +859,7 @@ export default function App() {
       nama_layanan: treatment.nama_layanan,
       kategori: treatment.kategori,
       harga_jual: treatment.harga_jual,
+      duration_minutes: Math.max(1, Number(treatment.duration) || 30),
       description: treatment.description || null,
       available_offline: Boolean(treatment.availableOffline ?? true),
       is_active: Boolean(treatment.is_active ?? true)
@@ -910,6 +911,73 @@ export default function App() {
         setNotificationsCount(n => n + 1);
       } catch (err: any) {
         console.error("Failed to save offline service:", err);
+        throw err;
+      }
+    }
+  };
+
+  const handleUpdateTreatment = async (treatment: Treatment) => {
+    const payload = {
+      id: treatment.id,
+      nama_layanan: treatment.nama_layanan,
+      kategori: treatment.kategori,
+      harga_jual: treatment.harga_jual,
+      duration_minutes: Math.max(1, Number(treatment.duration) || 30),
+      description: treatment.description || null,
+      available_offline: Boolean(treatment.availableOffline ?? true),
+      is_active: Boolean(treatment.is_active ?? true)
+    };
+
+    if (isOnline) {
+      try {
+        const { supabase } = await import('./lib/supabaseClient');
+        const { data: updatedSvc, error } = await supabase
+          .from('services')
+          .update({
+            nama_layanan: payload.nama_layanan,
+            kategori: payload.kategori,
+            harga_jual: payload.harga_jual,
+            duration_minutes: payload.duration_minutes,
+            description: payload.description,
+            available_offline: payload.available_offline,
+          })
+          .eq('id', treatment.id)
+          .select()
+          .single();
+
+        if (error) {
+          console.error("Supabase Update Failed:", error.message);
+          throw new Error(error.message);
+        }
+
+        const finalRecord = updatedSvc || payload;
+        const db = await openSecureDB();
+        const tx = db.transaction('LOCAL_SERVICE_CACHE', 'readwrite');
+        await tx.objectStore('LOCAL_SERVICE_CACHE').put(finalRecord);
+        await tx.done;
+
+        setServices(prev => prev.map(s => s.id === treatment.id ? finalRecord : s));
+        setNotifications(prev => [`Layanan "${treatment.nama_layanan}" berhasil diperbarui.`, ...prev]);
+        setNotificationsCount(n => n + 1);
+        return;
+      } catch (err: any) {
+        console.error("Failed to update service on Supabase:", err);
+        throw err;
+      }
+    } else {
+      try {
+        await safeAddToQueue({ type: 'UPDATE_SERVICE', payload });
+
+        const db = await openSecureDB();
+        const tx = db.transaction('LOCAL_SERVICE_CACHE', 'readwrite');
+        await tx.objectStore('LOCAL_SERVICE_CACHE').put(payload);
+        await tx.done;
+
+        setServices(prev => prev.map(s => s.id === treatment.id ? { ...payload, isPending: true } : s));
+        setNotifications(prev => [`Perubahan layanan "${treatment.nama_layanan}" disimpan secara lokal (offline queue).`, ...prev]);
+        setNotificationsCount(n => n + 1);
+      } catch (err: any) {
+        console.error("Failed to update offline service:", err);
         throw err;
       }
     }
@@ -1854,6 +1922,7 @@ export default function App() {
               <ServiceCatalogView 
                 treatments={treatments} 
                 onAddTreatment={handleAddTreatment} 
+                onUpdateTreatment={handleUpdateTreatment}
                 onDeleteTreatment={handleDeleteTreatment} 
                 userRole={userRole}
               />
@@ -1936,25 +2005,27 @@ export default function App() {
                 >
                   Umum
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setSettingsSubTab('antrean')}
-                  className={`pb-2.5 text-xs transition-colors cursor-pointer border-b-2 -mb-px flex items-center gap-1.5 ${
-                    settingsSubTab === 'antrean'
-                      ? 'border-[#000000] text-[#000000] font-bold'
-                      : 'border-transparent text-zinc-500 font-semibold hover:text-[#000000]'
-                  }`}
-                >
-                  <span>Antrean &amp; Sinkronisasi</span>
-                  {pendingSyncCount > 0 && (
-                    <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#E6E2D3] text-[#000000]">
-                      {pendingSyncCount}
-                    </span>
-                  )}
-                </button>
+                {userRole === 'Owner/Manager' && (
+                  <button
+                    type="button"
+                    onClick={() => setSettingsSubTab('antrean')}
+                    className={`pb-2.5 text-xs transition-colors cursor-pointer border-b-2 -mb-px flex items-center gap-1.5 ${
+                      settingsSubTab === 'antrean'
+                        ? 'border-[#000000] text-[#000000] font-bold'
+                        : 'border-transparent text-zinc-500 font-semibold hover:text-[#000000]'
+                    }`}
+                  >
+                    <span>Antrean &amp; Sinkronisasi</span>
+                    {pendingSyncCount > 0 && (
+                      <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#E6E2D3] text-[#000000]">
+                        {pendingSyncCount}
+                      </span>
+                    )}
+                  </button>
+                )}
               </div>
 
-              {settingsSubTab === 'umum' ? (
+              {settingsSubTab === 'umum' || userRole !== 'Owner/Manager' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                   <div className="lg:col-span-7 space-y-4">
                     <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] space-y-4">

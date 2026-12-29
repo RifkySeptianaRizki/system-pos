@@ -118,7 +118,7 @@ export default function ProductCatalog({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 p-0.5">
           {visibleTreatments.map((treatment) => {
             const inCart = cart.find((item) => item.treatment.id === treatment.id);
             const imgSrc = getServiceDummyImage(treatment.id, treatment.kategori, treatment.nama_layanan);
@@ -132,12 +132,12 @@ export default function ProductCatalog({
                     addToCart(treatment);
                   }
                 }}
-                className={`relative bg-white rounded-[24px] p-2.5 flex flex-col justify-between transition-all duration-150 ${
+                className={`relative bg-white rounded-[22px] p-2.5 flex flex-col justify-between transition-all duration-150 overflow-hidden ${
                   !treatment.availableOffline
                     ? 'border border-[#E5E5E5]/60 select-none opacity-70'
                     : inCart
-                    ? 'ring-2 ring-[#242329] shadow-[0_12px_32px_rgba(0,0,0,0.08)]'
-                    : 'border border-[#EFEFEF] shadow-[0_10px_28px_rgba(0,0,0,0.06)] hover:shadow-[0_14px_34px_rgba(0,0,0,0.10)] cursor-pointer'
+                    ? 'border-2 border-[#000000] shadow-sm'
+                    : 'border border-[#E5E5E5] shadow-xs hover:shadow-md hover:border-zinc-300 cursor-pointer'
                 }`}
               >
                 <div className={treatment.availableOffline ? '' : 'opacity-40'}>
@@ -176,34 +176,34 @@ export default function ProductCatalog({
 
                 {/* Bottom Row: Price (Left) + Dark Pill Action (Right) */}
                 {treatment.availableOffline ? (
-                  <div className="flex items-center justify-between gap-2 mt-3 px-1">
-                    <span className="text-[15px] font-extrabold text-[#000000] tabular-nums whitespace-nowrap">
+                  <div className="flex items-center justify-between gap-1.5 mt-3 px-0.5 min-w-0">
+                    <span className="text-[13px] xl:text-[14px] font-extrabold text-[#000000] tabular-nums whitespace-nowrap truncate min-w-0">
                       Rp {treatment.harga_jual.toLocaleString('id-ID')}
                     </span>
 
                     {inCart ? (
                       <div
                         onClick={(e) => e.stopPropagation()}
-                        className="min-h-[38px] bg-[#242329] text-white rounded-full px-1.5 flex items-center gap-2 shadow-[0_6px_16px_rgba(0,0,0,0.18)]"
+                        className="min-h-[36px] bg-[#000000] text-white rounded-full px-1 flex items-center gap-1 shrink-0"
                       >
                         <button
                           type="button"
                           onClick={() => removeFromCart && removeFromCart(treatment.id)}
                           aria-label={`Kurangi ${treatment.nama_layanan}`}
-                          className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+                          className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
                         >
-                          <Minus className="w-3.5 h-3.5" />
+                          <Minus className="w-3 h-3" />
                         </button>
-                        <span className="text-xs font-bold tabular-nums min-w-[14px] text-center">
+                        <span className="text-[11px] font-bold tabular-nums min-w-[14px] text-center">
                           {inCart.quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => addToCart(treatment)}
                           aria-label={`Tambah ${treatment.nama_layanan}`}
-                          className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
+                          className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition-colors"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Plus className="w-3 h-3" />
                         </button>
                       </div>
                     ) : (
@@ -213,14 +213,14 @@ export default function ProductCatalog({
                           e.stopPropagation();
                           addToCart(treatment);
                         }}
-                        className="min-h-[38px] px-5 rounded-full bg-[#242329] hover:bg-[#000000] text-white font-bold text-xs shadow-[0_6px_16px_rgba(0,0,0,0.18)] transition-all cursor-pointer shrink-0"
+                        className="min-h-[36px] px-3 xl:px-3.5 rounded-full bg-[#000000] hover:bg-zinc-800 text-white font-bold text-[11px] transition-colors cursor-pointer shrink-0"
                       >
                         Tambah
                       </button>
                     )}
                   </div>
                 ) : (
-                  <div className="min-h-[38px] mt-3" />
+                  <div className="min-h-[36px] mt-3" />
                 )}
 
                 {!treatment.availableOffline && (

@@ -466,7 +466,11 @@ export default function POSTerminalView({
     return Array.isArray(offlineQueue) && offlineQueue.some(item => item.type === 'CLOSE_CASH_SHIFT');
   }, [offlineQueue]);
 
-  const isCheckoutDisabled = cart.length === 0 || !isOfflineVerificationSatisfied || hasPendingClose || isCheckingOut;
+  const hasMissingTherapist = useMemo(() => {
+    return therapists.length > 0 && cart.some((item) => !item.therapist_id);
+  }, [cart, therapists.length]);
+
+  const isCheckoutDisabled = cart.length === 0 || hasMissingTherapist || !isOfflineVerificationSatisfied || hasPendingClose || isCheckingOut;
 
   // Cart operations
   const addToCart = (treatment: Treatment) => {
@@ -573,7 +577,7 @@ export default function POSTerminalView({
   };
 
   const handleCheckout = async (): Promise<boolean> => {
-    if (isSubmittingRef.current || cart.length === 0) return false;
+    if (isSubmittingRef.current || cart.length === 0 || hasMissingTherapist) return false;
     isSubmittingRef.current = true;
     setIsCheckingOut(true);
 
@@ -1071,49 +1075,6 @@ export default function POSTerminalView({
   return (
     <div className="flex-1 flex flex-col lg:flex-row gap-4 max-w-full mx-auto w-full overflow-x-clip bg-[#EEEEEE] font-sans relative pb-20 lg:pb-0" id="pos-terminal-view">
       
-      {/* Print stylesheet */}
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @media print {
-          body * {
-            visibility: hidden !important;
-            background: none !important;
-            box-shadow: none !important;
-          }
-          #thermal-receipt-area,
-          #thermal-receipt-area * {
-            visibility: visible !important;
-          }
-          #thermal-receipt-area {
-            position: fixed !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 58mm !important;
-            max-height: none !important;
-            overflow: visible !important;
-            padding: 2mm !important;
-            margin: 0 !important;
-            border: none !important;
-            box-shadow: none !important;
-            background: white !important;
-            font-family: Georgia, serif !important;
-          }
-          #thermal-receipt-area * {
-            color: black !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          #thermal-receipt-area .font-mono,
-          #thermal-receipt-area .font-mono * {
-            font-family: 'Courier New', Courier, monospace !important;
-          }
-          @page {
-            size: 58mm auto;
-            margin: 0;
-          }
-        }
-      `}} />
-
       {/* Hidden File Upload Capturer */}
       <input
         type="file"
@@ -1158,6 +1119,7 @@ export default function POSTerminalView({
             CHECKOUT_V2_ENABLED={CHECKOUT_V2_ENABLED}
             isCheckoutDisabled={isCheckoutDisabled}
             isCheckingOut={isCheckingOut}
+            hasMissingTherapist={hasMissingTherapist}
             hasPendingClose={hasPendingClose}
             requiresOfflineVerification={requiresOfflineVerification}
             offlineVerificationMode={offlineVerificationMode}
@@ -1197,6 +1159,7 @@ export default function POSTerminalView({
                   CHECKOUT_V2_ENABLED={CHECKOUT_V2_ENABLED}
                   isCheckoutDisabled={isCheckoutDisabled}
                   isCheckingOut={isCheckingOut}
+                  hasMissingTherapist={hasMissingTherapist}
                   hasPendingClose={hasPendingClose}
                   requiresOfflineVerification={requiresOfflineVerification}
                   offlineVerificationMode={offlineVerificationMode}

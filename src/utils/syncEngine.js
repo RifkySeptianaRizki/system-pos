@@ -539,7 +539,7 @@ async function doFlushMutationQueue() {
           text: async () => JSON.stringify(error || { message: 'Deleted' })
         };
 
-      } else if (mut.type === 'CREATE_SERVICE') {
+      } else if (mut.type === 'CREATE_SERVICE' || mut.type === 'UPDATE_SERVICE') {
         const query = supabase
           .from('services')
           .upsert({
@@ -547,6 +547,7 @@ async function doFlushMutationQueue() {
             nama_layanan: mut.payload.nama_layanan,
             kategori: mut.payload.kategori,
             harga_jual: mut.payload.harga_jual,
+            duration_minutes: Math.max(1, Number(mut.payload.duration_minutes) || 30),
             description: mut.payload.description || null,
             available_offline: Boolean(mut.payload.available_offline ?? true),
             is_active: Boolean(mut.payload.is_active ?? true)

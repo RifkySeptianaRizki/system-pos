@@ -10,7 +10,8 @@ import {
   ChevronRight,
   CheckCircle2,
   ArrowUpDown,
-  Clock
+  Clock,
+  Pencil
 } from 'lucide-react';
 import { Treatment } from '../types';
 import { getServiceDummyImage, getServiceFallbackSvg } from '../utils/serviceThumbnails';
@@ -18,6 +19,7 @@ import { getServiceDummyImage, getServiceFallbackSvg } from '../utils/serviceThu
 interface ServiceCatalogViewProps {
   treatments: Treatment[];
   onAddTreatment: (treatment: Treatment) => Promise<void> | void;
+  onUpdateTreatment?: (treatment: Treatment) => Promise<void> | void;
   onDeleteTreatment: (id: string) => void;
   userRole?: string;
 }
@@ -28,6 +30,7 @@ const PAGE_SIZE = 9;
 export default function ServiceCatalogView({
   treatments,
   onAddTreatment,
+  onUpdateTreatment,
   onDeleteTreatment,
   userRole,
 }: ServiceCatalogViewProps) {
@@ -39,6 +42,7 @@ export default function ServiceCatalogView({
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [editingTreatment, setEditingTreatment] = useState<Treatment | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -130,14 +134,15 @@ export default function ServiceCatalogView({
     e.preventDefault();
     if (isPriceInvalid) return;
 
-    const newTreatment: Treatment = {
-      id: crypto.randomUUID(),
+    const treatmentPayload: Treatment = {
+      id: editingTreatment ? editingTreatment.id : crypto.randomUUID(),
       nama_layanan: formData.nama_layanan || 'Signature Layanan',
       kategori: formData.kategori,
       harga_jual: Number(formData.harga_jual),
       duration: Number(formData.duration) || 30,
       description: formData.description || 'Layanan barbershop profesional.',
-      availableOffline: true,
+      availableOffline: editingTreatment?.availableOffline ?? true,
+      is_active: editingTreatment?.is_active ?? true,
       icon:
         formData.kategori === 'Hair Cutting' || formData.kategori === 'Hair Care'
           ? 'content_cut'
@@ -149,9 +154,14 @@ export default function ServiceCatalogView({
     try {
       setIsSaving(true);
       setSubmitError(null);
-      await onAddTreatment(newTreatment);
+      if (editingTreatment && onUpdateTreatment) {
+        await onUpdateTreatment(treatmentPayload);
+      } else {
+        await onAddTreatment(treatmentPayload);
+      }
       setIsDrawerOpen(false);
-      setSelectedId(newTreatment.id);
+      setEditingTreatment(null);
+      setSelectedId(treatmentPayload.id);
       setFormData({
         nama_layanan: '',
         kategori: 'Hair Cutting',
@@ -170,6 +180,7 @@ export default function ServiceCatalogView({
   const handleOpenDrawer = () => {
     setSubmitError(null);
     setIsSaving(false);
+    setEditingTreatment(null);
     setFormData({
       nama_layanan: '',
       kategori: activeCategory !== 'Semua' ? activeCategory : 'Hair Cutting',
@@ -177,6 +188,21 @@ export default function ServiceCatalogView({
       duration: 30,
       description: '',
     });
+    setIsDrawerOpen(true);
+  };
+
+  const handleOpenEditDrawer = (treatment: Treatment) => {
+    setSubmitError(null);
+    setIsSaving(false);
+    setEditingTreatment(treatment);
+    setFormData({
+      nama_layanan: treatment.nama_layanan,
+      kategori: treatment.kategori,
+      harga_jual: treatment.harga_jual,
+      duration: treatment.duration || 30,
+      description: treatment.description || '',
+    });
+    setIsDetailModalOpen(false);
     setIsDrawerOpen(true);
   };
 
@@ -469,23 +495,33 @@ export default function ServiceCatalogView({
                 </div>
 
                 {userRole !== 'Terapis' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Hapus layanan "${selectedTreatment.nama_layanan}" dari katalog?`
-                        )
-                      ) {
-                        onDeleteTreatment(selectedTreatment.id);
-                        setSelectedId(null);
-                      }
-                    }}
-                    className="w-full min-h-[44px] px-4 rounded-full border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span>Hapus Layanan</span>
-                  </button>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditDrawer(selectedTreatment)}
+                      className="w-full min-h-[48px] px-4 rounded-full bg-[#000000] hover:bg-zinc-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5 text-[#E6E2D3]" />
+                      <span>Edit Layanan</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Hapus layanan "${selectedTreatment.nama_layanan}" dari katalog?`
+                          )
+                        ) {
+                          onDeleteTreatment(selectedTreatment.id);
+                          setSelectedId(null);
+                        }
+                      }}
+                      className="w-full min-h-[48px] px-4 rounded-full border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -577,29 +613,39 @@ export default function ServiceCatalogView({
 
             <div className="flex gap-2.5 pt-1">
               {userRole !== 'Terapis' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        `Hapus layanan "${selectedTreatment.nama_layanan}" dari katalog?`
-                      )
-                    ) {
-                      onDeleteTreatment(selectedTreatment.id);
-                      setSelectedId(null);
-                      setIsDetailModalOpen(false);
-                    }
-                  }}
-                  className="flex-1 min-h-[44px] px-4 rounded-full border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Hapus</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditDrawer(selectedTreatment)}
+                    className="flex-1 min-h-[48px] px-4 rounded-full bg-[#000000] hover:bg-zinc-800 text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-[#E6E2D3]" />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Hapus layanan "${selectedTreatment.nama_layanan}" dari katalog?`
+                        )
+                      ) {
+                        onDeleteTreatment(selectedTreatment.id);
+                        setSelectedId(null);
+                        setIsDetailModalOpen(false);
+                      }
+                    }}
+                    className="flex-1 min-h-[48px] px-4 rounded-full border border-red-200 bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Hapus</span>
+                  </button>
+                </>
               )}
               <button
                 type="button"
                 onClick={() => setIsDetailModalOpen(false)}
-                className="flex-1 min-h-[44px] px-4 rounded-full bg-[#000000] text-white text-xs font-bold hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="min-h-[48px] px-5 rounded-full bg-[#EEEEEE] text-[#000000] text-xs font-bold hover:bg-zinc-200 transition-colors cursor-pointer"
               >
                 Tutup
               </button>
@@ -620,8 +666,12 @@ export default function ServiceCatalogView({
             {/* Header */}
             <div className="flex justify-between items-center px-6 sm:px-8 py-5 border-b border-[#EEEEEE] bg-white">
               <h2 className="text-base font-bold text-[#000000] flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-[#000000]" />
-                Tambah Layanan Baru
+                {editingTreatment ? (
+                  <Pencil className="w-4 h-4 text-[#000000]" />
+                ) : (
+                  <Sparkles className="w-5 h-5 text-[#000000]" />
+                )}
+                {editingTreatment ? 'Edit Layanan' : 'Tambah Layanan Baru'}
               </h2>
               <button
                 type="button"
@@ -768,13 +818,13 @@ export default function ServiceCatalogView({
                 <button
                   type="submit"
                   disabled={isPriceInvalid || isSaving}
-                  className={`min-h-[44px] px-6 rounded-full font-bold text-xs text-white transition-colors ${
+                  className={`min-h-[48px] px-6 rounded-full font-bold text-xs text-white transition-colors ${
                     isPriceInvalid || isSaving
                       ? 'bg-zinc-200 text-zinc-400 cursor-not-allowed'
                       : 'bg-[#000000] hover:bg-zinc-800 cursor-pointer'
                   }`}
                 >
-                  {isSaving ? 'Menyimpan...' : 'Simpan Layanan'}
+                  {isSaving ? 'Menyimpan...' : editingTreatment ? 'Simpan Perubahan' : 'Simpan Layanan'}
                 </button>
               </div>
             </form>

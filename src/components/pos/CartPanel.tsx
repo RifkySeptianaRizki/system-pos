@@ -22,6 +22,7 @@ interface CartPanelProps {
   CHECKOUT_V2_ENABLED: boolean;
   isCheckoutDisabled: boolean;
   isCheckingOut?: boolean;
+  hasMissingTherapist?: boolean;
   hasPendingClose: boolean;
   requiresOfflineVerification: boolean;
   offlineVerificationMode: 'sender' | 'photo';
@@ -57,6 +58,7 @@ export default function CartPanel({
   CHECKOUT_V2_ENABLED,
   isCheckoutDisabled,
   isCheckingOut = false,
+  hasMissingTherapist = false,
   hasPendingClose,
   requiresOfflineVerification,
   offlineVerificationMode,
@@ -220,9 +222,14 @@ export default function CartPanel({
                       aria-label={`Pilih Kapster untuk ${item.treatment.nama_layanan}`}
                       value={item.therapist_id || ''}
                       onChange={(e) => updateItemTherapist(item.treatment.id, e.target.value)}
-                      className="w-full appearance-none [-webkit-appearance:none] min-h-[48px] text-xs font-semibold bg-white border border-[#E5E5E5] hover:border-zinc-400 focus:border-[#000000] rounded-full pl-9 pr-9 py-2 text-[#000000] focus:outline-none cursor-pointer transition-colors truncate"
+                      style={{ WebkitAppearance: 'none', MozAppearance: 'none' }}
+                      className={`w-full appearance-none bg-none min-h-[48px] text-xs font-semibold rounded-full pl-9 pr-9 py-2 text-[#000000] focus:outline-none cursor-pointer transition-colors truncate border ${
+                        !item.therapist_id
+                          ? 'bg-amber-50/70 border-amber-400 hover:border-amber-500 focus:border-[#000000]'
+                          : 'bg-white border-[#E5E5E5] hover:border-zinc-400 focus:border-[#000000]'
+                      }`}
                     >
-                      <option value="">Pilih Kapster</option>
+                      <option value="">Pilih Kapster *</option>
                       {therapists.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.nama}
@@ -427,6 +434,11 @@ export default function CartPanel({
             <p className="text-center text-[10px] text-[#DC2626] font-bold uppercase tracking-wide mt-2 flex items-center justify-center gap-1">
               <AlertCircle className="w-3.5 h-3.5 text-[#DC2626]" />
               Shift closed pending offline flush.
+            </p>
+          ) : hasMissingTherapist && cart.length > 0 ? (
+            <p className="text-center text-[10px] text-amber-700 font-bold uppercase tracking-wide mt-2 flex items-center justify-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              Pilih kapster untuk semua layanan sebelum checkout.
             </p>
           ) : isCheckoutDisabled && !isCheckingOut && cart.length > 0 ? (
             <p className="text-center text-[10px] text-[#DC2626] font-bold uppercase tracking-wide mt-2">

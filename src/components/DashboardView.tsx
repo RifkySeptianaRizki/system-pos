@@ -319,16 +319,16 @@ export default function DashboardView({
   // 3. Calculate coordinates for combo bar + smooth curve chart
   const lineChartPoints = useMemo(() => {
     if (!hasRevenueData || !activeScaleData || activeScaleData.length === 0) {
-      return { path: '', area: '', points: [], peakIndex: -1, baselineY: 115 };
+      return { path: '', area: '', points: [], peakIndex: -1, baselineY: 146 };
     }
 
     const maxVal = Math.max(...activeScaleData.map(d => d.value), 1);
     const svgWidth = 520;
-    const svgHeight = 145;
+    const svgHeight = 172;
     const paddingLeft = 52;
-    const paddingRight = 18;
-    const paddingTop = 26;
-    const paddingBottom = 24;
+    const paddingRight = 28;
+    const paddingTop = 48;
+    const paddingBottom = 26;
 
     const chartWidth = svgWidth - paddingLeft - paddingRight;
     const chartHeight = svgHeight - paddingTop - paddingBottom;
@@ -494,7 +494,7 @@ export default function DashboardView({
       desc: `Sistem sedang offline atau terdapat ${queueCount} transaksi antrean lokal menunggu konektivitas pulih.`
     },
     CRITICAL: {
-      bg: 'bg-red-50 border-red-200 border-l-rose-500 text-rose-950',
+      bg: 'bg-red-50 border-red-200 border-l-red-500 text-red-950',
       icon: <ShieldAlert className="w-5 h-5 text-red-600 animate-bounce" />,
       title: 'Butuh Tindakan SRE',
       desc: 'Terdapat transaksi gagal (Quarantined / DLQ) yang membutuhkan perhatian Administrator sistem.'
@@ -730,9 +730,9 @@ export default function DashboardView({
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-6 my-auto py-2">
+            <div className="flex flex-col items-center gap-5 my-auto py-1 w-full">
               {/* Semi-Circular Arc Gauge */}
-              <div className="relative w-44 h-28 flex items-end justify-center shrink-0">
+              <div className="relative w-44 h-24 flex items-end justify-center shrink-0">
                 <svg viewBox="0 0 200 115" className="w-full h-full overflow-visible">
                   <defs>
                     <linearGradient id="feninaGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -760,7 +760,7 @@ export default function DashboardView({
                   />
                 </svg>
 
-                <div className="absolute bottom-1 inset-x-0 text-center pointer-events-none">
+                <div className="absolute bottom-0.5 inset-x-0 text-center pointer-events-none">
                   <div className="text-3xl font-extrabold text-[#000000] tracking-tight tabular-nums leading-none">
                     {paymentBreakdown.dominant.pct}%
                   </div>
@@ -771,34 +771,32 @@ export default function DashboardView({
               </div>
 
               {/* Breakdown Legend */}
-              <div className="w-full flex-1 space-y-3">
+              <div className="w-full space-y-2.5">
                 {paymentBreakdown.rows.map((row) => (
-                  <div key={row.key} className="flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                  <div key={row.key} className="grid grid-cols-[minmax(0,1fr)_88px_40px] items-center gap-2.5 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
                       <span
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: row.color }}
                       />
                       <span className="font-semibold text-zinc-700 truncate">{row.label}</span>
                     </div>
-                    <div className="flex items-center gap-2.5 shrink-0">
-                      <div className="w-16 h-1.5 rounded-full bg-[#EEEEEE] overflow-hidden hidden sm:block">
-                        <div
-                          className="h-full rounded-full transition-all duration-300"
-                          style={{ width: `${row.pct}%`, backgroundColor: row.color }}
-                        />
-                      </div>
-                      <span className="font-bold tabular-nums tabular-nums text-[#000000] w-9 text-right">
-                        {row.pct}%
-                      </span>
+                    <div className="w-full h-1.5 rounded-full bg-[#EEEEEE] overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{ width: `${row.pct}%`, backgroundColor: row.color }}
+                      />
                     </div>
+                    <span className="font-bold tabular-nums text-[#000000] text-right">
+                      {row.pct}%
+                    </span>
                   </div>
                 ))}
 
                 {/* Membership mini strip */}
-                <div className="pt-3 mt-2 border-t border-[#EEEEEE] flex items-center justify-between text-[11px] text-zinc-500">
+                <div className="pt-2.5 mt-1 border-t border-[#EEEEEE] flex items-center justify-between gap-2 text-[11px] text-zinc-500">
                   <span className="font-medium">Member Terdaftar</span>
-                  <span className="font-bold text-[#000000] tabular-nums">
+                  <span className="font-bold text-[#000000] tabular-nums whitespace-nowrap">
                     {membershipTierCounts.Platinum + membershipTierCounts.Gold + membershipTierCounts.Silver} Pelanggan
                   </span>
                 </div>
@@ -850,9 +848,9 @@ export default function DashboardView({
               </div>
             </div>
 
-            <div className="flex-1 w-full min-h-[190px] flex flex-col justify-center relative">
+            <div className="flex-1 w-full min-h-[205px] flex flex-col justify-center relative">
               {hasRevenueData ? (
-                <svg viewBox="0 0 520 145" className="w-full h-full overflow-visible">
+                <svg viewBox="0 0 520 172" className="w-full h-full overflow-visible">
                   <defs>
                     <linearGradient id="feninaAreaGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#E6E2D3" stopOpacity="0.65" />
@@ -862,13 +860,13 @@ export default function DashboardView({
 
                   {/* Horizontal Dashed Gridlines */}
                   {[0, 0.5, 1].map((ratio, idx) => {
-                    const y = 26 + ratio * 95;
+                    const y = 48 + ratio * 98;
                     return (
                       <g key={idx}>
                         <line
                           x1="52"
                           y1={y}
-                          x2="502"
+                          x2="492"
                           y2={y}
                           stroke="#EEEEEE"
                           strokeWidth="1"
@@ -933,10 +931,10 @@ export default function DashboardView({
 
                         {/* Always-visible Peak Callout OR Hover Callout */}
                         <foreignObject
-                          x={Math.min(410, Math.max(48, p.x - 46))}
-                          y={Math.max(0, p.y - 38)}
+                          x={Math.min(404, Math.max(48, p.x - 46))}
+                          y={Math.max(2, p.y - 42)}
                           width="92"
-                          height="32"
+                          height="34"
                           className={`pointer-events-none transition-opacity duration-150 overflow-visible ${
                             isPeak ? 'opacity-100' : 'opacity-0 group-hover/dot:opacity-100'
                           }`}
@@ -957,7 +955,7 @@ export default function DashboardView({
                       <text
                         key={idx}
                         x={p.x}
-                        y="138"
+                        y="164"
                         textAnchor="middle"
                         fill="#71717A"
                         className="text-[9px] font-semibold"

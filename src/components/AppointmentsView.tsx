@@ -642,7 +642,7 @@ export default function AppointmentsView({
                             style={{ top: `${app.top}px`, minHeight: `${app.height}px` }}
                             className={`absolute left-[8px] right-[8px] px-3 py-2 rounded-2xl text-left overflow-visible flex flex-col justify-center gap-0.5 cursor-pointer transition-all hover:shadow-sm ${
                               app.isConflict
-                                ? 'bg-red-50 border-2 border-rose-500 z-30 ring-4 ring-rose-100'
+                                ? 'bg-red-50 border-2 border-red-500 z-30 ring-4 ring-red-100'
                                 : app.isDashed
                                 ? 'bg-[#EEEEEE]/80 border border-dashed border-[#000000] opacity-75'
                                 : `${catStyle.bg} border ${catStyle.border} border-l-[3px] ${catStyle.borderLeft}`
@@ -650,10 +650,10 @@ export default function AppointmentsView({
                           >
                             {/* Conflict Tooltip */}
                             {app.isConflict && activeTooltip === app.id && (
-                              <div className="absolute -top-[64px] left-1/2 -translate-x-1/2 w-[240px] bg-rose-600 text-white rounded-xl shadow-lg p-3 flex items-start gap-2 z-50 pointer-events-none text-left">
+                              <div className="absolute -top-[64px] left-1/2 -translate-x-1/2 w-[240px] bg-red-600 text-white rounded-xl shadow-lg p-3 flex items-start gap-2 z-50 pointer-events-none text-left">
                                 <AlertTriangle className="w-4 h-4 text-white flex-shrink-0 mt-0.5" />
                                 <span className="text-[10px] font-bold leading-snug">Bentrok: Kapster {therapist.nama} sudah memiliki jadwal di jam ini.</span>
-                                <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-rose-600 rotate-45" />
+                                <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-red-600 rotate-45" />
                               </div>
                             )}
                             <div className="min-w-0">
@@ -713,7 +713,7 @@ export default function AppointmentsView({
 
                 {/* Conflict banner warning */}
                 {conflictDetection.isConflict && (
-                  <div className="bg-red-50 border border-rose-300 p-4 rounded-xl text-rose-950 font-bold flex flex-col gap-1.5">
+                  <div className="bg-red-50 border border-red-300 p-4 rounded-xl text-red-950 font-bold flex flex-col gap-1.5">
                     <span className="flex items-center gap-1.5 text-red-700 text-[10px] uppercase tracking-widest font-bold">
                       <AlertTriangle className="w-4 h-4 text-red-600" />
                       Tabrakan Overlap Terdeteksi!

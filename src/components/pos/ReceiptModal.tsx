@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle, FileText, Phone, Instagram, MapPin, Sparkle, Heart, Wallet, RotateCcw, Lock, AlertCircle, MessageCircle } from 'lucide-react';
+import { CheckCircle, FileText, Lock, AlertCircle, MessageCircle } from 'lucide-react';
 import { CartItem, Customer, Discount, CashShift } from '../../types';
 
 function normalizeWhatsAppNumber(raw: string): string {
@@ -76,6 +76,22 @@ export default function ReceiptModal({
   const [ownerIdentifier, setOwnerIdentifier] = React.useState<string>('');
   const [ownerPassword, setOwnerPassword] = React.useState<string>('');
   const [waPhone, setWaPhone] = React.useState<string>('');
+  const [paperSize, setPaperSize] = React.useState<'58mm' | '80mm'>(() => {
+    try {
+      return localStorage.getItem('fenina_receipt_paper_size') === '80mm' ? '80mm' : '58mm';
+    } catch {
+      return '58mm';
+    }
+  });
+
+  const handlePaperSizeChange = (size: '58mm' | '80mm') => {
+    setPaperSize(size);
+    try {
+      localStorage.setItem('fenina_receipt_paper_size', size);
+    } catch {
+      // Ignore storage errors in private mode
+    }
+  };
 
   React.useEffect(() => {
     if (isOpen) {
@@ -99,6 +115,8 @@ export default function ReceiptModal({
   const cashPaidVal = customCashPaid ? parseFloat(customCashPaid) : grandTotal;
   const cashPaid = paymentMethod === 'Cash' ? (isNaN(cashPaidVal) ? grandTotal : cashPaidVal) : grandTotal;
   const changeAmount = Math.max(0, cashPaid - grandTotal);
+  const totalQty = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const paymentMethodLabel = paymentMethod === 'Cash' ? 'Cash' : paymentMethod;
 
   const handleShareWhatsApp = () => {
     const itemsLines = cart.map((item) => {
@@ -147,7 +165,7 @@ export default function ReceiptModal({
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-5 font-sans">
-      {/* Thermal 58mm Print Stylesheet (works from POS & Transaction History) */}
+      {/* Thermal 58mm / 80mm Print Stylesheet (works from POS & Transaction History) */}
       <style dangerouslySetInnerHTML={{
         __html: `
         @media print {
@@ -164,15 +182,15 @@ export default function ReceiptModal({
             position: fixed !important;
             left: 0 !important;
             top: 0 !important;
-            width: 58mm !important;
+            width: ${paperSize} !important;
             max-height: none !important;
             overflow: visible !important;
-            padding: 2mm !important;
+            padding: ${paperSize === '80mm' ? '3mm' : '2mm'} !important;
             margin: 0 !important;
             border: none !important;
             box-shadow: none !important;
             background: white !important;
-            font-family: Georgia, serif !important;
+            font-family: Arial, Helvetica, sans-serif !important;
           }
           #thermal-receipt-area * {
             color: black !important;
@@ -184,7 +202,7 @@ export default function ReceiptModal({
             font-family: 'Courier New', Courier, monospace !important;
           }
           @page {
-            size: 58mm auto;
+            size: ${paperSize} auto;
             margin: 0;
           }
         }
@@ -237,217 +255,158 @@ export default function ReceiptModal({
         {/* Modal Body: Left Receipt Preview | Right Controls */}
         <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 md:grid-cols-12">
           
-          {/* LEFT: Thermal Receipt Preview Tray */}
+          {/* LEFT: Clean Modern Thermal Receipt Preview */}
           <div className="md:col-span-5 bg-[#EEEEEE]/70 p-5 flex justify-center items-start border-b md:border-b-0 md:border-r border-[#E5E5E5]">
             <div
               id="thermal-receipt-area"
-              className="w-[240px] bg-white border border-zinc-200 rounded-2xl shadow-sm text-zinc-950 p-3.5 select-all relative overflow-hidden"
-              style={{ fontFamily: 'Georgia, serif' }}
+              className={`${paperSize === '80mm' ? 'w-[285px]' : 'w-[240px]'} bg-white border border-zinc-200 rounded-2xl shadow-sm text-[#000000] px-4 py-5 select-all relative overflow-hidden transition-all duration-200 font-sans`}
             >
-              {/* Header */}
-              <div className="flex flex-col items-center mb-2">
+              {/* Header (Centered Logo & Store Info) */}
+              <div className="flex flex-col items-center text-center">
                 <img
                   src="/fenina-logo.webp"
                   alt="Fenina Barbershop"
-                  className="w-10 h-10 rounded-lg object-contain mb-1 grayscale contrast-200"
+                  className="w-11 h-11 rounded-xl object-contain mb-2 grayscale contrast-200"
                 />
-                <h1 className="text-[12px] font-bold text-center uppercase tracking-[0.08em] text-black font-serif leading-tight mt-1">
-                  FENINA BARBERSHOP
+                <h1 className="text-[13px] font-bold text-[#000000] tracking-tight leading-tight">
+                  Fenina Barbershop
                 </h1>
-                
-                <div className="w-full flex items-center justify-center my-1.5 opacity-80">
-                  <div className="h-[0.5px] bg-black flex-1" />
-                  <div className="mx-1 text-[8px] text-black">✦</div>
-                  <div className="h-[0.5px] bg-black flex-1" />
-                </div>
-
-                <div className="w-full text-[7.5px] text-black leading-relaxed text-center space-y-0.5">
-                  <div className="flex items-center justify-center gap-1">
-                    <Phone className="w-2.5 h-2.5 shrink-0 text-black" />
-                    <span>+62 812 8114 7726</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-1">
-                    <Instagram className="w-2.5 h-2.5 shrink-0 text-black" />
-                    <span>@FENINABARBERSHOP</span>
-                  </div>
-                  <div className="flex items-center justify-center gap-0.5 px-1 mt-0.5">
-                    <MapPin className="w-2.5 h-2.5 shrink-0 text-black mt-0.5 self-start" />
-                    <span className="leading-tight text-black">
-                      Jalan Hollywood Boulevard Ruko, Jl. Rodeo Drive No.27 Blok B6, Mekarmukti, Cikarang Utara, Bekasi 17530
-                    </span>
-                  </div>
-                </div>
-
-                <div className="w-full h-[0.5px] bg-black my-2 opacity-60" />
-                <p className="text-[9px] font-bold tracking-[0.2em] text-black font-serif my-0.5">
-                  NOTA KASIR
+                <p className="text-[9px] text-zinc-600 leading-snug mt-1 px-1">
+                  Jl. Rodeo Drive No.27 Blok B6, Mekarmukti, Cikarang Utara, Bekasi 17530
+                </p>
+                <p className="text-[9px] text-zinc-600 mt-0.5 tabular-nums">
+                  No. Telp 0812-8114-7726
+                </p>
+                <p className="text-[9px] text-zinc-600">
+                  @feninabarbershop
                 </p>
               </div>
 
-              {/* Metadata Section */}
-              <div className="w-full border-t border-b border-zinc-900 py-1.5 my-2 space-y-0.5 text-[8.5px] font-mono text-zinc-900">
-                <div className="flex w-full">
-                  <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>No. Nota</span>
-                  <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                  <span className="font-bold whitespace-nowrap">{receiptNumber}</span>
+              <div className="border-t border-dashed border-zinc-300 my-3" />
+
+              {/* 2-Column Metadata (Clean, No Heavy Borders) */}
+              <div className="flex justify-between items-start gap-2 text-[9px] text-zinc-700 leading-relaxed">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="tabular-nums font-medium text-[#000000]">{formattedDate}</div>
+                  <div className="tabular-nums">{formattedTime}</div>
+                  <div className="font-mono font-bold text-[#000000] pt-0.5">{receiptNumber}</div>
                 </div>
-                <div className="flex w-full">
-                  <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Tanggal</span>
-                  <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                  <span>{formattedDate}</span>
+                <div className="space-y-0.5 text-right min-w-0">
+                  <div className="font-semibold text-[#000000] truncate">{kasirName}</div>
+                  <div className="truncate max-w-[125px] ml-auto">{currentCustomerName}</div>
+                  <div className="text-[8px] text-zinc-500">
+                    {isOnline ? 'Cloud Synced' : 'Lokal (Offline)'}
+                    {!isOnline && paymentMethod !== 'Cash'
+                      ? ` · ${offlineVerificationMode === 'photo' ? 'JPEG' : senderName}`
+                      : ''}
+                  </div>
                 </div>
-                <div className="flex w-full">
-                  <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Jam</span>
-                  <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                  <span>{formattedTime}</span>
+              </div>
+
+              <div className="border-t border-dashed border-zinc-300 my-3" />
+
+              {/* Numbered Items List */}
+              <div className="space-y-2.5 text-[10px]">
+                {cart.map((item, idx) => (
+                  <div key={item.treatment.id} className="space-y-0.5">
+                    <div className="font-bold text-[#000000] leading-snug">
+                      {idx + 1}. {item.treatment.nama_layanan}
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2 pl-3 text-[9px] text-zinc-600">
+                      <div className="min-w-0">
+                        <span className="tabular-nums">
+                          {item.quantity} × {item.treatment.harga_jual.toLocaleString('id-ID')}
+                        </span>
+                        {item.therapist_name && (
+                          <span className="block text-[8.5px] text-zinc-500">
+                            Kapster: {item.therapist_name}
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-semibold text-[#000000] tabular-nums whitespace-nowrap">
+                        Rp {(item.treatment.harga_jual * item.quantity).toLocaleString('id-ID')}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-dashed border-zinc-300 my-3" />
+
+              {/* Summary & Payment Totals */}
+              <div className="space-y-1 text-[9.5px] text-zinc-700">
+                <div className="text-zinc-600 tabular-nums pb-1">
+                  Total QTY : <span className="font-semibold text-[#000000]">{totalQty}</span>
                 </div>
-                <div className="flex w-full">
-                  <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Kasir</span>
-                  <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                  <span className="font-bold">{kasirName}</span>
+                <div className="flex justify-between items-center">
+                  <span>Sub Total</span>
+                  <span className="tabular-nums text-[#000000]">
+                    Rp {subtotal.toLocaleString('id-ID')}
+                  </span>
                 </div>
-                <div className="flex w-full">
-                  <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Pelanggan</span>
-                  <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                  <span className="font-bold break-all" style={{ maxWidth: '138px' }}>{currentCustomerName}</span>
-                </div>
-                <div className="flex w-full">
-                  <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Status</span>
-                  <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                  <span className="font-bold">{isOnline ? 'CLOUD SYNCED' : 'TERCATAT LOKAL'}</span>
-                </div>
-                <div className="flex w-full">
-                  <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Metode</span>
-                  <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                  <span className="font-bold">{paymentMethod}</span>
-                </div>
-                {!isOnline && paymentMethod !== 'Cash' && (
-                  <div className="flex w-full">
-                    <span className="inline-block" style={{ width: '72px', flexShrink: 0 }}>Verif.</span>
-                    <span className="inline-block text-center" style={{ width: '10px', flexShrink: 0 }}>:</span>
-                    <span className="font-medium">
-                      {offlineVerificationMode === 'photo' ? 'JPEG OK' : senderName}
+                {discountAmount > 0 && activeDiscount && (
+                  <div className="flex justify-between items-center">
+                    <span>Diskon ({activeDiscount.nama})</span>
+                    <span className="tabular-nums text-[#000000]">
+                      - Rp {discountAmount.toLocaleString('id-ID')}
                     </span>
                   </div>
                 )}
-              </div>
-
-              {/* Items Table */}
-              <table className="w-full border-collapse font-mono text-[8px] text-zinc-900 mt-2">
-                <thead>
-                  <tr className="border-t border-b border-zinc-900 font-bold">
-                    <th className="text-left py-1 font-bold" style={{ width: '105px', paddingLeft: '1px' }}>LAYANAN</th>
-                    <th className="border-l border-zinc-300 border-dotted text-center py-1 font-bold" style={{ width: '25px' }}>QTY</th>
-                    <th className="border-l border-zinc-300 border-dotted text-center py-1 font-bold" style={{ width: '40px' }}>HARGA</th>
-                    <th className="border-l border-zinc-300 border-dotted text-right py-1 pr-1 font-bold" style={{ width: '50px' }}>SUBTOTAL</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200">
-                  {cart.map((item, idx) => (
-                    <tr key={item.treatment.id} className={idx % 2 === 1 ? 'bg-zinc-50' : ''}>
-                      <td className="py-1 text-left align-top" style={{ width: '105px', paddingLeft: '1px' }}>
-                        <div className="flex items-start gap-1 pr-0.5">
-                          <Sparkle className="w-2 h-2 text-zinc-700 shrink-0 mt-0.5" />
-                          <div className="min-w-0">
-                            <span className="leading-tight break-words font-medium block">{item.treatment.nama_layanan}</span>
-                            {item.therapist_name && (
-                              <span className="text-[7px] text-zinc-600 block leading-tight">
-                                Kapster: {item.therapist_name}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="border-l border-zinc-300 border-dotted text-center align-middle font-bold" style={{ width: '25px' }}>
-                        {item.quantity}
-                      </td>
-                      <td className="border-l border-zinc-300 border-dotted text-center align-middle text-zinc-700" style={{ width: '40px' }}>
-                        {(item.treatment.harga_jual / 1000).toFixed(0)}.000
-                      </td>
-                      <td className="border-l border-zinc-300 border-dotted text-right pr-1 align-middle font-bold" style={{ width: '50px' }}>
-                        {((item.treatment.harga_jual * item.quantity) / 1000).toFixed(0)}.000
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {/* Totals */}
-              <div className="border-t border-zinc-900 mt-1 pt-1.5 space-y-1 text-[8.5px] font-mono">
-                <div className="flex justify-between items-center text-zinc-700">
-                  <span>SUBTOTAL</span>
-                  <span className="font-medium text-zinc-900">Rp {subtotal.toLocaleString('id-ID')}</span>
+                <div className="flex justify-between items-center pt-1 text-[11px] font-extrabold text-[#000000]">
+                  <span>Total</span>
+                  <span className="tabular-nums">Rp {grandTotal.toLocaleString('id-ID')}</span>
                 </div>
-                {discountAmount > 0 && activeDiscount && (
-                  <div className="flex justify-between items-center text-zinc-700">
-                    <span>DISKON ({activeDiscount.nama})</span>
-                    <span className="font-bold text-zinc-950">- Rp {discountAmount.toLocaleString('id-ID')}</span>
-                  </div>
-                )}
-                <div className="border-t border-zinc-900 border-double pt-1.5 mt-1 text-[10px] font-bold flex justify-between items-center text-zinc-950 font-serif">
-                  <span>TOTAL</span>
-                  <span>Rp {grandTotal.toLocaleString('id-ID')}</span>
-                </div>
-              </div>
-
-              {/* Payment Info */}
-              <div className="border-t border-zinc-900 border-dotted mt-2 pt-1.5 space-y-1 text-[8.5px] font-mono text-zinc-700">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-1">
-                    <Wallet className="w-2.5 h-2.5 text-zinc-800" />
-                    <span>{paymentMethod === 'Cash' ? 'Tunai (Cash)' : paymentMethod}</span>
-                  </div>
-                  <span className="font-medium text-zinc-900">Rp {cashPaid.toLocaleString('id-ID')}</span>
+                <div className="flex justify-between items-center pt-0.5">
+                  <span>Bayar ({paymentMethodLabel})</span>
+                  <span className="tabular-nums text-[#000000]">
+                    Rp {cashPaid.toLocaleString('id-ID')}
+                  </span>
                 </div>
                 {paymentMethod === 'Cash' && (
                   <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-1">
-                      <RotateCcw className="w-2.5 h-2.5 text-zinc-800" />
-                      <span>Kembalian</span>
-                    </div>
-                    <span className="font-bold text-zinc-950">Rp {changeAmount.toLocaleString('id-ID')}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Footer */}
-              <div className="border-t border-zinc-900 border-dotted mt-3 pt-2 text-center text-[7.5px] text-zinc-650 space-y-1.5">
-                <div className="flex flex-col items-center">
-                  <p className="font-serif italic text-[10px] font-bold text-zinc-900 leading-none">Terima Kasih</p>
-                  <p className="text-[8px] font-semibold text-zinc-700 leading-tight">Atas Kunjungan Anda!</p>
-                  <Heart className="w-2 h-2 text-zinc-900 fill-zinc-900 mt-0.5" />
-                </div>
-                <div className="text-[7.5px] leading-tight space-y-0.5 pt-0.5 border-t border-zinc-200 border-dotted font-serif">
-                  <p className="font-medium text-black">Follow Instagram: @feninabarbershop</p>
-                  <p className="font-medium text-black">WA: +62 812 8114 7726</p>
-                </div>
-                <div className="flex justify-center text-[10px] text-black font-serif pt-0.5">✦</div>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT: Clean Action Controls (No-scroll on Tablet/Desktop) */}
-          <div className="md:col-span-7 p-6 flex flex-col justify-between gap-5 no-print bg-white">
-            <div className="space-y-4">
-              {/* Total Highlight Strip */}
-              <div className="bg-[#000000] text-white rounded-2xl p-4 flex items-center justify-between gap-3">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#E6E2D3] block">Total Bayar</span>
-                  <span className="text-xl font-extrabold font-mono">Rp {grandTotal.toLocaleString('id-ID')}</span>
-                </div>
-                {paymentMethod === 'Cash' && (
-                  <div className="text-right">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 block">Kembalian</span>
-                    <span className="text-base font-extrabold font-mono text-[#E6E2D3]">
+                    <span>Kembali</span>
+                    <span className="tabular-nums font-semibold text-[#000000]">
                       Rp {changeAmount.toLocaleString('id-ID')}
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* Cash Received Input */}
+              <div className="border-t border-dashed border-zinc-300 my-3" />
+
+              {/* Footer */}
+              <div className="text-center space-y-1 text-[9px] text-zinc-600 pt-0.5">
+                <p className="font-bold text-[#000000] text-[10px]">
+                  Terima Kasih Atas Kunjungan Anda
+                </p>
+                <p>Instagram: @feninabarbershop</p>
+                <p className="tabular-nums">WA: +62 812 8114 7726</p>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: Balanced Action Controls */}
+          <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4 no-print bg-white">
+            <div className="space-y-4">
+              {/* Total Highlight Strip */}
+              <div className="bg-[#000000] text-white rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#E6E2D3] block">Total Bayar</span>
+                  <span className="text-xl font-extrabold tabular-nums">Rp {grandTotal.toLocaleString('id-ID')}</span>
+                </div>
+                {paymentMethod === 'Cash' && (
+                  <div className="text-right">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-400 block">Kembalian</span>
+                    <span className="text-base font-extrabold tabular-nums text-[#E6E2D3]">
+                      Rp {changeAmount.toLocaleString('id-ID')}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Cash Received Card */}
               {paymentMethod === 'Cash' && (
-                <div className="space-y-2">
+                <div className="bg-[#F7F7F7] border border-[#EEEEEE] rounded-2xl p-4 space-y-2.5">
                   <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
                     Uang Diterima (Tunai)
                   </label>
@@ -458,7 +417,7 @@ export default function ReceiptModal({
                       value={customCashPaid}
                       onChange={(e) => setCustomCashPaid(e.target.value)}
                       placeholder={grandTotal.toString()}
-                      className="w-full min-h-[48px] text-sm py-2.5 pl-10 pr-4 rounded-2xl border border-[#E5E5E5] bg-[#EEEEEE]/60 focus:bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-bold font-mono"
+                      className="w-full min-h-[46px] text-sm py-2 pl-10 pr-4 rounded-xl border border-[#E5E5E5] bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-bold tabular-nums"
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -469,7 +428,7 @@ export default function ReceiptModal({
                           key={suggestedVal}
                           type="button"
                           onClick={() => setCustomCashPaid(suggestedVal.toString())}
-                          className="min-h-[38px] px-3.5 text-xs font-bold bg-[#EEEEEE] text-[#000000] rounded-full hover:bg-[#E6E2D3] transition-colors cursor-pointer font-mono"
+                          className="min-h-[36px] px-3.5 text-xs font-bold bg-white border border-[#E5E5E5] text-[#000000] rounded-full hover:bg-[#E6E2D3] transition-colors cursor-pointer tabular-nums"
                         >
                           Rp {suggestedVal.toLocaleString('id-ID')}
                         </button>
@@ -478,67 +437,90 @@ export default function ReceiptModal({
                 </div>
               )}
 
-              {/* WhatsApp Share (Compact 1-Row Input + Button) */}
-              <div className="space-y-2">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
-                  Kirim Struk via WhatsApp
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="tel"
-                    value={waPhone}
-                    onChange={(e) => setWaPhone(e.target.value)}
-                    placeholder="No. WA (opsional, mis. 0812...)"
-                    className="flex-1 min-w-0 min-h-[48px] text-xs px-4 py-2.5 rounded-full border border-[#E5E5E5] bg-[#EEEEEE]/60 focus:bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-semibold"
-                  />
+              {/* Kirim WA & Cetak Struk Card */}
+              <div className="bg-[#F7F7F7] border border-[#EEEEEE] rounded-2xl p-4 space-y-3.5">
+                <div className="space-y-2">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
+                    Kirim Struk via WhatsApp
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="tel"
+                      value={waPhone}
+                      onChange={(e) => setWaPhone(e.target.value)}
+                      placeholder="No. WA (opsional, mis. 0812...)"
+                      className="flex-1 min-w-0 min-h-[46px] text-xs px-4 py-2 rounded-full border border-[#E5E5E5] bg-white focus:outline-none focus:border-[#000000] text-[#000000] font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleShareWhatsApp}
+                      className="min-h-[46px] px-5 bg-[#E6E2D3] text-[#000000] hover:bg-[#DCD7C5] font-extrabold text-xs uppercase tracking-wider rounded-full cursor-pointer flex items-center gap-2 transition-colors flex-shrink-0"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>Kirim WA</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border-t border-[#E5E5E5] pt-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                      Ukuran Kertas Thermal
+                    </span>
+                    <div className="inline-flex items-center bg-white p-1 rounded-full border border-[#E5E5E5]">
+                      {(['58mm', '80mm'] as const).map((size) => (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => handlePaperSizeChange(size)}
+                          className={`min-h-[34px] px-3.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                            paperSize === size
+                              ? 'bg-[#000000] text-white'
+                              : 'text-zinc-600 hover:text-[#000000]'
+                          }`}
+                        >
+                          {size}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    onClick={handleShareWhatsApp}
-                    className="min-h-[48px] px-5 bg-[#E6E2D3] text-[#000000] hover:bg-[#DCD7C5] font-extrabold text-xs uppercase tracking-wider rounded-full cursor-pointer flex items-center gap-2 transition-colors flex-shrink-0"
+                    onClick={() => window.print()}
+                    className="w-full min-h-[48px] bg-[#000000] text-white font-bold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-zinc-800 cursor-pointer flex justify-center items-center gap-2 transition-colors"
                   >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Kirim WA</span>
+                    <FileText className="w-4 h-4" />
+                    <span>Cetak Struk ({paperSize})</span>
                   </button>
                 </div>
-              </div>
-
-              {/* Primary Action Buttons */}
-              <div className="space-y-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="w-full min-h-[50px] bg-[#000000] text-white font-bold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-zinc-800 cursor-pointer flex justify-center items-center gap-2 transition-colors"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Cetak Struk</span>
-                </button>
               </div>
             </div>
 
             {/* Bottom Completion & Void Actions */}
             <div className="pt-3 border-t border-[#EEEEEE] space-y-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full min-h-[48px] bg-[#E6E2D3] text-[#000000] font-extrabold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-[#DCD7C5] cursor-pointer transition-colors"
-              >
-                Selesai
-              </button>
-
-              {!isVoided && (
-              <div>
               {!showVoidInput ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setVoidError?.('');
-                    setShowVoidInput(true);
-                  }}
-                  className="w-full min-h-[46px] bg-red-600 text-white hover:bg-red-700 font-bold uppercase tracking-wider text-xs rounded-full transition-colors cursor-pointer flex items-center justify-center gap-2"
-                >
-                  {!canDirectVoid && <Lock className="w-3.5 h-3.5" />}
-                  <span>{canDirectVoid ? 'Void / Batalkan Transaksi' : 'Void Transaksi (Otorisasi Owner)'}</span>
-                </button>
+                <div className={`grid gap-2.5 ${!isVoided ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="w-full min-h-[48px] bg-[#E6E2D3] text-[#000000] font-extrabold uppercase tracking-wider text-xs px-4 rounded-full hover:bg-[#DCD7C5] cursor-pointer transition-colors"
+                  >
+                    Selesai
+                  </button>
+                  {!isVoided && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVoidError?.('');
+                        setShowVoidInput(true);
+                      }}
+                      className="w-full min-h-[48px] bg-red-50 border border-red-200 text-red-600 hover:bg-red-600 hover:text-white font-bold uppercase tracking-wider text-xs px-4 rounded-full transition-colors cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      {!canDirectVoid && <Lock className="w-3.5 h-3.5" />}
+                      <span>{canDirectVoid ? 'Void Transaksi' : 'Void (Owner)'}</span>
+                    </button>
+                  )}
+                </div>
               ) : (
                 <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl p-3.5 space-y-2.5 text-left">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-red-600 flex items-center gap-1.5">
@@ -609,8 +591,6 @@ export default function ReceiptModal({
                   </div>
                 </div>
               )}
-              </div>
-            )}
             </div>
           </div>
 
