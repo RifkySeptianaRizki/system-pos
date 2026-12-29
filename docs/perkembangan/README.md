@@ -24,6 +24,7 @@ Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari reposito
 | Tahap 9        | `e50aa70` | Fix **double-tap tombol bayar** di `3G Slow` (*idempotent lock* & loading state) + polish rasio Metode Pembayaran ([09-fix-double-checkout-idempotency.md](09-fix-double-checkout-idempotency.md))                                                                                  |  [x]   |
 | Tahap 10       | `13211b4` | Redesign **Pelanggan**, **Staf & Kapster**, **Katalog Layanan**, **Antrean Walk-in**, **Janji Temu**, **Pengaturan**, tipografi `tabular-nums`, & fix sync `PGRST204` ([10-ui-redesign-and-customer-sync-fix.md](10-ui-redesign-and-customer-sync-fix.md))                          |  [x]   |
 | Tahap 11       | `0f7e299` | **Quick Wins:** Edit Layanan di Katalog, sembunyikan `QueueInspector` dari Kasir, hapus sisa warna pink, kunci `audit_logs` append-only, toggle struk `58mm`/`80mm`, wajib pilih Kapster, & polish POS/Dashboard ([11-quick-wins-and-ui-polish.md](11-quick-wins-and-ui-polish.md)) |  [x]   |
+| Tahap 12       | `7be8ebb` | **Diskon Manual & Tip Kapster:** Input diskon `Rp`/`%` + catatan & tip kapster (non-omset), modal ringkas, UI keranjang ramping (`Bayar Sekarang`), migrasi SQL trigger, tampil di struk/WA/riwayat, & fix JSDoc ([12-manual-discount-and-tip.md](12-manual-discount-and-tip.md)) |  [x]   |
 
 ---
 
@@ -44,6 +45,7 @@ Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari reposito
 - **Pilih Kapster per Item & Papan Antrean Walk-in (`3ffaa47`):** Dropdown kapster per item keranjang tersimpan ke `transaction_items.therapist_id` & tercetak di struk, plus papan antrean walk-in dengan aksi 1-klik **Masuk Kasir**.
 - **Layout Responsif Tablet Android & Kirim Struk WhatsApp (`061e953`, `e82b611`):** Redesign Bento-grid, sidebar ramping, floating navbar, katalog POS `3×3` tablet dengan keranjang sticky & bottom sheet, touch target ramah sentuh (`>= 44–48px`), serta kirim struk digital via `wa.me`.
 - **Riwayat Transaksi & Laporan Komisi Kapster + CSV (`6a0853d`, `5447365`):** Halaman tabel Riwayat Transaksi (pagination, cetak ulang, WA, Void Owner) serta kartu **Rekap Komisi Kapster** di Dashboard Owner dengan rate komisi fleksibel dan ekspor CSV (UTF-8 BOM).
+- **Diskon Manual (`Rp`/`%`) & Tip Kapster (`7be8ebb`):** 2 pill ringkas + modal terpisah di keranjang POS untuk input diskon manual + catatan dan tip kapster non-omset, UI keranjang & `PaymentSelector` lebih ramping (`Bayar Sekarang`), migrasi trigger `20261229000002_add_manual_discount_and_tip.sql`, tampilan struk/WA, badge di Riwayat Transaksi, serta fix JSDoc `ts(2339)` di `storageEngine.js`.
 
 ---
 

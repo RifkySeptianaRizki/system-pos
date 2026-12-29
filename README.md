@@ -87,6 +87,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 | Commit 9 (`e50aa70`) | Selesai | Fix **double-tap tombol bayar** (*idempotent lock* & loading state) + polish rasio Metode Pembayaran |
 | Commit 10 (`13211b4`) | Selesai | Redesign **Pelanggan**, **Staf & Kapster**, **Katalog Layanan**, **Antrean Walk-in**, **Janji Temu**, **Pengaturan**, & fix sync `PGRST204` |
 | Commit 11 (`0f7e299`) | Selesai | **Quick Wins:** Edit Layanan di Katalog, sembunyikan `QueueInspector` dari Kasir, hapus sisa warna pink, kunci `audit_logs` append-only, toggle struk `58mm`/`80mm`, wajib pilih Kapster, & polish POS/Dashboard |
+| Commit 12 (`7be8ebb`) | Selesai | **Diskon Manual & Tip Kapster:** Input diskon `Rp`/`%` + catatan & tip kapster (non-omset), modal ringkas, keranjang ramping (`Bayar Sekarang`), migrasi SQL trigger, & struk/WA/riwayat |
 
 ---
 
@@ -112,6 +113,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 5. **Dashboard Bento 4-Card & Laporan Komisi Kapster + CSV (`5447365`):** Redesign Dashboard Owner (4 KPI card + pill `Sync Sehat` di header, semi-circle gauge metode bayar, combo chart pendapatan, dark card operasional) dan kartu `KapsterCommissionCard.tsx` untuk menghitung omset & estimasi komisi per kapster lengkap dengan ekspor CSV (UTF-8 BOM).
 6. **Penyeragaman Halaman Manajemen, Katalog `3×3`, & Kursi Kapster Carousel (`13211b4`):** Redesign halaman **Pelanggan**, **Staf & Kapster**, **Katalog Layanan** (`3×3` + sticky inspector / modal layar kecil), **Antrean Walk-in** (Spotlight Carousel maks. 5 kartu GPU-composited + tabel antrean), **Janji Temu**, **Pengaturan**, serta penyeragaman tipografi angka `tabular-nums`.
 7. **Edit Layanan, Toggle Kertas Struk `58mm`/`80mm` & Struk Modern (`0f7e299`):** Menambahkan aksi Edit Layanan di Katalog (online & offline sync), toggle ukuran kertas thermal `58mm` / `80mm`, serta pembaruan tata letak struk thermal bernomor yang lebih ringkas dan rapi.
+8. **Diskon Manual (`Rp`/`%`) & Tip Kapster (`7be8ebb`):** Menambahkan 2 pill ringkas + modal input terpisah di keranjang POS untuk diskon manual (nominal/`%` + catatan) dan tip kapster terpisah dari omset (`20261229000002_add_manual_discount_and_tip.sql`), merampingkan keranjang & `PaymentSelector` (`Bayar Sekarang`), rincian di struk thermal/WA, badge di Riwayat Transaksi, serta fix JSDoc `ts(2339)` di `storageEngine.js`.
 
 ---
 
@@ -159,6 +161,7 @@ Buka **Supabase Dashboard → SQL Editor**, lalu jalankan secara berurutan:
 3. `supabase/migrations/20261223000002_add_therapist_id_to_transaction_items.sql` *(kolom `therapist_id` pada `transaction_items`)*
 4. `supabase/migrations/20261228000001_fix_audit_log_operator_fk.sql` *(perbaikan trigger `audit_logs` untuk shared terminal)*
 5. `supabase/migrations/20261229000001_lock_audit_logs_append_only.sql` *(penguncian tabel `audit_logs` agar strictly append-only)*
+6. `supabase/migrations/20261229000002_add_manual_discount_and_tip.sql` *(kolom & trigger diskon manual `Rp`/`%` dan tip kapster non-omset)*
 
 ### 4. Deploy Edge Function `authenticate`
 Pastikan Edge Function `authenticate` sudah ter-deploy ke project Supabase kamu agar login berbasis database + session token berjalan normal:
