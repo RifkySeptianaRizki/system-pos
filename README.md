@@ -86,6 +86,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 | Commit 8 (`5447365`) | Selesai | **Rekap Komisi Kapster + Unduh CSV**, redesign Dashboard Bento 4-Card, & penyeragaman desain tabel |
 | Commit 9 (`e50aa70`) | Selesai | Fix **double-tap tombol bayar** (*idempotent lock* & loading state) + polish rasio Metode Pembayaran |
 | Commit 10 (`13211b4`) | Selesai | Redesign **Pelanggan**, **Staf & Kapster**, **Katalog Layanan**, **Antrean Walk-in**, **Janji Temu**, **Pengaturan**, & fix sync `PGRST204` |
+| Commit 11 (`0f7e299`) | Selesai | **Quick Wins:** Edit Layanan di Katalog, sembunyikan `QueueInspector` dari Kasir, hapus sisa warna pink, kunci `audit_logs` append-only, toggle struk `58mm`/`80mm`, wajib pilih Kapster, & polish POS/Dashboard |
 
 ---
 
@@ -98,6 +99,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 5. **Bug FK `audit_logs` & Status `Voided` Kembali ke `Draft` (`6a0853d`):** Menambahkan migrasi `20261228000001_fix_audit_log_operator_fk.sql` untuk menangani operator shared-terminal, memperbaiki payload Walk-in (`customer_id: null`), dan mencegah `syncEngine.js` / `src/sw.js` menimpa transaksi yang sudah `Voided`.
 6. **Bug Double-Tap Tombol Bayar di Jaringan Lambat (`e50aa70`):** Sebelumnya mengetuk tombol bayar berulang kali saat `3G Slow` memicu nota duplikat (terbukti 29 nota kembar dalam 4,2 detik dengan `session_id` berbeda). Diperbaiki dengan guard sinkron `isSubmittingRef`, state loading `Memproses Pembayaran...`, dan `txId`/`sessionId` idempotent per sesi keranjang + pelepasan lock di blok `finally` bila gagal, serta perbaikan format persentase **Metode Pembayaran** di Dashboard.
 7. **Error Sync Pelanggan `PGRST204`, Dropdown Terpotong & Timezone Janji Temu (`13211b4`):** Menghapus field `email` yang tidak ada di skema tabel `customers` Supabase pada `syncEngine.js`, mengubah menu aksi tabel ke posisi `fixed`, serta memperbaiki `appointmentTs` agar dibangun dari waktu lokal WIB (tidak bergeser +7 jam).
+8. **Keamanan `audit_logs`, Akses `QueueInspector`, Validasi Kapster & Overflow UI (`0f7e299`):** Mengunci tabel `audit_logs` agar strictly *append-only* (`20261229000001_lock_audit_logs_append_only.sql`), menyembunyikan `QueueInspector` dari Kasir, menghapus sisa warna pink/rose, mewajibkan pilihan Kapster sebelum checkout, serta memperbaiki overflow kartu POS tablet, kartu Metode Pembayaran, dan chart Aktivitas Pendapatan.
 
 ---
 
@@ -109,6 +111,7 @@ Riwayat pengembangan bertahap per commit terdokumentasi lengkap di [docs/perkemb
 4. **Halaman Riwayat Transaksi (`6a0853d`, `5447365`):** Tabel terpadu dengan pencarian, filter tanggal WIB & status, pagination (`10 / 25 / 50 / Semua`), cetak ulang struk, kirim ulang WhatsApp, dan aksi Void berotorisasi Owner.
 5. **Dashboard Bento 4-Card & Laporan Komisi Kapster + CSV (`5447365`):** Redesign Dashboard Owner (4 KPI card + pill `Sync Sehat` di header, semi-circle gauge metode bayar, combo chart pendapatan, dark card operasional) dan kartu `KapsterCommissionCard.tsx` untuk menghitung omset & estimasi komisi per kapster lengkap dengan ekspor CSV (UTF-8 BOM).
 6. **Penyeragaman Halaman Manajemen, Katalog `3×3`, & Kursi Kapster Carousel (`13211b4`):** Redesign halaman **Pelanggan**, **Staf & Kapster**, **Katalog Layanan** (`3×3` + sticky inspector / modal layar kecil), **Antrean Walk-in** (Spotlight Carousel maks. 5 kartu GPU-composited + tabel antrean), **Janji Temu**, **Pengaturan**, serta penyeragaman tipografi angka `tabular-nums`.
+7. **Edit Layanan, Toggle Kertas Struk `58mm`/`80mm` & Struk Modern (`0f7e299`):** Menambahkan aksi Edit Layanan di Katalog (online & offline sync), toggle ukuran kertas thermal `58mm` / `80mm`, serta pembaruan tata letak struk thermal bernomor yang lebih ringkas dan rapi.
 
 ---
 
@@ -155,6 +158,7 @@ Buka **Supabase Dashboard → SQL Editor**, lalu jalankan secara berurutan:
 2. `supabase/migrations/20261223000001_fix_qty_and_shift_tracking.sql` *(perbaikan kalkulasi `price * quantity` & pelacakan `shift_id`)*
 3. `supabase/migrations/20261223000002_add_therapist_id_to_transaction_items.sql` *(kolom `therapist_id` pada `transaction_items`)*
 4. `supabase/migrations/20261228000001_fix_audit_log_operator_fk.sql` *(perbaikan trigger `audit_logs` untuk shared terminal)*
+5. `supabase/migrations/20261229000001_lock_audit_logs_append_only.sql` *(penguncian tabel `audit_logs` agar strictly append-only)*
 
 ### 4. Deploy Edge Function `authenticate`
 Pastikan Edge Function `authenticate` sudah ter-deploy ke project Supabase kamu agar login berbasis database + session token berjalan normal:

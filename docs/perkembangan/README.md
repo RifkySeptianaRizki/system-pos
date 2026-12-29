@@ -23,6 +23,7 @@ Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari reposito
 | Tahap 8        | `5447365` | **Rekap Komisi Kapster + Unduh CSV**, redesign Dashboard Bento 4-Card, & penyeragaman desain tabel ([08-kapster-commission-and-dashboard-redesign.md](08-kapster-commission-and-dashboard-redesign.md))                       |  [x]   |
 | Tahap 9        | `e50aa70` | Fix **double-tap tombol bayar** di `3G Slow` (*idempotent lock* & loading state) + polish rasio Metode Pembayaran ([09-fix-double-checkout-idempotency.md](09-fix-double-checkout-idempotency.md))                             |  [x]   |
 | Tahap 10       | `13211b4` | Redesign **Pelanggan**, **Staf & Kapster**, **Katalog Layanan**, **Antrean Walk-in**, **Janji Temu**, **Pengaturan**, tipografi `tabular-nums`, & fix sync `PGRST204` ([10-ui-redesign-and-customer-sync-fix.md](10-ui-redesign-and-customer-sync-fix.md)) |  [x]   |
+| Tahap 11       | `0f7e299` | **Quick Wins:** Edit Layanan di Katalog, sembunyikan `QueueInspector` dari Kasir, hapus sisa warna pink, kunci `audit_logs` append-only, toggle struk `58mm`/`80mm`, wajib pilih Kapster, & polish POS/Dashboard ([11-quick-wins-and-ui-polish.md](11-quick-wins-and-ui-polish.md)) |  [x]   |
 
 ---
 
@@ -33,6 +34,7 @@ Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari reposito
 - **Bug `audit_logs_performed_by_fkey` & Overwrite Status `Voided` (`6a0853d`):** Membuat migrasi `20261228000001_fix_audit_log_operator_fk.sql`, memperbaiki checkout pelanggan Walk-in (`customer_id: null`), dan mencegah `syncEngine.js` / `src/sw.js` menimpa status `Voided` kembali ke `Draft`.
 - **Bug Double-Tap Tombol Bayar di Jaringan Lambat (`e50aa70`):** Menambahkan guard sinkron `isSubmittingRef`, state loading `isCheckingOut`, dan `txId`/`sessionId` idempotent per sesi keranjang pada `POSTerminalView.tsx` & `CartPanel.tsx` sehingga ketukan ganda di `3G Slow` selalu menghasilkan tepat 1 nota (terbukti dari +29 nota duplikat menjadi +1 nota) dan tombol otomatis terbuka kembali jika gagal.
 - **Error Sync Pelanggan `PGRST204` & Timezone Janji Temu (`13211b4`):** Menghapus field `email` yang tidak ada di skema tabel `customers` Supabase pada `syncEngine.js`, memperbaiki dropdown aksi tabel agar tidak terpotong `overflow-x-auto`, serta membangun `appointmentTs` dari waktu lokal WIB agar tidak bergeser +7 jam.
+- **Keamanan `audit_logs`, Akses `QueueInspector`, & Overflow UI Tablet (`0f7e299`):** Mengunci tabel `audit_logs` menjadi *append-only* (`20261229000001_lock_audit_logs_append_only.sql`), menyembunyikan `QueueInspector` dari akun Kasir, menghapus seluruh sisa warna pink/rose, mewajibkan pemilihan Kapster sebelum checkout, serta memperbaiki overflow pada kartu POS tablet, kartu Metode Pembayaran, dan chart Aktivitas Pendapatan.
 
 ---
 
@@ -58,7 +60,7 @@ Transformasi sistem Point of Sale (POS) offline-first berbasis PWA dari reposito
 
 1. Clone repositori fork (`git clone https://github.com/RifkySeptianaRizki/system-pos.git`) dan install dependency (`npm install`).
 2. Buat file `.env.local` berisi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` milik project Supabase kamu *(jangan pernah di-commit)*.
-3. Jalankan `supabase/schema.sql` beserta 3 file migrasi terbaru (`20261223000001`, `20261223000002`, `20261228000001`) di Supabase SQL Editor, lalu deploy Edge Function `authenticate`.
+3. Jalankan `supabase/schema.sql` beserta file migrasi terbaru (`20261223000001`, `20261223000002`, `20261228000001`, `20261229000001`) di Supabase SQL Editor, lalu deploy Edge Function `authenticate`.
 4. Jalankan `npm run dev` dan buka `http://localhost:3000`.
 
 ---
