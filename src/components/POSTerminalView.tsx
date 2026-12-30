@@ -152,6 +152,7 @@ export default function POSTerminalView({
   const [startingCashInput, setStartingCashInput] = useState('');
   const [operatorNameInput, setOperatorNameInput] = useState('');
   const [actualCashInput, setActualCashInput] = useState('');
+  const [shiftExpensesTotal, setShiftExpensesTotal] = useState(0);
   const [isCloseShiftModalOpen, setIsCloseShiftModalOpen] = useState(false);
 
   // Restore activeShift from IndexedDB
@@ -216,13 +217,24 @@ export default function POSTerminalView({
               .reduce((sum, item) => sum + (Number(item.metadata?.total_amount) || 0), 0)
           : 0;
 
+        // Fetch Petty Cash (cash_expenses) for this shift gracefully
+        let expensesSum = 0;
+        try {
+          const { data: expRows, error: expErr } = await supabase
+            .from('cash_expenses')
+            .select('amount')
+            .eq('shift_id', activeShift.id);
+          if (!expErr && Array.isArray(expRows)) {
+            expensesSum = expRows.reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
+          }
+        } catch {
+          expensesSum = 0;
+        }
+        setShiftExpensesTotal(expensesSum);
+
         const mergedShift: CashShift = {
           ...(data as CashShift),
-          expected_cash: Math.max(
-            startingCash + onlineCashSum + offlineCashSum,
-            Number(data.expected_cash) || 0,
-            Number(activeShift.expected_cash) || 0
-          )
+          expected_cash: Math.max(0, startingCash + onlineCashSum + offlineCashSum - expensesSum)
         };
         setActiveShift(mergedShift);
         await saveActiveShift(mergedShift);
@@ -235,6 +247,16 @@ export default function POSTerminalView({
   useEffect(() => {
     if (!isAuthReady) return;
     fetchCashShifts();
+  }, [isAuthReady, activeShift?.id, isOnline]);
+
+  useEffect(() => {
+    const onShiftUpdated = () => {
+      if (isAuthReady && activeShift?.id && isOnline) {
+        fetchCashShifts();
+      }
+    };
+    window.addEventListener('fenina-shift-updated', onShiftUpdated);
+    return () => window.removeEventListener('fenina-shift-updated', onShiftUpdated);
   }, [isAuthReady, activeShift?.id, isOnline]);
 
   const isOperatorNameValid = operatorNameInput.trim().length >= 3;
@@ -295,6 +317,7 @@ export default function POSTerminalView({
     const actualCash = parseFloat(actualCashInput);
     const startingCash = Number(activeShift.starting_cash) || 0;
     let onlineCashSum = 0;
+    let expensesSum = shiftExpensesTotal;
 
     if (isOnline) {
       try {
@@ -309,6 +332,14 @@ export default function POSTerminalView({
           onlineCashSum = shiftTxs
             .filter((t: any) => String(t.payment_method || '').toLowerCase() === 'cash')
             .reduce((sum: number, t: any) => sum + (Number(t.total_amount) || 0), 0);
+        }
+
+        const { data: expRows, error: expErr } = await supabase
+          .from('cash_expenses')
+          .select('amount')
+          .eq('shift_id', activeShift.id);
+        if (!expErr && Array.isArray(expRows)) {
+          expensesSum = expRows.reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
         }
       } catch (err) {
         console.warn('Failed to fetch shift transactions for expected_cash:', err);
@@ -325,10 +356,9 @@ export default function POSTerminalView({
           .reduce((sum, item) => sum + (Number(item.metadata?.total_amount) || 0), 0)
       : 0;
 
-    const expectedCash = Math.max(
-      startingCash + onlineCashSum + offlineCashSum,
-      Number(activeShift.expected_cash) || startingCash
-    );
+    const expectedCash = isOnline
+      ? Math.max(0, startingCash + onlineCashSum + offlineCashSum - expensesSum)
+      : Math.max(0, (Number(activeShift.expected_cash) || startingCash) - expensesSum);
 
     const payload = {
       id: activeShift.id,
@@ -366,6 +396,7 @@ export default function POSTerminalView({
     setActiveShift(null);
     setOperatorNameInput('');
     setActualCashInput('');
+    setShiftExpensesTotal(0);
     setIsCloseShiftModalOpen(false);
 
     if (typeof window !== 'undefined') {
@@ -1338,9 +1369,57 @@ export default function POSTerminalView({
               <Banknote className="w-5 h-5 text-[#000000]" />
               Tutup Shift Harian
             </h3>
-            <p className="text-xs text-zinc-500 font-semibold mb-5">
+            <p className="text-xs text-zinc-500 font-semibold mb-4">
               Masukkan jumlah uang tunai fisik riil di dalam laci kasir saat ini untuk mengakhiri sesi.
             </p>
+
+            {activeShift && (
+              <div className="bg-[#F7F7F7] border border-[#EEEEEE] rounded-2xl p-3.5 mb-4 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between text-zinc-500">
+                  <span>Modal Awal</span>
+                  <span className="font-semibold text-[#000000] tabular-nums">
+                    Rp {(Number(activeShift.starting_cash) || 0).toLocaleString('id-ID')}
+                  </span>
+                </div>
+                {shiftExpensesTotal > 0 && (
+                  <div className="flex items-center justify-between text-red-600">
+                    <span>Kas Keluar (Petty Cash)</span>
+                    <span className="font-semibold tabular-nums">
+                      -Rp {shiftExpensesTotal.toLocaleString('id-ID')}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between pt-1.5 border-t border-[#E5E5E5] font-bold text-[#000000]">
+                  <span>Expected Cash</span>
+                  <span className="tabular-nums">
+                    Rp {(Number(activeShift.expected_cash) || 0).toLocaleString('id-ID')}
+                  </span>
+                </div>
+                {actualCashInput !== '' && !Number.isNaN(Number(actualCashInput)) && (() => {
+                  const diff = Number(actualCashInput) - (Number(activeShift.expected_cash) || 0);
+                  return (
+                    <div className="flex items-center justify-between text-[11px] font-bold pt-0.5">
+                      <span className="text-zinc-500">Selisih (Variance)</span>
+                      <span
+                        className={`tabular-nums ${
+                          Math.round(diff) === 0
+                            ? 'text-emerald-700'
+                            : diff < 0
+                              ? 'text-red-600'
+                              : 'text-amber-700'
+                        }`}
+                      >
+                        {Math.round(diff) === 0
+                          ? 'Pas · Rp 0'
+                          : diff < 0
+                            ? `-Rp ${Math.abs(diff).toLocaleString('id-ID')}`
+                            : `+Rp ${diff.toLocaleString('id-ID')}`}
+                      </span>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
 
             <div className="space-y-2 text-left mb-6">
               <label className="text-[10px] font-bold uppercase tracking-wider text-[#000000]">Saldo Fisik Kas Riil</label>

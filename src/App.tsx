@@ -1811,6 +1811,7 @@ export default function App() {
                   safeModeViewModel={safeModeViewModel}
                   isOnline={isOnline}
                   isAuthReady={isAuthReady}
+                  currentUserId={currentUser?.id}
                   therapists={therapists}
                   hybridRevenue={hybridRevenue}
                 />

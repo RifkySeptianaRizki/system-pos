@@ -173,6 +173,23 @@ export interface CashShift {
   created_at?: string;
 }
 
+export type CashExpenseCategory =
+  | 'Operasional'
+  | 'Perlengkapan'
+  | 'Transport'
+  | 'Konsumsi'
+  | 'Lainnya';
+
+export interface CashExpense {
+  id: string;
+  shift_id: string;        // FK → cash_shifts.id
+  amount: number;
+  category: CashExpenseCategory;
+  note?: string | null;
+  recorded_by?: string | null;
+  created_at?: string;
+}
+
 // -------------------------------------------------------------------------
 // SystemUser / Staff — Sourced from users table
 // -------------------------------------------------------------------------

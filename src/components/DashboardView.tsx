@@ -27,6 +27,7 @@ import {
 import { safeAddToQueue, clearActiveShift } from '../utils/storageEngine';
 import { Therapist } from '../types';
 import KapsterCommissionCard from './KapsterCommissionCard';
+import ShiftHistoryPettyCashCard from './ShiftHistoryPettyCashCard';
 
 interface DashboardViewProps {
   userRole: 'Owner/Manager' | 'Kasir/Front Desk' | 'Terapis';
@@ -74,6 +75,7 @@ interface DashboardViewProps {
   };
   isOnline?: boolean;
   isAuthReady?: boolean;
+  currentUserId?: string;
   therapists?: Therapist[];
   hybridRevenue?: {
     finalRevenueSeries: Array<{ date: string; total: number }>;
@@ -137,6 +139,7 @@ export default function DashboardView({
   },
   isOnline = true,
   isAuthReady = true,
+  currentUserId,
   therapists = [],
   hybridRevenue = {
     finalRevenueSeries: [],
@@ -1175,6 +1178,15 @@ export default function DashboardView({
           therapists={therapists}
           isOnline={isOnline}
           isAuthReady={isAuthReady}
+        />
+      )}
+
+      {/* ────────────────── 5. SHIFT CASH HISTORY & PETTY CASH (OWNER ONLY) ────────────────── */}
+      {userRole === 'Owner/Manager' && (
+        <ShiftHistoryPettyCashCard
+          isOnline={isOnline}
+          isAuthReady={isAuthReady}
+          currentUserId={currentUserId}
         />
       )}
 

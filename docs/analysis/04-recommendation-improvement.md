@@ -33,11 +33,11 @@ Perkiraan waktu: **S** = 1-2 hari, **M** = 3-5 hari, **L** = 1-2 minggu.
 
 ### Tahap 3: Pengembangan Lanjutan
 
-| Fitur / Perbaikan | Ukuran | Manfaat |
-| :--- | :--- | :--- |
-| Banyak cabang (*multi-outlet*) | L | Siap jika nanti buka cabang baru. |
-| Analitik jam sibuk dan pelanggan balik lagi | M | Bantu atur jadwal masuk kapster. |
-| QRIS dinamis otomatis | L | Tidak perlu cek mutasi manual. |
+| Fitur / Perbaikan                           | Ukuran | Manfaat                           |
+| :------------------------------------------ | :----- | :-------------------------------- |
+| Banyak cabang (*multi-outlet*)              | L      | Siap jika nanti buka cabang baru. |
+| Analitik jam sibuk dan pelanggan balik lagi | M      | Bantu atur jadwal masuk kapster.  |
+| QRIS dinamis otomatis                       | L      | Tidak perlu cek mutasi manual.    |
 
 ### Disederhanakan atau Ditunda
 - **Diagnostik teknis yang rumit:** disederhanakan saja jadi status sinkron biasa.
