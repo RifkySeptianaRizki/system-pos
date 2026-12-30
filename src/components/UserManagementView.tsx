@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { FidelityAnnotation } from '../design-system/fidelity';
 import {
   Plus,
   Search,
@@ -312,12 +313,19 @@ export default function UserManagementView({
         {/* Left Header Block */}
         <div className="xl:col-span-3 flex flex-col justify-between gap-4 py-1">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight leading-tight">
+            <h2 className="text-2xl font-extrabold text-[#121212] tracking-tight leading-tight">
               Staf &amp; Kapster
             </h2>
-            <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">
-              Kelola akun operator sistem, hak akses RBAC, dan daftar kapster Fenina Barbershop.
+            <p className="text-xs text-[#6F6A63] mt-1.5 leading-relaxed">
+              Kelola akun operator sistem, hak akses RBAC, dan daftar kapster Cakepin Barbershop.
             </p>
+            <FidelityAnnotation
+              epic="E1/E2"
+              screen="M-08/W-04"
+              lowfiLabel="RBAC Owner vs Kasir · Master Kapster & Override Komisi · Fase 2: F2-3"
+              midfiNote="Owner mengelola akun kasir (PIN offline), daftar kapster, dan tarif komisi default/override. Aplikasi mandiri kapster berada di Fase 2 (F2-3)."
+              className="mt-2.5"
+            />
           </div>
 
           <button
@@ -932,7 +940,7 @@ export default function UserManagementView({
                       required
                       value={formData.email}
                       onChange={handleInputChange}
-                      placeholder="budi@fenina.com"
+                      placeholder="staf@cakepin.id"
                       className="w-full min-h-[44px] pl-10 pr-4 py-2.5 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors"
                     />
                   </div>
@@ -1043,7 +1051,7 @@ export default function UserManagementView({
                 <p className="text-xs font-medium text-zinc-500">
                   {editingTherapist
                     ? 'Ubah nama kapster yang tampil pada Terminal POS, jadwal booking, dan struk.'
-                    : 'Daftarkan kapster baru untuk penjadwalan layanan Fenina Barbershop.'}
+                    : 'Daftarkan kapster baru untuk penjadwalan layanan Cakepin Barbershop.'}
                 </p>
 
                 {/* Nama Lengkap */}

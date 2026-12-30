@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Treatment } from '../types';
 import { getServiceDummyImage, getServiceFallbackSvg } from '../utils/serviceThumbnails';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 interface ServiceCatalogViewProps {
   treatments: Treatment[];
@@ -216,12 +217,19 @@ export default function ServiceCatalogView({
       {/* ── Top Header (matching Plinth Product Library) ── */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight">
+          <h2 className="text-2xl font-extrabold text-[#121212] tracking-tight">
             Katalog Layanan
           </h2>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-[#6F6A63] mt-0.5">
             {treatments.length} layanan terdaftar, {activeCount} aktif &amp; siap digunakan di Terminal POS.
           </p>
+          <FidelityAnnotation
+            epic="E2"
+            screen="M-08/W-04"
+            lowfiLabel="Master treatments (Nama, Kategori, Harga, Durasi) · Fase 2: F2-2 Stok Ritel"
+            midfiNote="Perubahan master layanan di Web Owner otomatis disinkronkan ke perangkat kasir. Pengelolaan stok ritel/pomade berada di Fase 2 (F2-2)."
+            className="mt-2"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -327,7 +335,7 @@ export default function ServiceCatalogView({
                     }`}
                   >
                     <div>
-                      <div className="relative aspect-[4/3] w-full rounded-[18px] overflow-hidden bg-[#F4F4F5] mb-3">
+                      <div className="fidelity-media-slot relative aspect-[4/3] w-full rounded-[18px] overflow-hidden bg-[#F6F1EA] mb-3" data-slot-label="FOTO LAYANAN">
                         <img
                           src={imgSrc}
                           alt={treatment.nama_layanan}
@@ -421,7 +429,7 @@ export default function ServiceCatalogView({
           {selectedTreatment ? (
             <div className="bg-white border border-[#E5E5E5] rounded-3xl p-5 space-y-5">
               {/* Preview Image */}
-              <div className="aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#EEEEEE]">
+              <div className="fidelity-media-slot aspect-[4/3] w-full rounded-2xl overflow-hidden bg-[#F6F1EA]" data-slot-label="PREVIEW LAYANAN">
                 <img
                   src={getServiceDummyImage(
                     selectedTreatment.id,
@@ -554,7 +562,7 @@ export default function ServiceCatalogView({
               </button>
             </div>
 
-            <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden bg-[#EEEEEE]">
+            <div className="fidelity-media-slot aspect-[16/10] w-full rounded-2xl overflow-hidden bg-[#F6F1EA]" data-slot-label="PREVIEW LAYANAN">
               <img
                 src={getServiceDummyImage(
                   selectedTreatment.id,

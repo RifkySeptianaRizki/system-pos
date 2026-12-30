@@ -103,6 +103,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { openDB } from 'idb';
 import App from './App.tsx';
+import { FidelityProvider } from './design-system/fidelity';
 import './index.css';
 
 // 1. Configure the QueryClient with offlineFirst networkMode
@@ -171,7 +172,9 @@ createRoot(document.getElementById('root')!).render(
         maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days cache validity
       }}
     >
-      <App />
+      <FidelityProvider>
+        <App />
+      </FidelityProvider>
     </PersistQueryClientProvider>
   </StrictMode>,
 );

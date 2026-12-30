@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
+import { FidelityAnnotation } from '../../design-system/fidelity';
 
 interface CustomerSelectorProps {
   isOpen: boolean;
@@ -32,15 +33,22 @@ export default function CustomerSelector({
       <div className="absolute inset-0 bg-black/50 backdrop-blur-md" onClick={handleSkipCapture} />
       
       {/* Modal Container */}
-      <div className="relative bg-white text-[#000000] max-w-sm w-full rounded-3xl p-6 shadow-premium-lg border border-[#EEEEEE] anim-zoom-in space-y-4">
+      <div className="relative bg-white text-[#121212] max-w-sm w-full rounded-3xl p-6 shadow-premium-lg border border-[#E4DDD3] anim-zoom-in space-y-4">
         
         {/* Title */}
         <div className="text-center">
-          <h3 className="text-sm font-bold text-[#000000]">Tautkan Pelanggan</h3>
-          <p className="text-[10px] text-zinc-500 font-semibold mt-1">
-            Simpan data pelanggan untuk akumulasi poin loyalitas transaksi ini.
+          <h3 className="text-sm font-bold text-[#121212]">Tautkan Pelanggan</h3>
+          <p className="text-[10px] text-[#6F6A63] font-semibold mt-1">
+            Simpan nama &amp; nomor HP pelanggan untuk riwayat kunjungan (sesuai persetujuan UU PDP).
           </p>
         </div>
+
+        <FidelityAnnotation
+          epic="E8"
+          screen="M-06"
+          lowfiLabel="Tautkan Pelanggan Opsional · Privasi UU PDP"
+          midfiNote="Pencatatan data pelanggan pasca-checkout bersifat opsional dan tunduk pada persetujuan privasi UU PDP."
+        />
         
         {/* Error Alert */}
         {captureError && (

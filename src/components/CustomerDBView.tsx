@@ -18,6 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Customer } from '../types';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 interface CustomerDBViewProps {
   customers: Customer[];
@@ -265,12 +266,19 @@ export default function CustomerDBView({
         {/* Left Header Block */}
         <div className="xl:col-span-3 flex flex-col justify-between gap-4 py-1">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight leading-tight">
+            <h2 className="text-2xl font-extrabold text-[#121212] tracking-tight leading-tight">
               Daftar Pelanggan
             </h2>
-            <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">
-              Ringkasan data pelanggan, riwayat kunjungan, dan loyalitas member Fenina Barbershop.
+            <p className="text-xs text-[#6F6A63] mt-1.5 leading-relaxed">
+              Ringkasan data pelanggan, riwayat kunjungan, dan persetujuan privasi UU PDP Cakepin Barbershop.
             </p>
+            <FidelityAnnotation
+              epic="E8"
+              screen="M-06/W-04"
+              lowfiLabel="Cari Nama/HP Offline · UU PDP Consent + Anonimisasi · Fase 2: F2-4"
+              midfiNote="MVP mencakup profil pelanggan, kunjungan terakhir, persetujuan pdp_consent, & anonimisasi UU PDP (anonymized_at). Poin/membership lanjutan termasuk Fase 2 (F2-4)."
+              className="mt-2.5"
+            />
           </div>
 
           {canEditCustomer ? (
@@ -754,7 +762,7 @@ export default function CustomerDBView({
 
                 {/* Catatan Internal */}
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold text-[#000000] uppercase tracking-wider">
+                  <label className="block text-[11px] font-bold text-[#121212] uppercase tracking-wider">
                     Catatan Internal
                   </label>
                   <textarea
@@ -762,10 +770,24 @@ export default function CustomerDBView({
                     rows={3}
                     value={formData.notes}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-3 bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] rounded-xl text-xs font-semibold text-[#000000] focus:outline-none focus:border-[#000000] transition-colors resize-none placeholder:text-zinc-400"
+                    className="w-full px-4 py-3 bg-[#F6F1EA]/70 focus:bg-white border border-[#E4DDD3] rounded-xl text-xs font-semibold text-[#121212] focus:outline-none focus:border-[#121212] transition-colors resize-none placeholder:text-[#9C958D]"
                     placeholder="Catatan gaya rambut atau preferensi pelanggan..."
                   />
                 </div>
+
+                {/* Persetujuan Privasi UU PDP */}
+                <label className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-[#F6F1EA] border border-[#E4DDD3] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    required
+                    className="mt-0.5 w-4 h-4 rounded accent-[#6E8874] cursor-pointer shrink-0"
+                  />
+                  <span className="text-[11px] text-[#4A4640] leading-relaxed">
+                    <strong className="text-[#121212] block">Persetujuan Privasi (UU PDP)</strong>
+                    Pelanggan menyetujui pencatatan nama, nomor HP, dan riwayat kunjungan untuk layanan Cakepin Barbershop serta berhak meminta anonimisasi data kapan saja.
+                  </span>
+                </label>
               </div>
 
               {/* Drawer Footer */}

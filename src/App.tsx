@@ -29,8 +29,23 @@ import {
   Search,
   PanelLeftClose,
   PanelLeftOpen,
-  Receipt
+  Receipt,
+  Building2,
+  HardDrive,
+  ShieldCheck,
+  Upload
 } from 'lucide-react';
+import {
+  DEFAULT_TENANT_BRANCHES,
+  getStoredTenantId,
+  setStoredTenantId,
+  resolveActiveBranch,
+  getCashierDiscountLimit,
+  setCashierDiscountLimit,
+  buildLocalBackupPayload,
+  CAKEPIN_MAKER,
+} from './utils/tenantConfig';
+import { FidelityAnnotation, FidelityModeBanner, FidelitySwitcher } from './design-system/fidelity';
 
 import Sidebar from './components/Sidebar';
 import POSTerminalView from './components/POSTerminalView';
@@ -171,17 +186,97 @@ export default function App() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('fenina_sidebar_collapsed') === 'true';
+      return localStorage.getItem('cakepin_sidebar_collapsed') === 'true' || localStorage.getItem('fenina_sidebar_collapsed') === 'true';
     } catch {
       return false;
     }
   });
 
+  const [selectedTenantId, setSelectedTenantId] = useState<string>(() => getStoredTenantId());
+  const activeBranch = useMemo(() => resolveActiveBranch(selectedTenantId), [selectedTenantId]);
+  const handleTenantChange = (nextTenantId: string) => {
+    setSelectedTenantId(nextTenantId);
+    setStoredTenantId(nextTenantId);
+  };
+
+  const [cashierDiscountLimit, setCashierDiscountLimitState] = useState<number>(() => getCashierDiscountLimit());
+  const [discountLimitInput, setDiscountLimitInput] = useState<string>(() => String(getCashierDiscountLimit()));
+  const [backupFeedback, setBackupFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleSaveDiscountLimit = () => {
+    const parsed = Number(discountLimitInput);
+    if (!Number.isFinite(parsed) || parsed < 0) return;
+    setCashierDiscountLimit(parsed);
+    setCashierDiscountLimitState(Math.round(parsed));
+    setBackupFeedback({
+      type: 'success',
+      message: `Plafon diskon kasir disimpan: Rp ${Math.round(parsed).toLocaleString('id-ID')}. Diskon di atas batas ini wajib PIN Owner.`,
+    });
+  };
+
+  const handleExportLocalBackup = () => {
+    try {
+      const payload = buildLocalBackupPayload(activeBranch, pendingSyncCount);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `cakepin-backup-${activeBranch.id}-${dateStamp}.db.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setBackupFeedback({
+        type: 'success',
+        message: `Backup lokal ${activeBranch.shortName} berhasil diunduh (.db.json). Simpan file ini di SD Card atau penyimpanan cadangan.`,
+      });
+    } catch {
+      setBackupFeedback({
+        type: 'error',
+        message: 'Gagal membuat file backup lokal. Coba ulangi.',
+      });
+    }
+  };
+
+  const handleRestoreBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (parsed?.format !== 'cakepin-local-db-backup-v1' || typeof parsed.storage_snapshot !== 'object') {
+        setBackupFeedback({
+          type: 'error',
+          message: 'Format file backup tidak dikenali. Pilih file hasil ekspor Cakepin (.db.json).',
+        });
+        return;
+      }
+      const entries = Object.entries(parsed.storage_snapshot as Record<string, string | null>);
+      entries.forEach(([k, v]) => {
+        if (v !== null && (k.startsWith('cakepin_') || k.startsWith('fenina_') || k.startsWith('fsrms_'))) {
+          localStorage.setItem(k, v);
+        }
+      });
+      setBackupFeedback({
+        type: 'success',
+        message: `Restore metadata lokal dari ${parsed.branch_name || file.name} berhasil (${entries.length} kunci konfigurasi).`,
+      });
+    } catch {
+      setBackupFeedback({
+        type: 'error',
+        message: 'File backup rusak atau tidak dapat dibaca.',
+      });
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const toggleSidebarCollapse = () => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('fenina_sidebar_collapsed', String(next));
+        localStorage.setItem('cakepin_sidebar_collapsed', String(next));
       } catch {}
       return next;
     });
@@ -220,7 +315,7 @@ export default function App() {
 
   const [notificationsCount, setNotificationsCount] = useState(1);
   const [notifications, setNotifications] = useState<string[]>([
-    'Selamat datang kembali di Fenina Barbershop - Dashboard Siap Digunakan.'
+    'Selamat datang di Cakepin Barbershop POS. Sistem offline-first siap digunakan.'
   ]);
 
   // Network connection state reading from native browser API
@@ -1446,7 +1541,7 @@ export default function App() {
       case 'appointments': return 'Janji Temu';
       case 'users': return 'Staf & Kapster';
       case 'settings': return 'Pengaturan';
-      default: return 'Fenina Barbershop';
+      default: return 'Cakepin Barbershop';
     }
   };
 
@@ -1476,7 +1571,7 @@ export default function App() {
   }
 
   return (
-    <div className="bg-[#000000] text-on-background font-sans antialiased overflow-hidden flex h-screen w-screen leading-relaxed lg:p-2.5 lg:gap-2.5">
+    <div className="bg-[#121212] text-[#121212] font-sans antialiased overflow-hidden flex h-screen w-screen leading-relaxed lg:p-2.5 lg:gap-2.5">
       
       {/* SideNavBar Menu (Desktop > 1024px) */}
       {!isMobile && (
@@ -1486,14 +1581,15 @@ export default function App() {
           onLogout={handleLogout} 
           userRole={userRole}
           currentUser={currentUser}
+          activeBranchLabel={userRole === 'Owner/Manager' && selectedTenantId === 'all' ? 'Semua Cabang' : activeBranch.shortName}
           walkInCount={activeWalkInCount}
           pendingSyncCount={pendingSyncCount}
           isCollapsed={isSidebarCollapsed}
         />
       )}
 
-      {/* Main Content Workspace viewport — Bento Rounded Frame */}
-      <main className={`${isMobile ? 'rounded-none' : 'rounded-3xl'} flex-1 flex flex-col h-full bg-[#EEEEEE] relative overflow-hidden min-w-0`}>
+      {/* Main Content Workspace viewport */}
+      <main className={`${isMobile ? 'rounded-none' : 'rounded-3xl'} flex-1 flex flex-col h-full bg-[#F6F1EA] relative overflow-hidden min-w-0`}>
         
         {hardFailure && (
           <div className="bg-red-700 text-white font-semibold text-xs px-10 py-3 flex items-center justify-between shadow-md select-none z-20">
@@ -1573,9 +1669,9 @@ export default function App() {
           </div>
         )}
 
-        {/* Floating Pill Navbar (Compact & Transparent outer wrapper) */}
+        {/* Floating Pill Navbar */}
         <header className="absolute top-0 inset-x-0 px-4 sm:px-5 pt-2.5 pointer-events-none z-20">
-          <div className="pointer-events-auto relative max-w-[1600px] mx-auto w-full bg-white/95 backdrop-blur-md border border-[#E5E5E5] rounded-full p-1 shadow-sm flex items-center justify-between gap-2 sm:gap-3">
+          <div className="pointer-events-auto relative max-w-[1600px] mx-auto w-full bg-white/95 backdrop-blur-md border border-[#E4DDD3] rounded-full p-1 shadow-xs flex items-center justify-between gap-2 sm:gap-3">
             
             {/* Left: Sidebar Toggle (Desktop) OR Brand Logo (Mobile/Tablet Portrait) + Page Title */}
             <div className="flex items-center gap-2.5 min-w-0">
@@ -1584,39 +1680,65 @@ export default function App() {
                   type="button"
                   onClick={toggleSidebarCollapse}
                   aria-label={isSidebarCollapsed ? 'Perluas Sidebar' : 'Kecilkan Sidebar'}
+                  aria-expanded={!isSidebarCollapsed}
                   title={isSidebarCollapsed ? 'Perluas Sidebar' : 'Kecilkan Sidebar'}
-                  className="w-9 h-9 rounded-full bg-[#000000] text-white flex items-center justify-center flex-shrink-0 cursor-pointer hover:bg-zinc-800 transition-colors"
+                  className="w-9 h-9 rounded-full bg-[#121212] text-[#F6F1EA] flex items-center justify-center flex-shrink-0 cursor-pointer hover:bg-[#262626] transition-colors"
                 >
                   {isSidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
                 </button>
               ) : (
-                <img
-                  src="/fenina-logo.webp"
-                  alt="Fenina Barbershop"
-                  className="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-[#E5E5E5] bg-[#000000]"
-                />
+                <div className="fidelity-media-slot w-9 h-9 rounded-full flex-shrink-0 border border-[#E4DDD3] bg-[#F6F1EA] overflow-hidden" data-slot-label="CKPN">
+                  <img
+                    src="/white.png"
+                    alt="Logo Cakepin"
+                    width={36}
+                    height={36}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               )}
 
               <div className="min-w-0 flex items-baseline gap-2">
-                <span className="text-xs sm:text-sm font-extrabold text-[#000000] truncate">
+                <span className="text-xs sm:text-sm font-extrabold text-[#121212] truncate">
                   {getTabTitle()}
                 </span>
-                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider hidden md:inline truncate">
-                  · Fenina Barbershop
+                <span className="text-[11px] font-semibold text-[#6F6A63] hidden md:inline truncate">
+                  · {userRole === 'Owner/Manager' && selectedTenantId === 'all' ? 'Cakepin (Semua Cabang)' : activeBranch.name}
                 </span>
               </div>
             </div>
 
-            {/* Right: Search + Notification Bell + Profile Icon */}
+            {/* Right: Fidelity Switcher + Owner Branch Switcher + Search + Notification Bell + Profile Icon */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
+              <FidelitySwitcher />
+
+              {userRole === 'Owner/Manager' && (
+                <div className="hidden sm:flex items-center bg-[#F6F1EA] border border-[#E4DDD3] rounded-full pl-3 pr-2 h-9 gap-1.5">
+                  <Building2 aria-hidden="true" className="w-3.5 h-3.5 text-[#6E8874] shrink-0" />
+                  <select
+                    aria-label="Filter Cabang Owner"
+                    value={selectedTenantId}
+                    onChange={(e) => handleTenantChange(e.target.value)}
+                    className="bg-transparent text-xs font-bold text-[#121212] focus:outline-none cursor-pointer pr-1 max-w-[165px] truncate"
+                  >
+                    <option value="all">Semua Cabang ({DEFAULT_TENANT_BRANCHES.length})</option>
+                    {DEFAULT_TENANT_BRANCHES.map((branch) => (
+                      <option key={branch.id} value={branch.id}>
+                        {branch.shortName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Quick POS Search Shortcut */}
               {userRole !== 'Terapis' && (
                 <button
                   type="button"
                   onClick={() => setCurrentTab('pos')}
-                  className="hidden md:flex items-center gap-2 bg-[#EEEEEE] hover:bg-[#E6E2D3]/70 text-zinc-500 hover:text-[#000000] rounded-full px-3.5 h-9 w-52 lg:w-60 text-xs font-medium transition-colors cursor-pointer"
+                  className="hidden xl:flex items-center gap-2 bg-[#F6F1EA] hover:bg-[#EFE8DE] text-[#6F6A63] hover:text-[#121212] rounded-full px-3.5 h-9 w-48 text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <Search className="w-3.5 h-3.5 flex-shrink-0" />
+                  <Search aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0" />
                   <span className="truncate">Cari layanan di POS...</span>
                 </button>
               )}
@@ -1634,16 +1756,16 @@ export default function App() {
                 }}
                 className={`w-9 h-9 border transition-colors rounded-full relative cursor-pointer flex items-center justify-center ${
                   isNotificationOpen
-                    ? 'bg-[#000000] text-white border-[#000000]'
-                    : 'bg-[#EEEEEE] border-transparent text-[#000000] hover:bg-[#E6E2D3]'
+                    ? 'bg-[#121212] text-[#F6F1EA] border-[#121212]'
+                    : 'bg-[#F6F1EA] border-[#E4DDD3] text-[#121212] hover:bg-[#F2C9B8]/60'
                 }`}
                 title="Notifikasi Sistem"
                 aria-expanded={isNotificationOpen}
                 aria-label="Notifikasi Sistem"
               >
-                <Bell className="w-4 h-4" />
+                <Bell aria-hidden="true" className="w-4 h-4" />
                 {notificationsCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 bg-[#E6E2D3] text-[#000000] border border-[#000000] text-[9px] font-extrabold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 bg-[#F2C9B8] text-[#121212] border border-[#121212] text-[9px] font-extrabold rounded-full flex items-center justify-center tabular-nums">
                     {notificationsCount}
                   </span>
                 )}
@@ -1657,15 +1779,15 @@ export default function App() {
                   setIsProfileOpen(nextOpen);
                   if (nextOpen) setIsNotificationOpen(false);
                 }}
-                title={`${currentUser.nama_lengkap || currentUser.email} — ${isOnline ? 'Online' : `Offline (${pendingSyncCount})`}`}
+                title={`${currentUser.nama_lengkap || currentUser.email} (${isOnline ? 'Sync Sehat / Online' : `Offline, ${pendingSyncCount} antrean`})`}
                 aria-label="Menu Profil"
                 aria-expanded={isProfileOpen}
-                className="w-9 h-9 bg-[#000000] text-white hover:bg-zinc-800 rounded-full flex items-center justify-center relative transition-colors cursor-pointer"
+                className="w-9 h-9 bg-[#121212] text-[#F6F1EA] hover:bg-[#262626] rounded-full flex items-center justify-center relative transition-colors cursor-pointer"
               >
-                <User className="w-4 h-4 text-[#E6E2D3]" />
+                <User aria-hidden="true" className="w-4 h-4 text-[#F2C9B8]" />
                 <span
                   className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${
-                    isOnline ? 'bg-green-500' : 'bg-amber-400'
+                    isOnline ? 'bg-[#6E8874]' : 'bg-amber-500'
                   }`}
                 />
               </button>
@@ -1787,6 +1909,7 @@ export default function App() {
 
         {/* Dynamic Inner Tab Viewport Router block */}
         <div className="flex-grow px-4 sm:px-5 pt-[66px] sm:pt-[68px] overflow-y-auto overflow-x-hidden max-w-[1600px] mx-auto w-full pb-24 lg:pb-8">
+          <FidelityModeBanner className="mb-3" />
 
           {currentTab === 'dashboard' && (
             userRole !== 'Terapis' ? (
@@ -1814,6 +1937,10 @@ export default function App() {
                   currentUserId={currentUser?.id}
                   therapists={therapists}
                   hybridRevenue={hybridRevenue}
+                  selectedTenantId={selectedTenantId}
+                  onTenantChange={handleTenantChange}
+                  branches={DEFAULT_TENANT_BRANCHES}
+                  activeBranch={activeBranch}
                 />
               </Suspense>
             ) : (
@@ -1846,6 +1973,8 @@ export default function App() {
                 isAuthReady={isAuthReady}
                 offlineQueue={offlineQueue}
                 isMobile={isMobile}
+                activeBranch={activeBranch}
+                cashierDiscountLimit={cashierDiscountLimit}
               />
             ) : (
               <div className="bg-white border border-[#D4D4D4] rounded-xl p-8 text-center space-y-4 max-w-lg mx-auto shadow-md">
@@ -2031,34 +2160,126 @@ export default function App() {
                   <div className="lg:col-span-7 space-y-4">
                     <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] space-y-4">
                       <div className="flex items-center gap-2">
-                        <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
-                        <h3 className="text-sm font-bold text-[#000000]">Profil Outlet</h3>
+                        <span className="w-1 h-4 rounded-full bg-[#6E8874]" />
+                        <h3 className="text-sm font-bold text-[#121212]">Profil Outlet &amp; Lisensi Cabang</h3>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
-                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Nama Usaha</span>
-                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000]">
-                            Fenina Barbershop
+                          <span className="block text-xs font-semibold text-[#6F6A63] mb-1.5">Nama Cabang Aktif</span>
+                          <div className="bg-[#F6F1EA] border border-[#E4DDD3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#121212]">
+                            {activeBranch.name}
                           </div>
                         </div>
                         <div>
-                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Peran Akun</span>
-                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000]">
-                            {userRole}
+                          <span className="block text-xs font-semibold text-[#6F6A63] mb-1.5">ID Perangkat Kasir</span>
+                          <div className="bg-[#F6F1EA] border border-[#E4DDD3] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#121212] font-mono">
+                            {activeBranch.deviceId}
                           </div>
                         </div>
                         <div>
-                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Zona Waktu</span>
-                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000]">
-                            Asia / Jakarta (WIB)
+                          <span className="block text-xs font-semibold text-[#6F6A63] mb-1.5">Lisensi Kasir (Sekali Bayar)</span>
+                          <div className="bg-[#F6F1EA] border border-[#E4DDD3] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-[#121212] tabular-nums">{activeBranch.cashierLicense.priceLabel}</span>
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#6E8874]/15 text-[#2F6F4E]">
+                              {activeBranch.cashierLicense.status}
+                            </span>
                           </div>
                         </div>
                         <div>
-                          <span className="block text-xs font-semibold text-zinc-500 mb-1.5">Antrean Lokal</span>
-                          <div className="bg-[#EEEEEE]/70 border border-[#E5E5E5] rounded-2xl px-3.5 py-2.5 text-xs font-bold text-[#000000] tabular-nums">
-                            {pendingSyncCount} data menunggu
+                          <span className="block text-xs font-semibold text-[#6F6A63] mb-1.5">Paket Owner (Cloud Sync)</span>
+                          <div className="bg-[#F6F1EA] border border-[#E4DDD3] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <span className="text-xs font-extrabold text-[#121212] tabular-nums">{activeBranch.ownerPackage.priceLabel}</span>
+                            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F2C9B8]/60 text-[#121212] tabular-nums">
+                              s.d. {activeBranch.ownerPackage.expiresAt}
+                            </span>
                           </div>
+                        </div>
+                      </div>
+
+                      {userRole === 'Owner/Manager' && (
+                        <div className="pt-2 border-t border-[#F0EAE1] space-y-2">
+                          <label htmlFor="cashier-discount-limit" className="block text-xs font-bold text-[#121212]">
+                            Plafon Diskon Kasir Tanpa PIN Owner (Rp)
+                          </label>
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input
+                              id="cashier-discount-limit"
+                              type="number"
+                              min={0}
+                              step={5000}
+                              value={discountLimitInput}
+                              onChange={(e) => setDiscountLimitInput(e.target.value)}
+                              className="flex-1 min-h-[44px] bg-[#F6F1EA] border border-[#E4DDD3] rounded-xl px-3.5 text-xs font-bold text-[#121212] tabular-nums focus:outline-none focus:border-[#121212] focus:bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleSaveDiscountLimit}
+                              className="min-h-[44px] px-4 rounded-xl bg-[#121212] text-[#F6F1EA] hover:bg-[#262626] text-xs font-bold cursor-pointer transition-colors"
+                            >
+                              Simpan Plafon
+                            </button>
+                          </div>
+                          <p className="text-[11px] text-[#6F6A63]">
+                            Saat ini: <strong className="text-[#121212] tabular-nums">Rp {cashierDiscountLimit.toLocaleString('id-ID')}</strong>. Diskon di atas batas ini wajib otorisasi PIN Owner dan alasan.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-white rounded-3xl p-5 border border-[#E4DDD3] space-y-3">
+                      <div className="flex items-center gap-2">
+                        <HardDrive aria-hidden="true" className="w-4 h-4 text-[#6E8874]" />
+                        <h3 className="text-sm font-bold text-[#121212]">Backup &amp; Restore Lokal (.db) &amp; Privasi UU PDP</h3>
+                      </div>
+
+                      <FidelityAnnotation
+                        epic="E6/E7/E8"
+                        screen="W-04"
+                        lowfiLabel="Backup .db SD Card + unbind-device + Retensi 90h + UU PDP"
+                        midfiNote="Jika Paket Owner kedaluwarsa (SUBSCRIPTION_EXPIRED), kasir tetap offline-first & data cloud dipertahankan 90 hari; pindah tablet via unbind-device."
+                      />
+
+                      {backupFeedback && (
+                        <div
+                          className={`p-3 rounded-2xl text-xs font-semibold border ${
+                            backupFeedback.type === 'success'
+                              ? 'bg-[#6E8874]/10 border-[#6E8874]/30 text-[#2F6F4E]'
+                              : 'bg-red-50 border-red-200 text-red-700'
+                          }`}
+                        >
+                          {backupFeedback.message}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={handleExportLocalBackup}
+                          className="min-h-[46px] px-4 rounded-2xl bg-[#121212] text-[#F6F1EA] hover:bg-[#262626] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        >
+                          <Download aria-hidden="true" className="w-4 h-4" />
+                          <span>Unduh Backup Lokal (.db.json)</span>
+                        </button>
+                        <label className="min-h-[46px] px-4 rounded-2xl bg-[#F6F1EA] border border-[#E4DDD3] hover:border-[#121212] text-[#121212] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                          <Upload aria-hidden="true" className="w-4 h-4" />
+                          <span>Restore File Backup</span>
+                          <input
+                            type="file"
+                            accept=".json,.db.json"
+                            onChange={handleRestoreBackupFile}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="bg-[#F6F1EA] border border-[#E4DDD3] rounded-2xl p-3.5 flex items-start gap-2.5">
+                        <ShieldCheck aria-hidden="true" className="w-4 h-4 text-[#6E8874] shrink-0 mt-0.5" />
+                        <div className="text-[11px] text-[#4A4640] leading-relaxed">
+                          <p className="font-bold text-[#121212]">Kepatuhan Privasi UU PDP &amp; Retensi 90 Hari</p>
+                          <p className="mt-0.5">
+                            Data pelanggan dilengkapi persetujuan privasi (UU PDP) dan hak anonimisasi. Data cloud tetap disimpan hingga {activeBranch.ownerPackage.cloudRetentionDays} hari jika Paket Owner berhenti. Karya {CAKEPIN_MAKER}.
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -2290,7 +2511,7 @@ export default function App() {
                 ✕
               </button>
             </div>
-            <div className="mt-4 border border-outline-variant bg-slate-50 rounded-xl overflow-hidden max-h-[60vh] flex items-center justify-center">
+            <div className="fidelity-media-slot mt-4 border border-outline-variant bg-slate-50 rounded-xl overflow-hidden max-h-[60vh] flex items-center justify-center" data-slot-label="BUKTI BAYAR">
               <img src={activeReceiptUrl} alt="Secure Receipt" className="object-contain w-full h-full max-h-[50vh]" referrerPolicy="no-referrer" />
             </div>
             <div className="mt-4 flex justify-between items-center text-xs text-on-surface-variant font-medium">
@@ -2306,54 +2527,68 @@ export default function App() {
         </div>
       )}
       {isMobile && (
-        <nav className="fixed bottom-0 left-0 right-0 min-h-[68px] bg-[#000000] text-white border-t border-zinc-800 flex justify-around items-center z-40 shadow-2xl px-2 py-1.5">
+        <nav aria-label="Navigasi Mobile" className="fixed bottom-0 left-0 right-0 min-h-[68px] bg-[#121212] text-[#F6F1EA] border-t border-white/10 flex justify-around items-center z-40 shadow-2xl px-2 py-1.5">
           <button 
+            type="button"
             onClick={() => { setCurrentTab('pos'); setIsMobileMenuOpen(false); }}
-            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer ${currentTab === 'pos' && !isMobileMenuOpen ? 'bg-white text-[#000000] font-bold' : 'text-zinc-400 hover:text-white'}`}
+            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer ${currentTab === 'pos' && !isMobileMenuOpen ? 'bg-[#F6F1EA] text-[#121212] font-bold' : 'text-[#A8A29E] hover:text-white'}`}
           >
-            <ShoppingBag className="w-5 h-5" />
+            <ShoppingBag aria-hidden="true" className="w-5 h-5" />
             <span className="text-[10px] mt-0.5">POS</span>
           </button>
           <button 
+            type="button"
             onClick={() => { setCurrentTab('walkin'); setIsMobileMenuOpen(false); }}
-            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer relative ${currentTab === 'walkin' && !isMobileMenuOpen ? 'bg-white text-[#000000] font-bold' : 'text-zinc-400 hover:text-white'}`}
+            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer relative ${currentTab === 'walkin' && !isMobileMenuOpen ? 'bg-[#F6F1EA] text-[#121212] font-bold' : 'text-[#A8A29E] hover:text-white'}`}
           >
-            <Scissors className="w-5 h-5" />
+            <Scissors aria-hidden="true" className="w-5 h-5" />
             <span className="text-[10px] mt-0.5">Antrean</span>
             {activeWalkInCount > 0 && (
-              <span className="absolute top-1 right-3 min-w-[16px] h-4 px-1 bg-[#E6E2D3] text-[#000000] text-[9px] font-extrabold rounded-full flex items-center justify-center">
+              <span className="absolute top-1 right-3 min-w-[16px] h-4 px-1 bg-[#F2C9B8] text-[#121212] text-[9px] font-extrabold rounded-full flex items-center justify-center tabular-nums">
                 {activeWalkInCount}
               </span>
             )}
           </button>
           <button 
+            type="button"
             onClick={() => { setCurrentTab('customers'); setIsMobileMenuOpen(false); }}
-            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer ${currentTab === 'customers' && !isMobileMenuOpen ? 'bg-white text-[#000000] font-bold' : 'text-zinc-400 hover:text-white'}`}
+            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer ${currentTab === 'customers' && !isMobileMenuOpen ? 'bg-[#F6F1EA] text-[#121212] font-bold' : 'text-[#A8A29E] hover:text-white'}`}
           >
-            <Users className="w-5 h-5" />
+            <Users aria-hidden="true" className="w-5 h-5" />
             <span className="text-[10px] mt-0.5">Pelanggan</span>
           </button>
           <button 
+            type="button"
             onClick={() => setIsMobileMenuOpen(true)}
-            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer ${isMobileMenuOpen ? 'bg-white text-[#000000] font-bold' : 'text-zinc-400 hover:text-white'}`}
+            className={`flex flex-col items-center justify-center flex-1 min-h-[48px] rounded-2xl transition-colors cursor-pointer ${isMobileMenuOpen ? 'bg-[#F6F1EA] text-[#121212] font-bold' : 'text-[#A8A29E] hover:text-white'}`}
           >
-            <Menu className="w-5 h-5" />
+            <Menu aria-hidden="true" className="w-5 h-5" />
             <span className="text-[10px] mt-0.5">Lainnya</span>
           </button>
         </nav>
       )}
 
-      {/* Slide-over / Bottom Drawer Menu Lainnya (Tablet Portrait <= 1024px) */}
+      {/* Slide-over / Bottom Drawer Menu Lainnya */}
       {isMobile && isMobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/50 backdrop-blur-xs">
           <div className="absolute inset-0" onClick={() => setIsMobileMenuOpen(false)} />
           <div className="relative bg-white rounded-t-3xl p-6 shadow-2xl max-h-[80vh] overflow-y-auto space-y-5">
-            <div className="flex justify-between items-center pb-3 border-b border-[#EEEEEE]">
+            <div className="flex justify-between items-center pb-3 border-b border-[#E4DDD3]">
               <div className="flex items-center gap-2.5">
-                <img src="/fenina-logo.webp" alt="Fenina Barbershop" className="w-8 h-8 rounded-xl object-cover" />
-                <h3 className="text-sm font-extrabold text-[#000000] uppercase tracking-wider">Fenina Barbershop</h3>
+                <div className="fidelity-media-slot w-9 h-9 rounded-xl overflow-hidden border border-[#E4DDD3]" data-slot-label="CKPN">
+                  <img src="/white.png" alt="Logo Cakepin" width={36} height={36} className="w-full h-full object-cover" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#121212] leading-tight">Cakepin</h3>
+                  <p className="text-[11px] font-medium text-[#6F6A63]">{activeBranch.shortName}</p>
+                </div>
               </div>
-              <button onClick={() => setIsMobileMenuOpen(false)} className="min-w-[48px] min-h-[48px] rounded-full bg-[#EEEEEE] text-[#000000] font-bold flex items-center justify-center cursor-pointer">✕</button>
+              <button type="button" aria-label="Tutup menu" onClick={() => setIsMobileMenuOpen(false)} className="min-w-[44px] min-h-[44px] rounded-full bg-[#F6F1EA] text-[#121212] font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#6F6A63] block">Mode Tampilan Desain</span>
+              <FidelitySwitcher variant="expanded" />
             </div>
             <div className="grid grid-cols-2 gap-3 text-xs">
               {userRole === 'Owner/Manager' && (

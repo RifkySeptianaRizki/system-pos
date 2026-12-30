@@ -22,10 +22,13 @@ import {
   Database,
   RefreshCw,
   UserCheck,
-  CheckCircle2
+  CheckCircle2,
+  Building2
 } from 'lucide-react';
 import { safeAddToQueue, clearActiveShift } from '../utils/storageEngine';
 import { Therapist } from '../types';
+import { DEFAULT_TENANT_BRANCHES, TenantBranch } from '../utils/tenantConfig';
+import { FidelityAnnotation } from '../design-system/fidelity';
 import KapsterCommissionCard from './KapsterCommissionCard';
 import ShiftHistoryPettyCashCard from './ShiftHistoryPettyCashCard';
 
@@ -83,6 +86,10 @@ interface DashboardViewProps {
     offlineDeltaSeries: Array<{ date: string; total: number }>;
     conflictResolutionLog: Array<{ type: string; message: string; timestamp: string }>;
   };
+  selectedTenantId?: string;
+  onTenantChange?: (tenantId: string) => void;
+  branches?: TenantBranch[];
+  activeBranch?: TenantBranch;
 }
 
 function getISOWeekString(dateStr: string): string {
@@ -146,7 +153,11 @@ export default function DashboardView({
     serverRevenueSeries: [],
     offlineDeltaSeries: [],
     conflictResolutionLog: []
-  }
+  },
+  selectedTenantId = 'all',
+  onTenantChange,
+  branches = DEFAULT_TENANT_BRANCHES,
+  activeBranch = DEFAULT_TENANT_BRANCHES[0],
 }: DashboardViewProps) {
   const {
     finalRevenueSeries = [],
@@ -512,17 +523,19 @@ export default function DashboardView({
   return (
     <div className="space-y-5 font-sans" id="dashboard-view">
 
-      {/* ── Page Header (Greeting + Date & Sync Health Pill — keeps 5th metric always visible) ── */}
+      {/* Page Header: Greeting + Dynamic Branch Title + Sync Health & Date Pills */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
         <div>
-          <p className="text-xs font-medium text-zinc-500">{greetingText}</p>
-          <h2 className="text-2xl sm:text-[28px] font-extrabold text-[#000000] tracking-tight leading-tight mt-0.5">
-            Fenina Barbershop
-          </h2>
+          <p className="text-xs font-medium text-[#6F6A63]">{greetingText}</p>
+          <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#121212] tracking-tight leading-tight mt-0.5">
+            {userRole === 'Owner/Manager' && selectedTenantId === 'all'
+              ? 'Cakepin Barbershop'
+              : activeBranch.name}
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* 5th Metric (Antrean Sync) promoted to always-visible status pill */}
+          {/* Sync Health Pill */}
           <button
             type="button"
             onClick={() => {
@@ -533,22 +546,22 @@ export default function DashboardView({
             title={queueCount > 0 ? 'Klik untuk sinkronisasi antrean lokal sekarang' : 'Semua transaksi tersinkronisasi'}
             className={`inline-flex items-center gap-2 rounded-full px-3.5 min-h-[40px] text-xs font-bold border transition-colors ${
               syncStatus === 'HEALTHY'
-                ? 'bg-white border-[#E5E5E5] text-[#000000]'
+                ? 'bg-[#6E8874]/12 border-[#6E8874]/35 text-[#2F6F4E]'
                 : syncStatus === 'WARNING'
-                  ? 'bg-[#E6E2D3] border-[#D4CEBC] text-[#000000] cursor-pointer hover:bg-[#DDD7C3]'
+                  ? 'bg-amber-50 border-amber-300 text-amber-800 cursor-pointer hover:bg-amber-100'
                   : 'bg-red-50 border-red-200 text-red-700 cursor-pointer'
             }`}
           >
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
                 syncStatus === 'HEALTHY'
-                  ? 'bg-emerald-500'
+                  ? 'bg-[#6E8874]'
                   : syncStatus === 'WARNING'
-                    ? 'bg-amber-500 animate-pulse'
-                    : 'bg-red-500 animate-pulse'
+                    ? 'bg-amber-500'
+                    : 'bg-red-600'
               }`}
             />
-            <span>
+            <span className="tabular-nums">
               {syncStatus === 'HEALTHY'
                 ? `Sync Sehat · ${queueCount} Antrean`
                 : syncStatus === 'WARNING'
@@ -558,8 +571,8 @@ export default function DashboardView({
           </button>
 
           {/* Date Pill */}
-          <div className="inline-flex items-center gap-2 bg-white border border-[#E5E5E5] rounded-full px-4 min-h-[40px] text-xs font-semibold text-[#000000]">
-            <CalendarDays className="w-3.5 h-3.5 text-zinc-500" />
+          <div className="inline-flex items-center gap-2 bg-white border border-[#E4DDD3] rounded-full px-4 min-h-[40px] text-xs font-semibold text-[#121212]">
+            <CalendarDays aria-hidden="true" className="w-3.5 h-3.5 text-[#6F6A63]" />
             <span>
               {new Date().toLocaleDateString('id-ID', {
                 weekday: 'short',
@@ -572,6 +585,84 @@ export default function DashboardView({
         </div>
       </div>
 
+      {/* Multi-Cabang Owner & License Status Strip (PRD: 1 Owner -> Multi-Cabang, Lisensi Kasir Rp1.500.000 & Paket Owner Rp600.000/thn) */}
+      {userRole === 'Owner/Manager' && (
+        <section className="bg-white rounded-3xl p-4 sm:p-5 border border-[#E4DDD3] space-y-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Building2 aria-hidden="true" className="w-4 h-4 text-[#6E8874]" />
+              <h2 className="text-sm font-bold text-[#121212]">
+                Kontrol Cabang &amp; Status Lisensi
+              </h2>
+              <FidelityAnnotation
+                epic="E1/E7"
+                screen="W-02"
+                lowfiLabel="Filter ALL / tenant_id · Lisensi & Paket Owner · sync_queue"
+                midfiNote="Hanya cabang dengan paket_owner aktif yang tersinkron ke Web Owner; SUBSCRIPTION_EXPIRED menahan sync dengan retensi cloud 90 hari."
+              />
+            </div>
+
+            {onTenantChange && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onTenantChange('all')}
+                  className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                    selectedTenantId === 'all'
+                      ? 'bg-[#121212] text-[#F6F1EA] border-[#121212]'
+                      : 'bg-[#F6F1EA] text-[#121212] border-[#E4DDD3] hover:border-[#121212]'
+                  }`}
+                >
+                  Semua Cabang ({branches.length})
+                </button>
+                {branches.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => onTenantChange(b.id)}
+                    className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                      selectedTenantId === b.id
+                        ? 'bg-[#121212] text-[#F6F1EA] border-[#121212]'
+                        : 'bg-[#F6F1EA] text-[#121212] border-[#E4DDD3] hover:border-[#121212]'
+                    }`}
+                  >
+                    {b.shortName}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {(selectedTenantId === 'all' ? branches : [activeBranch]).map((branch) => (
+              <div
+                key={branch.id}
+                className="bg-[#F6F1EA]/80 border border-[#E4DDD3] rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-extrabold text-[#121212] truncate">{branch.name}</span>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-[#E4DDD3] text-[#4A4640]">
+                      {branch.deviceId}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#6F6A63] mt-1 truncate">{branch.address}</p>
+                </div>
+
+                <div className="flex flex-wrap sm:flex-col items-start sm:items-end gap-1.5 shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#6E8874]/15 text-[#2F6F4E] tabular-nums">
+                    Lisensi Kasir {branch.cashierLicense.priceLabel} · {branch.cashierLicense.status}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#F2C9B8]/65 text-[#121212] tabular-nums">
+                    Paket Owner {branch.ownerPackage.priceLabel} · s.d. {branch.ownerPackage.expiresAt}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* ── Safe Mode Banner ── */}
       {safeModeViewModel.isSafeModeActive && (
         <div className="bg-red-600 text-white font-semibold text-xs px-5 py-3.5 rounded-2xl flex items-center gap-3 select-none">
@@ -583,74 +674,73 @@ export default function DashboardView({
         </div>
       )}
 
-      {/* ────────────────── 1. KPI ROW (Clean 4-Card Bento Grid, Card 2 Dark Hero) ────────────────── */}
+      {/* 1. KPI ROW (High-Contrast Cakepin Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
         {/* KPI 1: Pendapatan Hari Ini */}
-        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-3xl p-5 border border-[#E4DDD3] flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
-                <span className="text-xs font-semibold text-zinc-500">Pendapatan Hari Ini</span>
+                <span className="w-1 h-3.5 rounded-full bg-[#6E8874]" />
+                <span className="text-xs font-semibold text-[#6F6A63]">Pendapatan Hari Ini</span>
               </div>
-              <div className="text-2xl font-extrabold text-[#000000] tracking-tight tabular-nums mt-2 leading-none">
+              <div className="text-2xl font-extrabold text-[#121212] tracking-tight tabular-nums mt-2 leading-none">
                 Rp {totalSalesToday.toLocaleString('id-ID')}
               </div>
             </div>
-            <div className="w-10 h-10 rounded-2xl bg-[#EEEEEE] flex items-center justify-center shrink-0">
-              <TrendingUp className="w-4.5 h-4.5 text-[#000000]" />
+            <div className="w-10 h-10 rounded-2xl bg-[#F6F1EA] border border-[#E4DDD3] flex items-center justify-center shrink-0">
+              <TrendingUp aria-hidden="true" className="w-4.5 h-4.5 text-[#121212]" />
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="text-[11px] font-medium text-zinc-400">vs kemarin</span>
+            <span className="text-[11px] font-medium text-[#6F6A63]">vs kemarin</span>
             {revenueGrowthPercentage > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full tabular-nums">
-                ↑ {revenueGrowthPercentage.toFixed(1)}%
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#6E8874]/15 text-[#2F6F4E] px-2.5 py-0.5 rounded-full tabular-nums">
+                +{revenueGrowthPercentage.toFixed(1)}%
               </span>
             ) : revenueGrowthPercentage < 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-red-50 text-red-600 px-2.5 py-0.5 rounded-full tabular-nums">
-                ↓ {Math.abs(revenueGrowthPercentage).toFixed(1)}%
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-red-50 text-red-700 px-2.5 py-0.5 rounded-full tabular-nums">
+                {revenueGrowthPercentage.toFixed(1)}%
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#EEEEEE] text-zinc-500 px-2.5 py-0.5 rounded-full tabular-nums">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#F6F1EA] text-[#6F6A63] px-2.5 py-0.5 rounded-full tabular-nums">
                 0%
               </span>
             )}
           </div>
         </div>
 
-        {/* KPI 2: Total Transaksi — Highlighted Dark Hero Card (#000000) */}
-        <div className="bg-[#000000] text-white rounded-3xl p-5 border border-zinc-900 flex flex-col justify-between gap-4 relative overflow-hidden">
-          <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-[#E6E2D3]/10 blur-xl" />
+        {/* KPI 2: Total Transaksi (Highlighted Charcoal Card #121212) */}
+        <div className="bg-[#121212] text-[#F6F1EA] rounded-3xl p-5 border border-[#121212] flex flex-col justify-between gap-4 relative overflow-hidden">
           <div className="flex items-start justify-between gap-3 relative z-10">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="w-0.5 h-3.5 rounded-full bg-[#E6E2D3]" />
-                <span className="text-xs font-semibold text-zinc-300">Total Transaksi</span>
+                <span className="w-1 h-3.5 rounded-full bg-[#F2C9B8]" />
+                <span className="text-xs font-semibold text-[#C7BEB2]">Total Transaksi</span>
               </div>
               <div className="text-2xl font-extrabold text-white tracking-tight tabular-nums mt-2 leading-none">
                 {successTransactionsCount}
               </div>
             </div>
             <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center shrink-0">
-              <Receipt className="w-4.5 h-4.5 text-[#E6E2D3]" />
+              <Receipt aria-hidden="true" className="w-4.5 h-4.5 text-[#F2C9B8]" />
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1 relative z-10">
-            <span className="text-[11px] font-medium text-zinc-400">nota lunas hari ini</span>
+            <span className="text-[11px] font-medium text-[#A8A29E]">nota lunas hari ini</span>
             {transactionGrowthDiff > 0 ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#E6E2D3] text-[#000000] px-2.5 py-0.5 rounded-full tabular-nums">
-                ↑ +{transactionGrowthDiff}
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-[#F2C9B8] text-[#121212] px-2.5 py-0.5 rounded-full tabular-nums">
+                +{transactionGrowthDiff}
               </span>
             ) : transactionGrowthDiff < 0 ? (
               <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-red-500/20 text-red-300 px-2.5 py-0.5 rounded-full tabular-nums">
-                ↓ {transactionGrowthDiff}
+                {transactionGrowthDiff}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/10 text-zinc-300 px-2.5 py-0.5 rounded-full tabular-nums">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-white/10 text-[#C7BEB2] px-2.5 py-0.5 rounded-full tabular-nums">
                 +0
               </span>
             )}
@@ -658,59 +748,59 @@ export default function DashboardView({
         </div>
 
         {/* KPI 3: Rata-rata Nota */}
-        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-3xl p-5 border border-[#E4DDD3] flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
-                <span className="text-xs font-semibold text-zinc-500">Rata-rata Nota</span>
+                <span className="w-1 h-3.5 rounded-full bg-[#121212]" />
+                <span className="text-xs font-semibold text-[#6F6A63]">Rata-rata Nota</span>
               </div>
-              <div className="text-2xl font-extrabold text-[#000000] tracking-tight tabular-nums mt-2 leading-none">
+              <div className="text-2xl font-extrabold text-[#121212] tracking-tight tabular-nums mt-2 leading-none">
                 Rp {averageTicketSize.toLocaleString('id-ID')}
               </div>
             </div>
-            <div className="w-10 h-10 rounded-2xl bg-[#EEEEEE] flex items-center justify-center shrink-0">
-              <Wallet className="w-4.5 h-4.5 text-[#000000]" />
+            <div className="w-10 h-10 rounded-2xl bg-[#F6F1EA] border border-[#E4DDD3] flex items-center justify-center shrink-0">
+              <Wallet aria-hidden="true" className="w-4.5 h-4.5 text-[#121212]" />
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="text-[11px] font-medium text-zinc-400">Per sesi checkout</span>
-            <span className="inline-flex items-center text-[11px] font-bold bg-[#EEEEEE] text-[#000000] px-2.5 py-0.5 rounded-full">
+            <span className="text-[11px] font-medium text-[#6F6A63]">Per sesi checkout</span>
+            <span className="inline-flex items-center text-[11px] font-bold bg-[#F6F1EA] text-[#121212] px-2.5 py-0.5 rounded-full tabular-nums">
               {Math.round(guestRatio)}% Walk-in
             </span>
           </div>
         </div>
 
         {/* KPI 4: Shift Aktif */}
-        <div className="bg-white rounded-3xl p-5 border border-[#E5E5E5] flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-3xl p-5 border border-[#E4DDD3] flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="w-0.5 h-3.5 rounded-full bg-[#000000]" />
-                <span className="text-xs font-semibold text-zinc-500">Shift Aktif</span>
+                <span className="w-1 h-3.5 rounded-full bg-[#F2C9B8]" />
+                <span className="text-xs font-semibold text-[#6F6A63]">Shift Aktif</span>
               </div>
-              <div className="text-xl font-extrabold text-[#000000] tracking-tight truncate mt-2 leading-tight">
+              <div className="text-xl font-extrabold text-[#121212] tracking-tight truncate mt-2 leading-tight">
                 {shiftSummary.shiftStatus === 'Open' ? shiftSummary.operatorName : 'Shift Tutup'}
               </div>
             </div>
-            <div className="w-10 h-10 rounded-2xl bg-[#EEEEEE] flex items-center justify-center shrink-0">
-              <Clock className="w-4.5 h-4.5 text-[#000000]" />
+            <div className="w-10 h-10 rounded-2xl bg-[#F6F1EA] border border-[#E4DDD3] flex items-center justify-center shrink-0">
+              <Clock aria-hidden="true" className="w-4.5 h-4.5 text-[#121212]" />
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
-            <span className="text-[11px] font-medium text-zinc-400 tabular-nums">
-              {shiftSummary.shiftStatus === 'Open' ? `⏱ ${shiftSummary.shiftDuration}` : 'Belum dibuka'}
+            <span className="text-[11px] font-medium text-[#6F6A63] tabular-nums">
+              {shiftSummary.shiftStatus === 'Open' ? `Durasi ${shiftSummary.shiftDuration}` : 'Belum dibuka'}
             </span>
             <span
               className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                 shiftSummary.shiftStatus === 'Open'
-                  ? 'bg-[#E6E2D3] text-[#000000]'
-                  : 'bg-[#EEEEEE] text-zinc-500'
+                  ? 'bg-[#6E8874]/15 text-[#2F6F4E]'
+                  : 'bg-[#F6F1EA] text-[#6F6A63]'
               }`}
             >
-              {shiftSummary.shiftStatus === 'Open' ? '● Aktif' : 'Tutup'}
+              {shiftSummary.shiftStatus === 'Open' ? 'Aktif' : 'Tutup'}
             </span>
           </div>
         </div>
@@ -738,16 +828,16 @@ export default function DashboardView({
               <div className="relative w-44 h-24 flex items-end justify-center shrink-0">
                 <svg viewBox="0 0 200 115" className="w-full h-full overflow-visible">
                   <defs>
-                    <linearGradient id="feninaGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#000000" />
-                      <stop offset="100%" stopColor="#6B675A" />
+                    <linearGradient id="cakepinGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#121212" />
+                      <stop offset="100%" stopColor="#6E8874" />
                     </linearGradient>
                   </defs>
                   {/* Background semi-circle track */}
                   <path
                     d="M 20 100 A 80 80 0 0 1 180 100"
                     fill="none"
-                    stroke="#EEEEEE"
+                    stroke="#F6F1EA"
                     strokeWidth="18"
                     strokeLinecap="round"
                   />
@@ -755,7 +845,7 @@ export default function DashboardView({
                   <path
                     d="M 20 100 A 80 80 0 0 1 180 100"
                     fill="none"
-                    stroke="url(#feninaGaugeGrad)"
+                    stroke="url(#cakepinGaugeGrad)"
                     strokeWidth="18"
                     strokeLinecap="round"
                     strokeDasharray={`${((paymentBreakdown.dominant.pct || 0) / 100) * 251.33} 251.33`}
@@ -1048,14 +1138,20 @@ export default function DashboardView({
         </div>
 
         {/* RIGHT (7 cols): Dark Operational Card (Shift Kasir + Reservasi + Sync Queue) */}
-        <div className="lg:col-span-7 bg-[#000000] text-white rounded-3xl p-6 border border-zinc-900 flex flex-col justify-between min-h-[260px] relative overflow-hidden">
-          <div className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-[#E6E2D3]/10 blur-2xl" />
+        <div className="lg:col-span-7 bg-[#121212] text-[#F6F1EA] rounded-3xl p-6 border border-[#121212] flex flex-col justify-between min-h-[260px] relative overflow-hidden">
 
           <div className="relative z-10">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div>
                 <h3 className="text-base font-bold text-white tracking-tight">Operasional Hari Ini</h3>
                 <p className="text-[11px] text-zinc-400 mt-0.5">Ringkasan laci kas, reservasi, dan sinkronisasi cloud</p>
+                <FidelityAnnotation
+                  epic="E5/E6"
+                  screen="W-03"
+                  lowfiLabel="variance = actual_cash - expected_cash · audit_logs append-only"
+                  midfiNote="Tutup kasir (< 5 menit) menghitung variance otomatis, mengunci audit_logs append-only, dan memicu email_sent_at ke Owner."
+                  className="mt-2"
+                />
               </div>
 
               {shiftSummary.shiftStatus === 'Open' ? (

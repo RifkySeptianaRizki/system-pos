@@ -1,0 +1,422 @@
+/* ==========================================================================
+   CAKEPIN 3-MODE DESIGN FIDELITY TOKENS (lowfi | midfi | hifi)
+   Presentation-layer only: business logic, RBAC, and API contracts unchanged.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. HI-FI (Default Final Brand System - Padepokan 79, Bandung)
+   Charcoal #121212, Warm Cream #F6F1EA, Sage #6E8874, Soft Peach #F2C9B8
+   -------------------------------------------------------------------------- */
+[data-fidelity="hifi"] {
+  --cakepin-canvas: #F6F1EA;
+  --cakepin-surface: #FFFFFF;
+  --cakepin-ink: #121212;
+  --cakepin-sage: #6E8874;
+  --cakepin-peach: #F2C9B8;
+  --cakepin-border: #E4DDD3;
+}
+
+/* Unify any residual legacy utility classes cleanly into Hi-Fi Cakepin tokens */
+[data-fidelity="hifi"] .bg-\[\#EEEEEE\] {
+  background-color: #F6F1EA;
+}
+[data-fidelity="hifi"] .bg-\[\#EEEEEE\]\/50,
+[data-fidelity="hifi"] .bg-\[\#EEEEEE\]\/60,
+[data-fidelity="hifi"] .bg-\[\#EEEEEE\]\/70 {
+  background-color: rgba(246, 241, 234, 0.72);
+}
+[data-fidelity="hifi"] .bg-\[\#E6E2D3\] {
+  background-color: #F2C9B8;
+}
+[data-fidelity="hifi"] .bg-\[\#E6E2D3\]\/60,
+[data-fidelity="hifi"] .bg-\[\#E6E2D3\]\/70 {
+  background-color: rgba(242, 201, 184, 0.55);
+}
+[data-fidelity="hifi"] .bg-\[\#000000\] {
+  background-color: #121212;
+}
+[data-fidelity="hifi"] .text-\[\#000000\] {
+  color: #121212;
+}
+[data-fidelity="hifi"] .border-\[\#E5E5E5\],
+[data-fidelity="hifi"] .border-\[\#EEEEEE\],
+[data-fidelity="hifi"] .border-\[\#D4D4D4\] {
+  border-color: #E4DDD3;
+}
+[data-fidelity="hifi"] .divide-\[\#EEEEEE\] > :not(:last-child) {
+  border-color: #EFE8DE;
+}
+
+/* --------------------------------------------------------------------------
+   2. MID-FI (Structural Grayscale & Business Rule Spec Callouts)
+   Preserves layout, grid, components, radii, icons, and final Cakepin copy.
+   Locks palette to monochrome neutral gray + thin structural borders.
+   -------------------------------------------------------------------------- */
+[data-fidelity="midfi"] {
+  --color-background: #F3F4F6;
+  --color-surface: #FFFFFF;
+  --color-primary: #1F2937;
+  --color-secondary: #E5E7EB;
+  --color-accent: #4B5563;
+  --color-sage: #6B7280;
+  --color-peach: #D1D5DB;
+  --color-cream: #F3F4F6;
+  --color-border: #D1D5DB;
+  --color-sidebar-bg: #1F2937;
+  --color-sidebar-active-bg: #F3F4F6;
+  --color-sidebar-active-text: #111827;
+}
+
+[data-fidelity="midfi"] body {
+  background-color: #F3F4F6 !important;
+  color: #111827 !important;
+}
+
+[data-fidelity="midfi"] #root {
+  filter: grayscale(100%);
+}
+
+[data-fidelity="midfi"] main {
+  background-color: #F3F4F6 !important;
+}
+
+[data-fidelity="midfi"] .card-premium,
+[data-fidelity="midfi"] section,
+[data-fidelity="midfi"] aside,
+[data-fidelity="midfi"] table,
+[data-fidelity="midfi"] input,
+[data-fidelity="midfi"] select,
+[data-fidelity="midfi"] textarea {
+  border-color: #D1D5DB !important;
+}
+
+[data-fidelity="midfi"] .shadow-2xl,
+[data-fidelity="midfi"] .shadow-xl,
+[data-fidelity="midfi"] .shadow-lg,
+[data-fidelity="midfi"] .shadow-md {
+  box-shadow: 0 2px 6px rgba(17, 24, 39, 0.08) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. LOW-FI (Textbook Wireframe / Skeletal Information Architecture)
+   Follows UX wireframe theory:
+   - Schematic monospace wireframe typography (strips brand font polish)
+   - Raw sharp rectangles (strips rounded-3xl / pill styling to 2px-4px)
+   - Pure White / Neutral Gray / Black ink (0% brand color, 0% shadows/blur)
+   - Structural dashed layout frames + wireframe zone labels ([SIDEBAR], [HEADER])
+   - Crossed-out X placeholder boxes for ALL images, logos, and avatars
+   - Hatched wireframe styling for chart/KPI blocks & icon boxes
+   -------------------------------------------------------------------------- */
+[data-fidelity="lowfi"] {
+  --font-sans: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Courier New", monospace;
+  --font-display: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Courier New", monospace;
+  --color-background: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-primary: #111827;
+  --color-secondary: #E5E7EB;
+  --color-accent: #374151;
+  --color-sage: #6B7280;
+  --color-peach: #E5E7EB;
+  --color-cream: #FFFFFF;
+  --color-border: #111827;
+  --color-sidebar-bg: #FFFFFF;
+  --color-sidebar-active-bg: #E5E7EB;
+  --color-sidebar-active-text: #111827;
+}
+
+[data-fidelity="lowfi"] body {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Courier New", monospace !important;
+  letter-spacing: -0.01em;
+}
+
+/* Force schematic monospace font & strip all shadows, blurs, transforms, and glossy radii */
+[data-fidelity="lowfi"] *,
+[data-fidelity="lowfi"] *::before,
+[data-fidelity="lowfi"] *::after {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Courier New", monospace !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+/* Textbook wireframe geometry: flatten pill/rounded-3xl shapes into crisp raw wireframe boxes */
+[data-fidelity="lowfi"] div,
+[data-fidelity="lowfi"] section,
+[data-fidelity="lowfi"] aside,
+[data-fidelity="lowfi"] main,
+[data-fidelity="lowfi"] nav,
+[data-fidelity="lowfi"] header,
+[data-fidelity="lowfi"] article,
+[data-fidelity="lowfi"] button,
+[data-fidelity="lowfi"] input,
+[data-fidelity="lowfi"] select,
+[data-fidelity="lowfi"] textarea,
+[data-fidelity="lowfi"] span,
+[data-fidelity="lowfi"] table,
+[data-fidelity="lowfi"] label {
+  border-radius: 3px !important;
+}
+
+/* Subtle architectural blueprint dot-paper background on main workspace */
+[data-fidelity="lowfi"] main {
+  background-color: #FFFFFF !important;
+  background-image: radial-gradient(#D1D5DB 1px, transparent 1px) !important;
+  background-size: 16px 16px !important;
+  border: 2px solid #111827 !important;
+}
+
+/* Strip all decorative gradients */
+[data-fidelity="lowfi"] [class*="bg-gradient"] {
+  background-image: none !important;
+  background-color: #F3F4F6 !important;
+  color: #111827 !important;
+  border: 1.5px solid #374151 !important;
+}
+
+/* Flatten ALL dark & brand surfaces into pure white/light-gray wireframe boxes */
+[data-fidelity="lowfi"] .bg-\[\#121212\],
+[data-fidelity="lowfi"] .bg-\[\#000000\],
+[data-fidelity="lowfi"] .bg-zinc-900,
+[data-fidelity="lowfi"] .bg-zinc-900\/90,
+[data-fidelity="lowfi"] .bg-zinc-800,
+[data-fidelity="lowfi"] .bg-white\/95,
+[data-fidelity="lowfi"] .bg-white\/10,
+[data-fidelity="lowfi"] .bg-white\/\[0\.06\] {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1.5px solid #111827 !important;
+}
+
+[data-fidelity="lowfi"] .bg-\[\#121212\] *,
+[data-fidelity="lowfi"] .bg-\[\#000000\] *,
+[data-fidelity="lowfi"] .bg-zinc-900 *,
+[data-fidelity="lowfi"] .bg-zinc-900\/90 * {
+  color: #111827 !important;
+}
+
+/* Neutralize ALL colored fills & badges into monochrome wireframe grays */
+[data-fidelity="lowfi"] [class*="bg-[#F6F1EA"],
+[data-fidelity="lowfi"] [class*="bg-[#F2C9B8"],
+[data-fidelity="lowfi"] [class*="bg-[#6E8874"],
+[data-fidelity="lowfi"] [class*="bg-[#E6E2D3"],
+[data-fidelity="lowfi"] [class*="bg-[#EEEEEE"],
+[data-fidelity="lowfi"] [class*="bg-[#F7F7F7"],
+[data-fidelity="lowfi"] [class*="bg-[#F4F4F5"],
+[data-fidelity="lowfi"] [class*="bg-[#F3F3F3"],
+[data-fidelity="lowfi"] [class*="bg-emerald-"],
+[data-fidelity="lowfi"] [class*="bg-green-"],
+[data-fidelity="lowfi"] [class*="bg-amber-"],
+[data-fidelity="lowfi"] [class*="bg-yellow-"],
+[data-fidelity="lowfi"] [class*="bg-red-"],
+[data-fidelity="lowfi"] [class*="bg-sky-"],
+[data-fidelity="lowfi"] [class*="bg-blue-"],
+[data-fidelity="lowfi"] [class*="bg-indigo-"],
+[data-fidelity="lowfi"] [class*="bg-purple-"],
+[data-fidelity="lowfi"] [class*="bg-stone-"] {
+  background-color: #F3F4F6 !important;
+  color: #111827 !important;
+  border: 1.5px solid #4B5563 !important;
+}
+
+[data-fidelity="lowfi"] [class*="text-[#6E8874"],
+[data-fidelity="lowfi"] [class*="text-[#2F6F4E"],
+[data-fidelity="lowfi"] [class*="text-[#F2C9B8"],
+[data-fidelity="lowfi"] [class*="text-[#E6E2D3"],
+[data-fidelity="lowfi"] [class*="text-emerald-"],
+[data-fidelity="lowfi"] [class*="text-green-"],
+[data-fidelity="lowfi"] [class*="text-amber-"],
+[data-fidelity="lowfi"] [class*="text-red-"],
+[data-fidelity="lowfi"] [class*="text-blue-"],
+[data-fidelity="lowfi"] [class*="text-zinc-"],
+[data-fidelity="lowfi"] [class*="text-[#6F6A63"] {
+  color: #374151 !important;
+}
+
+/* Wireframe structural borders: dashed for containers/sections, crisp solid for interactive controls */
+[data-fidelity="lowfi"] aside,
+[data-fidelity="lowfi"] section {
+  background-color: #FFFFFF !important;
+  border: 1.5px dashed #374151 !important;
+}
+
+[data-fidelity="lowfi"] header > div {
+  background-color: #FFFFFF !important;
+  border: 2px solid #111827 !important;
+}
+
+[data-fidelity="lowfi"] table,
+[data-fidelity="lowfi"] thead,
+[data-fidelity="lowfi"] tr,
+[data-fidelity="lowfi"] th,
+[data-fidelity="lowfi"] td {
+  border-color: #6B7280 !important;
+}
+
+[data-fidelity="lowfi"] thead tr {
+  background-color: #E5E7EB !important;
+}
+
+/* Inputs look like classic wireframe form fields */
+[data-fidelity="lowfi"] input,
+[data-fidelity="lowfi"] select,
+[data-fidelity="lowfi"] textarea {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #111827 !important;
+  color: #111827 !important;
+}
+
+/* Buttons look like classic wireframe action boxes with crisp outline & offset hover */
+[data-fidelity="lowfi"] button {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1.5px solid #111827 !important;
+}
+
+[data-fidelity="lowfi"] button:hover:not(:disabled) {
+  background-color: #E5E7EB !important;
+}
+
+/* Primary CTA & Active Nav / Tab state: solid wireframe ink fill */
+[data-fidelity="lowfi"] button[aria-current="page"],
+[data-fidelity="lowfi"] button[aria-checked="true"],
+[data-fidelity="lowfi"] #checkout-btn:not(:disabled),
+[data-fidelity="lowfi"] #login-submit-btn:not(:disabled) {
+  background-color: #111827 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #111827 !important;
+}
+
+[data-fidelity="lowfi"] button[aria-current="page"] *,
+[data-fidelity="lowfi"] button[aria-checked="true"] *,
+[data-fidelity="lowfi"] #checkout-btn:not(:disabled) *,
+[data-fidelity="lowfi"] #login-submit-btn:not(:disabled) * {
+  color: #FFFFFF !important;
+}
+
+/* Structural Wireframe Zone Labels (Information Architecture Blueprint) */
+[data-fidelity="lowfi"] aside[aria-label="Navigasi Utama Cakepin"] {
+  position: relative;
+}
+[data-fidelity="lowfi"] aside[aria-label="Navigasi Utama Cakepin"]::before {
+  content: "[ZONE: SIDEBAR NAV]";
+  display: block;
+  padding: 2px 6px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background-color: #374151;
+  text-align: center;
+  letter-spacing: 0.06em;
+}
+
+[data-fidelity="lowfi"] header > div::before {
+  content: "[TOPBAR]";
+  font-size: 9px;
+  font-weight: 700;
+  color: #374151;
+  background-color: #E5E7EB;
+  border: 1px dashed #374151;
+  padding: 2px 5px;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+/* Wireframe SVG charts & icons: monochrome schematic strokes */
+[data-fidelity="lowfi"] svg {
+  filter: grayscale(100%) contrast(140%);
+  stroke-width: 1.75;
+}
+
+[data-fidelity="lowfi"] svg path,
+[data-fidelity="lowfi"] svg rect,
+[data-fidelity="lowfi"] svg circle {
+  stroke: #111827;
+}
+
+/* Replace ALL photos, avatars, and brand logos with textbook crossed-out X wireframe boxes (zero CLS) */
+[data-fidelity="lowfi"] .fidelity-media-slot {
+  position: relative;
+  background-color: #F3F4F6 !important;
+  border: 1.5px solid #111827 !important;
+  overflow: hidden;
+}
+
+[data-fidelity="lowfi"] .fidelity-media-slot img {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+[data-fidelity="lowfi"] .fidelity-media-slot::after {
+  content: "[" attr(data-slot-label) "]";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  text-align: center;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Courier New", monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #111827;
+  background-color: rgba(243, 244, 246, 0.85);
+  background-image:
+    linear-gradient(
+      to top right,
+      transparent calc(50% - 0.75px),
+      #6B7280,
+      transparent calc(50% + 0.75px)
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 0.75px),
+      #6B7280,
+      transparent calc(50% + 0.75px)
+    );
+}
+
+/* Fallback for any standalone img outside .fidelity-media-slot */
+[data-fidelity="lowfi"] img:not(.thermal-mono-logo) {
+  opacity: 0.15 !important;
+  filter: grayscale(100%) contrast(150%) !important;
+}
+
+/* Hatched wireframe header strip on low-fi annotation badges & banner */
+[data-fidelity="lowfi"] .fidelity-lowfi-badge {
+  background-color: #FFFFFF !important;
+  border: 1.5px dashed #111827 !important;
+  color: #111827 !important;
+}
+
+[data-fidelity="lowfi"] .fidelity-lowfi-badge > span:first-child,
+[data-fidelity="lowfi"] .fidelity-mode-banner > div:first-child > span:first-child {
+  background-color: #111827 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #111827 !important;
+}
+
+[data-fidelity="lowfi"] .fidelity-mode-banner {
+  background-color: #F3F4F6 !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #F3F4F6,
+    #F3F4F6 8px,
+    #E5E7EB 8px,
+    #E5E7EB 16px
+  ) !important;
+  border: 2px dashed #111827 !important;
+}
+
+@media print {
+  .fidelity-switcher,
+  .fidelity-switcher-trigger,
+  .fidelity-mode-banner,
+  .fidelity-lowfi-badge,
+  .fidelity-midfi-callout {
+    display: none !important;
+  }
+}

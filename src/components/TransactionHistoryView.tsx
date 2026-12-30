@@ -20,6 +20,7 @@ import { CartItem, Customer, Discount, SystemUser, Therapist, Treatment } from '
 import { canDeleteTransaction } from '../utils/accessControl';
 import { hashPassword } from '../utils/crypto';
 import ReceiptModal from './pos/ReceiptModal';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 interface TransactionHistoryViewProps {
   treatments: Treatment[];
@@ -458,9 +459,9 @@ export default function TransactionHistoryView({
       )}
 
       {!isOnline && (
-        <div className="bg-[#E6E2D3] border border-[#D4D0C0] text-[#000000] rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2">
+        <div className="bg-[#F2C9B8]/60 border border-[#E3B3A0] text-[#121212] rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2">
           <CloudOff className="w-4 h-4 text-red-600 flex-shrink-0" />
-          <span>Mode Offline aktif — Riwayat transaksi cloud memerlukan koneksi internet untuk memuat data terbaru.</span>
+          <span>Mode Offline aktif: riwayat transaksi cloud memerlukan koneksi internet untuk memuat data terbaru.</span>
         </div>
       )}
 
@@ -476,12 +477,19 @@ export default function TransactionHistoryView({
         {/* ── Top Bar: Title & Subtitle, then Full-Width Toolbar Below ── */}
         <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-[#EEEEEE] flex flex-col gap-3.5">
           <div>
-            <h2 className="text-lg font-bold text-[#000000] tracking-tight leading-tight">
+            <h2 className="text-lg font-bold text-[#121212] tracking-tight leading-tight">
               Riwayat Transaksi
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              Cari nota, cetak ulang struk, kirim ulang WhatsApp, atau batalkan (Void) transaksi
+            <p className="text-xs text-[#6F6A63] mt-0.5">
+              Cari nota, cetak ulang struk 58/80mm, kirim ulang WhatsApp, atau batalkan (Void) transaksi
             </p>
+            <FidelityAnnotation
+              epic="E5"
+              screen="M-05/W-03"
+              lowfiLabel="Guard completed -> voided (PIN Owner + Alasan) · Komisi Rp 0 · audit_logs"
+              midfiNote="Pembatalan (Void) hanya berlaku untuk nota lunas, wajib otorisasi Owner + alasan, mengubah komisi menjadi Rp 0, dan dicatat append-only di audit_logs."
+              className="mt-2.5"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

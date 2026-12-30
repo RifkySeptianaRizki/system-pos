@@ -1,45 +1,95 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 @import "tailwindcss";
+@import "./styles/fidelity-tokens.css";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  
-  /* ═══════════════════════════════════════════════
-     FENINA BARBERSHOP PALETTE — Black, Ivory, Off-White, White
-     ═══════════════════════════════════════════════ */
-  
-  /* Core Brand */
-  --color-background: #EEEEEE;
-  --color-surface: #FFFFFF;
-  --color-primary: #000000;          /* Black — header, CTA, text/icon primary */
-  --color-secondary: #E6E2D3;        /* Ivory — accent, active highlight, badge */
-  --color-accent: #E6E2D3;           /* Ivory — subtle highlights */
-  
-  /* Semantic */
-  --color-success: #16A34A;
-  --color-warning: #D97706;
-  --color-danger: #DC2626;
-  --color-info: #0EA5E9;
-  
-  /* Surface system */
-  --color-border: #D4D4D4;
-  --color-on-background: #000000;
-  --color-surface-dim: #EEEEEE;
-  --color-surface-hover: #E6E2D3;
-  --color-error: #DC2626;
-  --color-tertiary: #E6E2D3;
+  --font-sans: "Garet", "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Garet", "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  /* Sidebar specific */
-  --color-sidebar-bg: #000000;
-  --color-sidebar-active-bg: #E6E2D3;
-  --color-sidebar-active-text: #000000;
-  --color-sidebar-inactive-text: #A3A3A3;
-  
-  /* Shadows — clean neutral */
-  --shadow-premium-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-premium-md: 0 8px 24px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.06);
-  --shadow-premium-lg: 0 16px 48px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-premium-pink: 0 4px 20px rgba(0, 0, 0, 0.25);
+  /* ===============================================
+     CAKEPIN DESIGN SYSTEM (Padepokan 79, Bandung)
+     Charcoal #121212, Warm Cream #F6F1EA,
+     Muted Sage #6E8874, Soft Peach #F2C9B8
+     =============================================== */
+
+  /* Core Brand */
+  --color-background: #F6F1EA;
+  --color-surface: #FFFFFF;
+  --color-primary: #121212;          /* Charcoal: sidebar, primary CTA, headings */
+  --color-secondary: #F2C9B8;        /* Soft Peach: warm highlight & active badge */
+  --color-accent: #6E8874;           /* Muted Sage Green: brand accent & sync sehat */
+  --color-sage: #6E8874;
+  --color-peach: #F2C9B8;
+  --color-cream: #F6F1EA;
+
+  /* Semantic Status */
+  --color-success: #2F6F4E;
+  --color-warning: #B45309;
+  --color-danger: #DC2626;
+  --color-info: #4B6A5A;
+
+  /* Surface System */
+  --color-border: #E4DDD3;
+  --color-on-background: #121212;
+  --color-surface-dim: #F6F1EA;
+  --color-surface-hover: #EFE8DE;
+  --color-error: #DC2626;
+  --color-tertiary: #F2C9B8;
+
+  /* Sidebar Specific */
+  --color-sidebar-bg: #121212;
+  --color-sidebar-active-bg: #F6F1EA;
+  --color-sidebar-active-text: #121212;
+  --color-sidebar-inactive-text: #A8A29E;
+
+  /* Elevation */
+  --shadow-premium-sm: 0 2px 8px rgba(18, 18, 18, 0.05);
+  --shadow-premium-md: 0 8px 24px rgba(18, 18, 18, 0.09), 0 2px 6px rgba(18, 18, 18, 0.05);
+  --shadow-premium-lg: 0 16px 48px rgba(18, 18, 18, 0.14), 0 4px 12px rgba(18, 18, 18, 0.07);
+}
+
+@layer base {
+  body {
+    background-color: #F6F1EA;
+    color: #121212;
+    font-family: var(--font-sans);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid #6E8874;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Custom Scrollbar */
@@ -51,36 +101,35 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #A3A3A3;
+  background: #C7BEB2;
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #000000;
+  background: #121212;
 }
 
 .shadow-plum {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(18, 18, 18, 0.07);
 }
 
 .shadow-wellness {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(18, 18, 18, 0.07);
 }
 
 /* =========================================================================
-   BUTTON UTILITIES — Fenina Barbershop Design System
+   BUTTON UTILITIES - Cakepin Design System
    ========================================================================= */
 
 .btn-primary {
-  background-color: #000000;
-  color: #FFFFFF;
+  background-color: #121212;
+  color: #F6F1EA;
   font-weight: 700;
-  border-radius: 9999px;
-  padding: 0.625rem 1.5rem;
+  border-radius: 0.875rem;
+  padding: 0.625rem 1.35rem;
   font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  letter-spacing: 0.04em;
+  transition: background-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 3px 12px rgba(18, 18, 18, 0.18);
   cursor: pointer;
   border: none;
   display: inline-flex;
@@ -90,31 +139,28 @@
 
 .btn-primary:hover {
   background-color: #262626;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.30);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(18, 18, 18, 0.24);
 }
 
 .btn-primary:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.20);
+  transform: scale(0.99);
 }
 
 .btn-primary:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
   box-shadow: none;
 }
 
 .btn-secondary {
-  background-color: #E6E2D3;
-  color: #000000;
-  font-weight: 600;
-  border-radius: 9999px;
-  padding: 0.5rem 1.25rem;
+  background-color: #F2C9B8;
+  color: #121212;
+  font-weight: 700;
+  border-radius: 0.875rem;
+  padding: 0.5rem 1.15rem;
   font-size: 0.75rem;
-  border: 1px solid #D4D0C0;
-  transition: all 0.2s ease;
+  border: 1px solid #E3B3A0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -122,8 +168,8 @@
 }
 
 .btn-secondary:hover {
-  background-color: #DCD7C5;
-  border-color: #000000;
+  background-color: #EAB8A3;
+  border-color: #121212;
 }
 
 /* =========================================================================
@@ -132,27 +178,26 @@
 
 .card-premium {
   background: #FFFFFF;
-  border-radius: 1rem;
-  border: 1px solid #E5E5E5;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  border-radius: 1.25rem;
+  border: 1px solid #E4DDD3;
+  box-shadow: 0 2px 8px rgba(18, 18, 18, 0.04);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .card-premium:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.09);
-  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(18, 18, 18, 0.08);
+  border-color: #D2C7B8;
 }
 
 /* Input focus ring */
 .input-focus:focus {
   outline: none;
-  border-color: #000000;
-  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.10);
+  border-color: #121212;
+  box-shadow: 0 0 0 3px rgba(110, 136, 116, 0.22);
 }
 
 /* =========================================================================
-   THERMAL PRINTING OPTIMIZATION
-   Membatasi lebar kertas 58mm dan menyembunyikan UI yang tidak relevan
+   THERMAL PRINTING OPTIMIZATION (58mm / 80mm Monochrome)
    ========================================================================= */
 @media print {
   body * {

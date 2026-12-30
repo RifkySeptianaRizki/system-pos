@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { FidelityAnnotation } from '../design-system/fidelity';
 import { 
   Database, 
   Trash2, 
@@ -177,8 +178,15 @@ export default function QueueInspector({ userRole = 'Kasir/Front Desk' }: { user
             <Database className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#000000] uppercase tracking-wider">Queue Inspector</h3>
-            <p className="text-[11px] text-zinc-500 font-semibold mt-0.5">Offline-first sync buffer controls and latency diagnostics.</p>
+            <h3 className="text-sm font-bold text-[#121212] uppercase tracking-wider">Queue Inspector</h3>
+            <p className="text-[11px] text-[#6F6A63] font-semibold mt-0.5">Kontrol antrean sync_queue offline-first (UUIDv4 idempotent) dan diagnostik DLQ.</p>
+            <FidelityAnnotation
+              epic="E7"
+              screen="W-04"
+              lowfiLabel="sync_queue (UUIDv4 idempotent) · Retry/DLQ · SUBSCRIPTION_EXPIRED"
+              midfiNote="Antrean lokal di-sync secara idempotent ke /api/v1/sync; jika Paket Owner kedaluwarsa, data lokal tetap aman dan cloud ditahan 90 hari."
+              className="mt-2"
+            />
           </div>
         </div>
         

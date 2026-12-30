@@ -13,6 +13,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import { CashExpense, CashExpenseCategory, CashShift } from '../types';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 interface ShiftHistoryPettyCashCardProps {
   isOnline: boolean;
@@ -31,9 +32,9 @@ const EXPENSE_CATEGORIES: CashExpenseCategory[] = [
 ];
 
 function formatDateTimeWIB(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   const datePart = d.toLocaleDateString('id-ID', {
     timeZone: 'Asia/Jakarta',
     day: '2-digit',
@@ -340,16 +341,23 @@ export default function ShiftHistoryPettyCashCard({
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-[#EEEEEE] text-[#000000] flex items-center justify-center shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#F6F1EA] border border-[#E4DDD3] text-[#121212] flex items-center justify-center shrink-0">
                 <Wallet className="w-4 h-4" />
               </span>
-              <h3 className="text-base font-extrabold text-[#000000] tracking-tight">
+              <h3 className="text-base font-extrabold text-[#121212] tracking-tight">
                 Riwayat Kas Shift &amp; Petty Cash
               </h3>
             </div>
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-xs text-[#6F6A63] mt-1">
               Pantau modal awal, kas keluar operasional, dan selisih kas (<span className="italic">variance</span>) setiap shift.
             </p>
+            <FidelityAnnotation
+              epic="E6"
+              screen="W-03"
+              lowfiLabel="cash_expenses + variance = actual_cash - expected_cash + summary_json"
+              midfiNote="Setiap pengeluaran laci dicatat ke cash_expenses dan langsung mengurangi expected_cash untuk rekonsiliasi variance saat tutup shift."
+              className="mt-2.5"
+            />
           </div>
         </div>
 

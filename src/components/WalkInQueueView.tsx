@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { Therapist, Treatment, WalkInTicket } from '../types';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 interface WalkInQueueViewProps {
   tickets: WalkInTicket[];
@@ -164,12 +165,18 @@ export default function WalkInQueueView({
       {/* ── Top Bar: Title & Description, then Status Pill & CTA Below ── */}
       <div className="flex flex-col gap-3.5">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#000000] tracking-tight">
+          <h2 className="text-2xl font-extrabold text-[#121212] tracking-tight">
             Antrean Walk-in &amp; Kursi
           </h2>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-[#6F6A63] mt-0.5">
             Pantau ketersediaan kursi kapster dan kelola antrean pelanggan datang langsung.
           </p>
+          <FidelityAnnotation
+            epic="Fase 2 · F2-1"
+            lowfiLabel="Slot Extensible Non-MVP (Antrean Walk-in -> Pre-fill ke Terminal POS M-03)"
+            midfiNote="Batas PRD: manajemen antrean/kursi terstruktur masuk Roadmap Fase 2 (F2-1) dan tetap tersedia di web referensi ini."
+            className="mt-2"
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -288,18 +295,20 @@ export default function WalkInQueueView({
                         : 'shadow-lg'
                     }`}
                   >
-                    <img
-                      src={portraitSrc}
-                      alt={kapster.nama}
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (target.dataset.fallbackApplied !== '1') {
-                          target.dataset.fallbackApplied = '1';
-                          target.src = fallbackSvg;
-                        }
-                      }}
-                      className="w-full h-full object-cover"
-                    />
+                    <div className="fidelity-media-slot w-full h-full" data-slot-label="AVATAR KAPSTER">
+                      <img
+                        src={portraitSrc}
+                        alt={kapster.nama}
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (target.dataset.fallbackApplied !== '1') {
+                            target.dataset.fallbackApplied = '1';
+                            target.src = fallbackSvg;
+                          }
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
 
                     {/* Soft Bottom Gradient Overlay */}
                     <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none" />

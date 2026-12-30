@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Treatment, CartItem } from '../../types';
 import { getServiceDummyImage, getServiceFallbackSvg } from '../../utils/serviceThumbnails';
+import { FidelityAnnotation } from '../../design-system/fidelity';
 
 interface ProductCatalogProps {
   filteredTreatments: Treatment[];
@@ -66,9 +67,9 @@ export default function ProductCatalog({
         <button
           type="button"
           onClick={onOpenCloseShift}
-          className="min-h-[48px] bg-[#E6E2D3] text-[#000000] border border-[#D4D0C0] hover:bg-[#000000] hover:text-white hover:border-[#000000] font-bold px-5 py-2.5 rounded-2xl text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer flex-shrink-0"
+          className="min-h-[48px] bg-[#F2C9B8] text-[#121212] border border-[#E3B3A0] hover:bg-[#121212] hover:text-[#F6F1EA] hover:border-[#121212] font-bold px-5 py-2.5 rounded-2xl text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer flex-shrink-0"
         >
-          <Lock className="w-4 h-4" />
+          <Lock aria-hidden="true" className="w-4 h-4" />
           <span>Tutup Shift</span>
         </button>
       </div>
@@ -82,16 +83,16 @@ export default function ProductCatalog({
               key={cat.name}
               type="button"
               onClick={() => setSelectedCategory(cat.name)}
-              className={`min-h-[42px] px-4 py-2 rounded-full border text-xs font-bold whitespace-nowrap inline-flex items-center gap-2 transition-all cursor-pointer flex-shrink-0 ${
+              className={`min-h-[42px] px-4 py-2 rounded-full border text-xs font-bold whitespace-nowrap inline-flex items-center gap-2 transition-colors cursor-pointer flex-shrink-0 ${
                 isActive
-                  ? 'bg-[#000000] border-[#000000] text-white'
-                  : 'bg-white border-[#E5E5E5] text-[#000000] hover:border-[#000000]'
+                  ? 'bg-[#121212] border-[#121212] text-[#F6F1EA]'
+                  : 'bg-white border-[#E4DDD3] text-[#121212] hover:border-[#121212]'
               }`}
             >
               <span>{cat.name}</span>
               <span
-                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                  isActive ? 'bg-[#E6E2D3] text-[#000000]' : 'bg-[#EEEEEE] text-zinc-600'
+                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full tabular-nums ${
+                  isActive ? 'bg-[#F2C9B8] text-[#121212]' : 'bg-[#F6F1EA] text-[#6F6A63]'
                 }`}
               >
                 {cat.count}
@@ -103,6 +104,14 @@ export default function ProductCatalog({
 
       {/* Hidden accessibility / QA marker */}
       <span className="sr-only">Select Layanan Catalog</span>
+
+      <FidelityAnnotation
+        epic="E3"
+        screen="M-03"
+        lowfiLabel="Katalog Layanan Offline -> Pilih Item -> Wajib barber_id (< 30 dtk)"
+        midfiNote="Checkout anti-dobel UUIDv4 idempotent; setiap item layanan wajib memilih kapster (barber_id NOT NULL)."
+        className="mb-3"
+      />
 
       {/* Visual Service Cards Grid */}
       {visibleTreatments.length === 0 ? (
@@ -141,8 +150,8 @@ export default function ProductCatalog({
                 }`}
               >
                 <div className={treatment.availableOffline ? '' : 'opacity-40'}>
-                  {/* Service Photo */}
-                  <div className="relative aspect-[4/3] w-full rounded-[18px] overflow-hidden bg-[#F4F4F5] mb-3">
+                  {/* Service Photo (wireframe slot in lowfi mode) */}
+                  <div className="fidelity-media-slot relative aspect-[4/3] w-full rounded-[18px] overflow-hidden bg-[#F4F4F5] mb-3" data-slot-label="FOTO LAYANAN">
                     <img
                       src={imgSrc}
                       alt={treatment.nama_layanan}

@@ -19,24 +19,24 @@ export default defineConfig(() => {
 
         // PWA Web App Manifest — required for "Add to Home Screen"
         manifest: {
-          name: 'Fenina Barbershop POS',
-          short_name: 'Fenina POS',
-          description: 'Sistem manajemen kasir & antrean offline-first untuk Fenina Barbershop.',
-          theme_color: '#000000',
-          background_color: '#EEEEEE',
+          name: 'Cakepin Barbershop POS',
+          short_name: 'Cakepin',
+          description: 'Kasir buat yang bikin orang cakep. Sistem kasir & manajemen multi-cabang offline-first karya Padepokan 79, Bandung.',
+          theme_color: '#121212',
+          background_color: '#F6F1EA',
           display: 'standalone',
           orientation: 'landscape',
           start_url: '/',
           icons: [
             {
-              src: '/fenina-logo.webp',
+              src: '/white.png',
               sizes: '192x192',
-              type: 'image/webp',
+              type: 'image/png',
             },
             {
-              src: '/fenina-logo.webp',
+              src: '/white.png',
               sizes: '512x512',
-              type: 'image/webp',
+              type: 'image/png',
               purpose: 'any maskable',
             },
           ],

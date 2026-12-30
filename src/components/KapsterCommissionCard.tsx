@@ -10,8 +10,12 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
+  Printer,
+  Lock,
+  X,
 } from 'lucide-react';
 import { Therapist } from '../types';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 interface KapsterCommissionCardProps {
   therapists: Therapist[];
@@ -94,6 +98,7 @@ export default function KapsterCommissionCard({
   const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [rowsPerPage, setRowsPerPage] = useState<number>(8);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [selectedSlipRow, setSelectedSlipRow] = useState<KapsterSummaryRow | null>(null);
 
   const [commissionRateInput, setCommissionRateInput] = useState<string>(() => {
     try {
@@ -460,7 +465,7 @@ export default function KapsterCommissionCard({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `komisi-kapster-fenina-${period}-${todayWib}.csv`);
+    link.setAttribute('download', `komisi-kapster-cakepin-${period}-${todayWib}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -468,17 +473,30 @@ export default function KapsterCommissionCard({
   };
 
   return (
-    <section className="bg-white rounded-3xl border border-[#E5E5E5] overflow-hidden">
-      {/* ── Top Bar: Title & Subtitle, then Full-Width Toolbar Below ── */}
-      <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-[#EEEEEE] flex flex-col gap-3.5">
-        <div>
-          <h3 className="text-lg font-bold text-[#000000] tracking-tight leading-tight">
-            Rekap Komisi Kapster
-          </h3>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            Omset jasa &amp; estimasi komisi dari transaksi lunas (non-void)
-          </p>
+    <section className="bg-white rounded-3xl border border-[#E4DDD3] overflow-hidden">
+      {/* Top Bar */}
+      <div className="px-5 sm:px-6 pt-5 sm:pt-6 pb-4 border-b border-[#F0EAE1] flex flex-col gap-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-bold text-[#121212] tracking-tight leading-tight">
+              Rekap Komisi Kapster
+            </h3>
+            <p className="text-xs text-[#6F6A63] mt-0.5">
+              Omset jasa &amp; snapshot komisi terkunci dari transaksi lunas (Void = Rp 0)
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6E8874]/12 border border-[#6E8874]/30 text-[#2F6F4E] text-[11px] font-bold self-start sm:self-auto">
+            <Lock aria-hidden="true" className="w-3 h-3" />
+            <span>Snapshot Terkunci · Void Rp 0</span>
+          </span>
         </div>
+
+        <FidelityAnnotation
+          epic="E4"
+          screen="W-02"
+          lowfiLabel="Snapshot Komisi NUMERIC(12,2) · Void = Rp 0 · CSV UTF-8 BOM"
+          midfiNote="Komisi dihitung dari transaksi status completed (pro-rata diskon), ekspor CSV memakai UTF-8 BOM (\\uFEFF), dan slip individu dapat dicetak."
+        />
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Search Kapster */}
@@ -736,15 +754,28 @@ export default function KapsterCommissionCard({
                       </span>
                     </td>
 
-                    {/* 6. Estimasi Komisi */}
+                    {/* 6. Estimasi Komisi & Slip Individu */}
                     <td className="py-4 px-5 sm:px-6 text-right">
-                      <span
-                        className={`text-[13px] font-bold tabular-nums tabular-nums ${
-                          row.commissionAmount > 0 ? 'text-[#000000]' : 'text-zinc-400'
-                        }`}
-                      >
-                        Rp {row.commissionAmount.toLocaleString('id-ID')}
-                      </span>
+                      <div className="flex items-center justify-end gap-2.5">
+                        <span
+                          className={`text-[13px] font-bold tabular-nums ${
+                            row.commissionAmount > 0 ? 'text-[#121212]' : 'text-zinc-400'
+                          }`}
+                        >
+                          Rp {row.commissionAmount.toLocaleString('id-ID')}
+                        </span>
+                        {!row.isUnassigned && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSlipRow(row)}
+                            title={`Lihat & cetak slip komisi ${row.name}`}
+                            className="min-h-[34px] px-2.5 rounded-xl bg-[#F6F1EA] border border-[#E4DDD3] hover:border-[#121212] text-[#121212] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          >
+                            <Printer aria-hidden="true" className="w-3 h-3" />
+                            <span>Slip</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -799,6 +830,102 @@ export default function KapsterCommissionCard({
           </button>
         </div>
       </div>
+
+      {/* Individual Kapster Commission Slip Modal */}
+      {selectedSlipRow && (
+        <div className="fixed inset-0 z-[75] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setSelectedSlipRow(null)}
+          />
+          <div className="relative z-10 w-full max-w-sm bg-white rounded-3xl border border-[#E4DDD3] shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F0EAE1]">
+              <div className="flex items-center gap-2.5">
+                <div className="fidelity-media-slot w-8.5 h-8.5 rounded-xl overflow-hidden border border-[#E4DDD3]" data-slot-label="CKPN">
+                  <img
+                    src="/white.png"
+                    alt="Emblem CKPN Cakepin"
+                    width={34}
+                    height={34}
+                    className="thermal-mono-logo w-full h-full object-contain grayscale contrast-200"
+                  />
+                </div>
+                <div>
+                  <h4 className="text-sm font-extrabold text-[#121212] leading-tight">
+                    Slip Komisi Kapster
+                  </h4>
+                  <p className="text-[11px] text-[#6F6A63]">
+                    Cakepin Barbershop · {PERIOD_LABELS[period]}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup slip komisi"
+                onClick={() => setSelectedSlipRow(null)}
+                className="min-w-[36px] min-h-[36px] rounded-full bg-[#F6F1EA] hover:bg-[#EFE8DE] text-[#121212] flex items-center justify-center cursor-pointer"
+              >
+                <X aria-hidden="true" className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-[#F6F1EA] border border-[#E4DDD3] rounded-2xl p-4 space-y-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#6F6A63]">Nama Kapster</span>
+                <span className="font-extrabold text-[#121212]">{selectedSlipRow.name}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#6F6A63]">Periode Rekap</span>
+                <span className="font-bold text-[#121212]">{PERIOD_LABELS[period]}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#6F6A63]">Transaksi Lunas</span>
+                <span className="font-bold text-[#121212] tabular-nums">
+                  {selectedSlipRow.transactionCount} nota ({selectedSlipRow.serviceCount} layanan)
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#6F6A63]">Total Omset Jasa</span>
+                <span className="font-bold text-[#121212] tabular-nums">
+                  Rp {selectedSlipRow.totalRevenue.toLocaleString('id-ID')}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#6F6A63]">Tarif Komisi</span>
+                <span className="font-bold text-[#121212] tabular-nums">{commissionRate}%</span>
+              </div>
+              <div className="border-t border-dashed border-[#D2C7B8] pt-2.5 mt-1 flex justify-between items-center gap-2">
+                <span className="font-extrabold text-[#121212]">Total Komisi Diterima</span>
+                <span className="text-base font-extrabold text-[#2F6F4E] tabular-nums">
+                  Rp {selectedSlipRow.commissionAmount.toLocaleString('id-ID')}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-[#6F6A63] leading-relaxed">
+              Snapshot komisi hanya menghitung transaksi lunas (status selesai). Transaksi Void otomatis bernilai Rp 0.
+            </p>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedSlipRow(null)}
+                className="flex-1 min-h-[44px] rounded-full bg-[#F6F1EA] border border-[#E4DDD3] text-[#121212] text-xs font-bold cursor-pointer hover:bg-[#EFE8DE]"
+              >
+                Tutup
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex-1 min-h-[44px] rounded-full bg-[#121212] text-[#F6F1EA] text-xs font-bold cursor-pointer hover:bg-[#262626] inline-flex items-center justify-center gap-1.5"
+              >
+                <Printer aria-hidden="true" className="w-3.5 h-3.5" />
+                <span>Cetak Slip</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

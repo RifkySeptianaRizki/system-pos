@@ -1,6 +1,8 @@
 import React from 'react';
 import { CheckCircle, FileText, Lock, AlertCircle, MessageCircle } from 'lucide-react';
 import { CartItem, Customer, Discount, CashShift } from '../../types';
+import { CAKEPIN_TAGLINE, DEFAULT_TENANT_BRANCHES, TenantBranch } from '../../utils/tenantConfig';
+import { FidelityAnnotation } from '../../design-system/fidelity';
 
 function normalizeWhatsAppNumber(raw: string): string {
   const digits = raw.replace(/\D/g, '');
@@ -13,6 +15,7 @@ function normalizeWhatsAppNumber(raw: string): string {
 interface ReceiptModalProps {
   isOpen: boolean;
   onClose: () => void;
+  activeBranch?: TenantBranch;
   transactionId?: string | null;
   transactionDate?: string | null;
   isVoided?: boolean;
@@ -46,6 +49,7 @@ interface ReceiptModalProps {
 export default function ReceiptModal({
   isOpen,
   onClose,
+  activeBranch = DEFAULT_TENANT_BRANCHES[0],
   transactionId,
   transactionDate,
   isVoided = false,
@@ -82,7 +86,8 @@ export default function ReceiptModal({
   const [waPhone, setWaPhone] = React.useState<string>('');
   const [paperSize, setPaperSize] = React.useState<'58mm' | '80mm'>(() => {
     try {
-      return localStorage.getItem('fenina_receipt_paper_size') === '80mm' ? '80mm' : '58mm';
+      const stored = localStorage.getItem('cakepin_receipt_paper_size') || localStorage.getItem('fenina_receipt_paper_size');
+      return stored === '80mm' ? '80mm' : '58mm';
     } catch {
       return '58mm';
     }
@@ -91,7 +96,7 @@ export default function ReceiptModal({
   const handlePaperSizeChange = (size: '58mm' | '80mm') => {
     setPaperSize(size);
     try {
-      localStorage.setItem('fenina_receipt_paper_size', size);
+      localStorage.setItem('cakepin_receipt_paper_size', size);
     } catch {
       // Ignore storage errors in private mode
     }
@@ -133,8 +138,8 @@ export default function ReceiptModal({
     });
 
     const lines = [
-      '*FENINA BARBERSHOP*',
-      'Jl. Rodeo Drive No.27 Blok B6, Mekarmukti, Cikarang Utara',
+      `*${activeBranch.name.toUpperCase()}*`,
+      activeBranch.address,
       '--------------------------------',
       `No. Nota : ${receiptNumber}`,
       `Tanggal  : ${formattedDate} ${formattedTime}`,
@@ -162,8 +167,8 @@ export default function ReceiptModal({
           ]
         : []),
       '--------------------------------',
-      'Terima kasih atas kunjungan Anda di Fenina Barbershop!',
-      'Instagram: @feninabarbershop',
+      `Terima kasih! ${CAKEPIN_TAGLINE}`,
+      `Instagram: ${activeBranch.instagram}`,
     ];
 
     const encodedMessage = encodeURIComponent(lines.join('\n'));
@@ -212,6 +217,9 @@ export default function ReceiptModal({
           #thermal-receipt-area .font-mono,
           #thermal-receipt-area .font-mono * {
             font-family: 'Courier New', Courier, monospace !important;
+          }
+          #thermal-receipt-area img.thermal-mono-logo {
+            filter: grayscale(100%) contrast(1000%) !important;
           }
           @page {
             size: ${paperSize} auto;
@@ -273,24 +281,28 @@ export default function ReceiptModal({
               id="thermal-receipt-area"
               className={`${paperSize === '80mm' ? 'w-[285px]' : 'w-[240px]'} bg-white border border-zinc-200 rounded-2xl shadow-sm text-[#000000] px-4 py-5 select-all relative overflow-hidden transition-all duration-200 font-sans`}
             >
-              {/* Header (Centered Logo & Store Info) */}
+              {/* Header (Centered Solid Monochrome CKPN Logo & Dynamic Branch Info) */}
               <div className="flex flex-col items-center text-center">
-                <img
-                  src="/fenina-logo.webp"
-                  alt="Fenina Barbershop"
-                  className="w-11 h-11 rounded-xl object-contain mb-2 grayscale contrast-200"
-                />
-                <h1 className="text-[13px] font-bold text-[#000000] tracking-tight leading-tight">
-                  Fenina Barbershop
+                <div className="fidelity-media-slot w-12 h-12 rounded-xl mb-2 overflow-hidden flex items-center justify-center" data-slot-label="CKPN MONO">
+                  <img
+                    src="/white.png"
+                    alt="Emblem Monokrom CKPN Cakepin"
+                    width={48}
+                    height={48}
+                    className="thermal-mono-logo w-full h-full object-contain grayscale contrast-[300%]"
+                  />
+                </div>
+                <h1 className="text-[13px] font-extrabold text-[#121212] tracking-tight leading-tight">
+                  {activeBranch.name}
                 </h1>
-                <p className="text-[9px] text-zinc-600 leading-snug mt-1 px-1">
-                  Jl. Rodeo Drive No.27 Blok B6, Mekarmukti, Cikarang Utara, Bekasi 17530
+                <p className="text-[9px] text-zinc-700 leading-snug mt-1 px-1">
+                  {activeBranch.address}
                 </p>
-                <p className="text-[9px] text-zinc-600 mt-0.5 tabular-nums">
-                  No. Telp 0812-8114-7726
+                <p className="text-[9px] text-zinc-700 mt-0.5 tabular-nums">
+                  Telp {activeBranch.phone}
                 </p>
-                <p className="text-[9px] text-zinc-600">
-                  @feninabarbershop
+                <p className="text-[9px] text-zinc-700">
+                  {activeBranch.instagram}
                 </p>
               </div>
 
@@ -401,12 +413,12 @@ export default function ReceiptModal({
               <div className="border-t border-dashed border-zinc-300 my-3" />
 
               {/* Footer */}
-              <div className="text-center space-y-1 text-[9px] text-zinc-600 pt-0.5">
-                <p className="font-bold text-[#000000] text-[10px]">
-                  Terima Kasih Atas Kunjungan Anda
+              <div className="text-center space-y-1 text-[9px] text-zinc-700 pt-0.5">
+                <p className="font-bold text-[#121212] text-[10px]">
+                  {CAKEPIN_TAGLINE}
                 </p>
-                <p>Instagram: @feninabarbershop</p>
-                <p className="tabular-nums">WA: +62 812 8114 7726</p>
+                <p>Instagram: {activeBranch.instagram}</p>
+                <p className="tabular-nums">WA: {activeBranch.phone}</p>
               </div>
             </div>
           </div>
@@ -415,6 +427,12 @@ export default function ReceiptModal({
           <div className="md:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4 no-print bg-white">
             <div className="space-y-4">
               {/* Total Highlight Strip */}
+              <FidelityAnnotation
+                epic="E3/E5"
+                screen="M-04/M-05"
+                lowfiLabel="ESC/POS 58/80mm Monokrom · Void -> PIN Owner + Komisi Rp 0"
+                midfiNote="Guard transaksi completed -> voided hanya via PIN Owner + alasan; mengubah komisi snapshot menjadi Rp 0."
+              />
               <div className="bg-[#000000] text-white rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#E6E2D3] block">Total Bayar</span>

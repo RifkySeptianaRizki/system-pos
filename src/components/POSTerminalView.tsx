@@ -6,6 +6,8 @@ import { compressImage } from '../lib/imageCompressor';
 import { getFlag } from '../utils/featureFlags';
 import { canDeleteTransaction } from '../utils/accessControl';
 import { hashPassword } from '../utils/crypto';
+import { DEFAULT_CASHIER_DISCOUNT_LIMIT, DEFAULT_TENANT_BRANCHES, TenantBranch } from '../utils/tenantConfig';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 // Import newly refactored subcomponents
 import ProductCatalog from './pos/ProductCatalog';
@@ -42,6 +44,8 @@ interface POSTerminalViewProps {
   isAuthReady: boolean;
   offlineQueue?: any[];
   isMobile?: boolean;
+  activeBranch?: TenantBranch;
+  cashierDiscountLimit?: number;
 }
 
 const MEANINGLESS_INPUTS = ['', '.', '-', 'test', 'xxx', 'asdf', '0', '00', 'n/a'];
@@ -66,6 +70,8 @@ export default function POSTerminalView({
   isAuthReady,
   offlineQueue = [],
   isMobile = false,
+  activeBranch = DEFAULT_TENANT_BRANCHES[0],
+  cashierDiscountLimit = DEFAULT_CASHIER_DISCOUNT_LIMIT,
 }: POSTerminalViewProps) {
   const cleanCashierId = (currentUser?.id && currentUser.id !== 'undefined' && currentUser.id !== 'null' && currentUser.id.trim() !== '')
     ? currentUser.id
@@ -1085,10 +1091,17 @@ export default function POSTerminalView({
             <Banknote className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-lg font-extrabold text-[#000000]">Buka Shift Kasir</h2>
-            <p className="text-xs text-zinc-500 font-medium leading-relaxed mt-2">
+            <h2 className="text-lg font-extrabold text-[#121212]">Buka Shift Kasir</h2>
+            <p className="text-xs text-[#6F6A63] font-medium leading-relaxed mt-2">
               Deklarasikan identitas kasir bertugas dan saldo kas awal laci sebelum melayani transaksi penjualan.
             </p>
+            <FidelityAnnotation
+              epic="E6"
+              screen="M-02"
+              lowfiLabel="Gatekeeper Buka Shift -> starting_cash -> Mulai Transaksi"
+              midfiNote="Kasir wajib mendeklarasikan operator dan saldo awal (starting_cash) sebelum layar kasir M-03 terbuka."
+              className="mt-3 text-left"
+            />
           </div>
 
           {/* Cashier Name Input */}
@@ -1197,6 +1210,8 @@ export default function POSTerminalView({
             setManualDiscountValue={setManualDiscountValue}
             discountNote={discountNote}
             setDiscountNote={setDiscountNote}
+            cashierDiscountLimit={cashierDiscountLimit}
+            canDirectDiscountOverride={canDirectVoid}
             tipAmount={tipAmount}
             tipInput={tipInput}
             setTipInput={setTipInput}
@@ -1248,6 +1263,8 @@ export default function POSTerminalView({
                   setManualDiscountValue={setManualDiscountValue}
                   discountNote={discountNote}
                   setDiscountNote={setDiscountNote}
+                  cashierDiscountLimit={cashierDiscountLimit}
+                  canDirectDiscountOverride={canDirectVoid}
                   tipAmount={tipAmount}
                   tipInput={tipInput}
                   setTipInput={setTipInput}
@@ -1291,26 +1308,26 @@ export default function POSTerminalView({
           <button
             type="button"
             onClick={() => setIsMobileCartOpen(true)}
-            className="pointer-events-auto w-full max-w-xl mx-auto min-h-[56px] bg-white text-[#000000] rounded-full p-1.5 pl-4 flex items-center justify-between gap-3 shadow-[0_12px_32px_rgba(0,0,0,0.18)] border-2 border-[#000000] hover:bg-[#EEEEEE] active:scale-[0.99] transition-all cursor-pointer"
+            className="pointer-events-auto w-full max-w-xl mx-auto min-h-[56px] bg-white text-[#121212] rounded-full p-1.5 pl-4 flex items-center justify-between gap-3 shadow-[0_12px_32px_rgba(18,18,18,0.18)] border-2 border-[#121212] hover:bg-[#F6F1EA] active:scale-[0.99] transition-all cursor-pointer"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <span className="w-9 h-9 rounded-full bg-[#E6E2D3] text-[#000000] font-extrabold text-xs flex items-center justify-center flex-shrink-0">
+              <span className="w-9 h-9 rounded-full bg-[#F2C9B8] text-[#121212] font-extrabold text-xs flex items-center justify-center flex-shrink-0 tabular-nums">
                 {totalCartItems}
               </span>
               <div className="text-left min-w-0">
-                <span className="text-xs font-extrabold text-[#000000] block leading-tight">
+                <span className="text-xs font-extrabold text-[#121212] block leading-tight">
                   Keranjang Belanja
                 </span>
-                <span className="text-[11px] font-bold tabular-nums text-zinc-500 block leading-tight mt-0.5">
+                <span className="text-[11px] font-bold tabular-nums text-[#6F6A63] block leading-tight mt-0.5">
                   Total Rp {totalToPay.toLocaleString('id-ID')}
                 </span>
               </div>
             </div>
 
-            <span className="min-h-[44px] px-5 bg-[#000000] text-white font-extrabold text-xs uppercase tracking-wider rounded-full flex items-center gap-1.5 flex-shrink-0">
-              <ShoppingBag className="w-3.5 h-3.5 text-[#E6E2D3]" />
+            <span className="min-h-[44px] px-5 bg-[#121212] text-[#F6F1EA] font-extrabold text-xs uppercase tracking-wider rounded-full flex items-center gap-1.5 flex-shrink-0">
+              <ShoppingBag aria-hidden="true" className="w-3.5 h-3.5 text-[#F2C9B8]" />
               <span>Bayar</span>
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight aria-hidden="true" className="w-4 h-4" />
             </span>
           </button>
         </div>
@@ -1320,6 +1337,7 @@ export default function POSTerminalView({
       <ReceiptModal
         isOpen={isCheckoutSuccessOpen}
         onClose={handleCloseReceipt}
+        activeBranch={activeBranch}
         transactionId={lastTransactionId}
         activeShift={activeShift}
         capturedCustomerName={capturedCustomerName}
@@ -1365,10 +1383,17 @@ export default function POSTerminalView({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-[#000000]/40 backdrop-blur-md" onClick={() => setIsCloseShiftModalOpen(false)} />
           <div className="relative bg-white text-[#000000] max-w-sm w-full rounded-3xl p-6 shadow-premium-lg border border-[#E5E5E5] anim-zoom-in">
-            <h3 className="text-base font-bold text-[#000000] mb-2 flex items-center gap-2">
-              <Banknote className="w-5 h-5 text-[#000000]" />
+            <h3 className="text-base font-bold text-[#121212] mb-2 flex items-center gap-2">
+              <Banknote className="w-5 h-5 text-[#121212]" />
               Tutup Shift Harian
             </h3>
+            <FidelityAnnotation
+              epic="E6"
+              screen="M-07"
+              lowfiLabel="Expected vs Actual Cash -> Variance + Slip Komisi + Backup .db"
+              midfiNote="Tutup kasir (< 5 menit) menghitung variance = actual_cash - expected_cash, menyiapkan slip komisi individu & auto-backup .db SD Card."
+              className="mb-3"
+            />
             <p className="text-xs text-zinc-500 font-semibold mb-4">
               Masukkan jumlah uang tunai fisik riil di dalam laci kasir saat ini untuk mengakhiri sesi.
             </p>

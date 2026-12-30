@@ -14,6 +14,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { Appointment, Customer, Treatment, Therapist } from '../types';
+import { FidelityAnnotation } from '../design-system/fidelity';
 
 interface AppointmentsViewProps {
   appointments: Appointment[];
@@ -45,7 +46,7 @@ interface RenderedAppointment {
 // Default seed therapists for offline/demo mode (replaced by DB data in production)
 const DEFAULT_THERAPISTS: Therapist[] = [];
 
-// Palette-aligned category card styles matching Fenina Barbershop (#E6E2D3 card, #000000 left accent)
+// Palette-aligned category card styles matching Cakepin Barbershop (#F6F1EA card, #121212 accent)
 const getPastelColor = (category: string) => {
   const cat = category ? category.toLowerCase() : '';
   if (cat.includes('hair')) {
@@ -344,12 +345,18 @@ export default function AppointmentsView({
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 pt-1">
         <div>
-          <h2 className="text-2xl sm:text-[28px] font-extrabold text-[#000000] tracking-tight leading-tight">
+          <h2 className="text-2xl sm:text-[28px] font-extrabold text-[#121212] tracking-tight leading-tight">
             Jadwal Kapster
           </h2>
-          <p className="text-xs font-medium text-zinc-500 mt-0.5">
+          <p className="text-xs font-medium text-[#6F6A63] mt-0.5">
             Atur jadwal layanan dan cegah bentrok antar kapster.
           </p>
+          <FidelityAnnotation
+            epic="Fase 2 · F2-1"
+            lowfiLabel="Slot Extensible Non-MVP (Booking Jadwal & Deteksi Bentrok Kapster)"
+            midfiNote="Batas PRD: sistem booking/penjadwalan terstruktur masuk Roadmap Fase 2 (F2-1), terhubung ke checkout POS M-03."
+            className="mt-2"
+          />
         </div>
 
         <div className="flex flex-wrap gap-2 items-center">

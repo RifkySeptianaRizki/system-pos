@@ -1,7 +1,9 @@
 import React from 'react';
-import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors, Plus, Minus, ChevronDown, User, Loader2, Tag, Heart, X } from 'lucide-react';
+import { Trash2, FileText, AlertCircle, CloudOff, Camera, CheckCircle, Info, ShoppingBag, Scissors, Plus, Minus, ChevronDown, User, Loader2, Tag, Heart, X, Lock } from 'lucide-react';
 import { CartItem, Customer, Discount, Therapist, Treatment } from '../../types';
 import { getServiceDummyImage, getServiceFallbackSvg } from '../../utils/serviceThumbnails';
+import { DEFAULT_CASHIER_DISCOUNT_LIMIT, getOwnerOverridePin } from '../../utils/tenantConfig';
+import { FidelityAnnotation } from '../../design-system/fidelity';
 import PaymentSelector from './PaymentSelector';
 
 interface CartPanelProps {
@@ -22,6 +24,8 @@ interface CartPanelProps {
   setManualDiscountValue?: (v: string) => void;
   discountNote?: string;
   setDiscountNote?: (n: string) => void;
+  cashierDiscountLimit?: number;
+  canDirectDiscountOverride?: boolean;
   tipAmount?: number;
   tipInput?: string;
   setTipInput?: (v: string) => void;
@@ -69,6 +73,8 @@ export default function CartPanel({
   setManualDiscountValue,
   discountNote = '',
   setDiscountNote,
+  cashierDiscountLimit = DEFAULT_CASHIER_DISCOUNT_LIMIT,
+  canDirectDiscountOverride = false,
   tipAmount = 0,
   tipInput = '',
   setTipInput,
@@ -98,9 +104,30 @@ export default function CartPanel({
   onCloseMobileSheet,
 }: CartPanelProps) {
   const [activeExtraTab, setActiveExtraTab] = React.useState<'discount' | 'tip' | null>(null);
+  const [ownerPinInput, setOwnerPinInput] = React.useState('');
+  const [ownerPinError, setOwnerPinError] = React.useState('');
+  const [isOwnerDiscountApproved, setIsOwnerDiscountApproved] = React.useState(false);
+
   const payableTotal = typeof totalToPay === 'number' ? totalToPay : grandTotal + tipAmount;
   const effectiveDiscountLabel = discountLabel || activeDiscount?.nama || 'Diskon';
   const hasExtrasControl = Boolean(setManualDiscountValue && setTipInput);
+  const exceedsCashierLimit = !canDirectDiscountOverride && discountAmount > cashierDiscountLimit;
+  const needsOwnerPinForDiscount = exceedsCashierLimit && !isOwnerDiscountApproved;
+
+  React.useEffect(() => {
+    if (!exceedsCashierLimit) {
+      setOwnerPinError('');
+    }
+  }, [exceedsCashierLimit]);
+
+  React.useEffect(() => {
+    if (!activeExtraTab) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveExtraTab(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeExtraTab]);
   
   // Get dynamic loyalty tier badge classes
   const getTierGradient = (tier: string) => {
@@ -177,18 +204,20 @@ export default function CartPanel({
             >
               {/* Row 1: Compact Thumbnail + Title + Subtotal + Delete */}
               <div className="flex items-center gap-2.5">
-                <img
-                  src={getServiceDummyImage(item.treatment.id, item.treatment.kategori, item.treatment.nama_layanan)}
-                  alt={item.treatment.nama_layanan}
-                  loading="lazy"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (target.dataset.fallbackApplied) return;
-                    target.dataset.fallbackApplied = 'true';
-                    target.src = getServiceFallbackSvg(item.treatment.nama_layanan, item.treatment.kategori);
-                  }}
-                  className="w-10 h-10 rounded-xl object-cover flex-shrink-0 bg-[#EEEEEE] border border-[#E5E5E5]"
-                />
+                <div className="fidelity-media-slot w-10 h-10 rounded-xl flex-shrink-0 bg-[#EEEEEE] border border-[#E5E5E5] overflow-hidden" data-slot-label="ITEM">
+                  <img
+                    src={getServiceDummyImage(item.treatment.id, item.treatment.kategori, item.treatment.nama_layanan)}
+                    alt={item.treatment.nama_layanan}
+                    loading="lazy"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      if (target.dataset.fallbackApplied) return;
+                      target.dataset.fallbackApplied = 'true';
+                      target.src = getServiceFallbackSvg(item.treatment.nama_layanan, item.treatment.kategori);
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-xs font-bold text-[#000000] leading-tight line-clamp-1">
                     {item.treatment.nama_layanan}
@@ -317,35 +346,63 @@ export default function CartPanel({
           </div>
         )}
 
-        {/* Clean Pricing Summary */}
-        <div className="px-4 py-2.5 bg-[#F7F7F7] space-y-1 text-xs">
+        {/* Clean Pricing Summary (Before / Discount / After Discount) */}
+        <div className="px-4 py-2.5 bg-[#F6F1EA] space-y-1 text-xs border-t border-[#E4DDD3]">
+          <FidelityAnnotation
+            epic="E3/E4"
+            lowfiLabel="Diskon Pro-Rata · Plafon Kasir -> PIN Owner"
+            midfiNote="Diskon dihitung pro-rata ke setiap kapster; potongan di atas plafon kasir wajib PIN Owner + alasan."
+            className="mb-1.5"
+          />
           {(discountAmount > 0 || tipAmount > 0) && (
-            <div className="flex items-center justify-between gap-2 text-[10px]">
-              <span className="font-medium text-zinc-500 tabular-nums whitespace-nowrap">
-                Omset Rp {grandTotal.toLocaleString('id-ID')}
-              </span>
-              <div className="flex items-center gap-1 min-w-0">
-                {discountAmount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold tabular-nums whitespace-nowrap">
+            <div className="space-y-1 pb-1 border-b border-[#E4DDD3]/70">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#6F6A63]">
+                <span>Subtotal (Sebelum Diskon)</span>
+                <span className="font-semibold text-[#121212] tabular-nums">
+                  Rp {subtotal.toLocaleString('id-ID')}
+                </span>
+              </div>
+              {discountAmount > 0 && (
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[#6F6A63] truncate">
+                    Diskon ({effectiveDiscountLabel})
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#6E8874]/15 text-[#2F6F4E] font-bold tabular-nums whitespace-nowrap">
                     -Rp {discountAmount.toLocaleString('id-ID')}
                   </span>
-                )}
-                {tipAmount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#E6E2D3] text-[#000000] font-bold tabular-nums whitespace-nowrap">
-                    +Tip {tipAmount.toLocaleString('id-ID')}
+                </div>
+              )}
+              {tipAmount > 0 && (
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[#6F6A63]">Tip Kapster (Non-Omset)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#F2C9B8]/70 text-[#121212] font-bold tabular-nums whitespace-nowrap">
+                    +Rp {tipAmount.toLocaleString('id-ID')}
                   </span>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
-          <div className="flex justify-between items-center gap-2">
-            <span className="text-sm font-extrabold text-[#000000]">
-              {tipAmount > 0 ? 'Total Bayar' : 'Grand Total'}
+          <div className="flex justify-between items-center gap-2 pt-0.5">
+            <span className="text-sm font-extrabold text-[#121212]">
+              {tipAmount > 0 ? 'Total Bayar' : discountAmount > 0 ? 'Sesudah Diskon' : 'Grand Total'}
             </span>
-            <span className="text-base font-extrabold text-[#000000] tabular-nums whitespace-nowrap">
+            <span className="text-base font-extrabold text-[#121212] tabular-nums whitespace-nowrap">
               Rp {payableTotal.toLocaleString('id-ID')}
             </span>
           </div>
+          {needsOwnerPinForDiscount && (
+            <button
+              type="button"
+              onClick={() => setActiveExtraTab('discount')}
+              className="w-full mt-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-[11px] font-bold flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <Lock aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
+                <span>Diskon melebihi plafon kasir. Wajib PIN Owner.</span>
+              </span>
+              <span className="underline shrink-0">Verifikasi</span>
+            </button>
+          )}
         </div>
 
         {/* Payment Selection (Always Sticky) */}
@@ -423,7 +480,7 @@ export default function CartPanel({
                     </div>
                   ) : compressedImageMeta ? (
                     <div className="flex items-center gap-2 text-left w-full">
-                      <div className="w-10 h-10 rounded border border-[#E5E5E5] bg-slate-100 flex-shrink-0 overflow-hidden">
+                      <div className="fidelity-media-slot w-10 h-10 rounded border border-[#E5E5E5] bg-slate-100 flex-shrink-0 overflow-hidden" data-slot-label="BUKTI">
                         <img src={compressedImageMeta.base64} alt="Compressed preview" className="object-cover w-full h-full" referrerPolicy="no-referrer" />
                       </div>
                       <div className="flex-1 min-w-0 text-[10px]">
@@ -472,15 +529,15 @@ export default function CartPanel({
           <button
             type="button"
             onClick={handleCheckout}
-            disabled={isCheckoutDisabled || isCheckingOut}
+            disabled={isCheckoutDisabled || isCheckingOut || needsOwnerPinForDiscount}
             aria-busy={isCheckingOut}
             id="checkout-btn"
             className={`w-full min-h-[46px] px-4 rounded-full font-bold text-xs tracking-wide transition-all flex items-center justify-center gap-2 ${
-              isCheckoutDisabled || isCheckingOut
-                ? hasMissingTherapist && cart.length > 0 && !hasPendingClose
-                  ? 'bg-amber-50 text-amber-700 border border-amber-300 cursor-not-allowed'
-                  : 'bg-zinc-100 text-zinc-400 border border-zinc-200 cursor-not-allowed'
-                : 'bg-[#000000] text-white hover:bg-zinc-800 active:scale-[0.99] cursor-pointer uppercase tracking-wider'
+              isCheckoutDisabled || isCheckingOut || needsOwnerPinForDiscount
+                ? (hasMissingTherapist || needsOwnerPinForDiscount) && cart.length > 0 && !hasPendingClose
+                  ? 'bg-amber-50 text-amber-800 border border-amber-300 cursor-not-allowed'
+                  : 'bg-[#F6F1EA] text-[#9C958D] border border-[#E4DDD3] cursor-not-allowed'
+                : 'bg-[#121212] text-[#F6F1EA] hover:bg-[#262626] active:scale-[0.99] cursor-pointer uppercase tracking-wider'
             }`}
           >
             {isCheckingOut ? (
@@ -497,6 +554,11 @@ export default function CartPanel({
               <>
                 <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                 <span>Pilih Kapster Dulu</span>
+              </>
+            ) : needsOwnerPinForDiscount ? (
+              <>
+                <Lock className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Perlu PIN Owner untuk Diskon</span>
               </>
             ) : isCheckoutDisabled && cart.length > 0 ? (
               <>
@@ -583,21 +645,51 @@ export default function CartPanel({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 block">
-                    Catatan (Opsional)
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[#6F6A63] block">
+                    {exceedsCashierLimit ? 'Alasan Diskon (Wajib)' : 'Catatan (Opsional)'}
                   </label>
                   <input
                     type="text"
                     value={discountNote}
-                    onChange={(e) => setDiscountNote?.(e.target.value)}
+                    onChange={(e) => {
+                      setDiscountNote?.(e.target.value);
+                      setOwnerPinError('');
+                    }}
                     placeholder="Mis. Pelanggan setia, promo buka cabang"
-                    className="w-full min-h-[46px] bg-[#F7F7F7] focus:bg-white border border-[#E5E5E5] focus:border-[#000000] rounded-2xl px-4 text-xs font-medium text-[#000000] focus:outline-none"
+                    className="w-full min-h-[46px] bg-[#F6F1EA]/70 focus:bg-white border border-[#E4DDD3] focus:border-[#121212] rounded-2xl px-4 text-xs font-medium text-[#121212] focus:outline-none"
                   />
                 </div>
 
-                <div className="bg-[#F7F7F7] border border-[#EEEEEE] rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
-                  <span className="text-zinc-500 font-medium">Potongan Diskon</span>
-                  <span className="font-extrabold text-emerald-700 tabular-nums">
+                {exceedsCashierLimit && (
+                  <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-2.5">
+                    <div className="flex items-start gap-2 text-amber-900">
+                      <Lock aria-hidden="true" className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                      <div className="text-[11px] leading-relaxed">
+                        <p className="font-bold">Melebihi Plafon Kasir (Rp {cashierDiscountLimit.toLocaleString('id-ID')})</p>
+                        <p className="text-amber-800">Masukkan PIN Owner dan alasan diskon untuk mengesahkan potongan ini.</p>
+                      </div>
+                    </div>
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      value={ownerPinInput}
+                      onChange={(e) => {
+                        setOwnerPinInput(e.target.value);
+                        setIsOwnerDiscountApproved(false);
+                        setOwnerPinError('');
+                      }}
+                      placeholder="PIN Owner (6 digit)"
+                      className="w-full min-h-[44px] bg-white border border-amber-300 focus:border-[#121212] rounded-xl px-3.5 text-xs font-bold tracking-widest text-[#121212] focus:outline-none"
+                    />
+                    {ownerPinError && (
+                      <p className="text-[11px] font-bold text-red-600">{ownerPinError}</p>
+                    )}
+                  </div>
+                )}
+
+                <div className="bg-[#F6F1EA] border border-[#E4DDD3] rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
+                  <span className="text-[#6F6A63] font-medium">Potongan Diskon</span>
+                  <span className="font-extrabold text-[#2F6F4E] tabular-nums">
                     - Rp {discountAmount.toLocaleString('id-ID')}
                   </span>
                 </div>
@@ -654,6 +746,9 @@ export default function CartPanel({
                   if (activeExtraTab === 'discount') {
                     setManualDiscountValue?.('');
                     setDiscountNote?.('');
+                    setOwnerPinInput('');
+                    setOwnerPinError('');
+                    setIsOwnerDiscountApproved(false);
                   } else {
                     setTipInput?.('');
                   }
@@ -665,10 +760,24 @@ export default function CartPanel({
               </button>
               <button
                 type="button"
-                onClick={() => setActiveExtraTab(null)}
-                className="flex-1 min-h-[48px] px-5 rounded-full bg-[#000000] hover:bg-zinc-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                onClick={() => {
+                  if (activeExtraTab === 'discount' && exceedsCashierLimit) {
+                    if (!discountNote.trim()) {
+                      setOwnerPinError('Alasan diskon wajib diisi untuk diskon di atas plafon.');
+                      return;
+                    }
+                    if (ownerPinInput.trim() !== getOwnerOverridePin()) {
+                      setOwnerPinError('PIN Owner tidak sesuai. Periksa kembali PIN otorisasi.');
+                      return;
+                    }
+                    setIsOwnerDiscountApproved(true);
+                    setOwnerPinError('');
+                  }
+                  setActiveExtraTab(null);
+                }}
+                className="flex-1 min-h-[48px] px-5 rounded-full bg-[#121212] hover:bg-[#262626] text-[#F6F1EA] text-xs font-bold transition-colors cursor-pointer"
               >
-                Terapkan
+                {activeExtraTab === 'discount' && exceedsCashierLimit ? 'Otorisasi & Terapkan' : 'Terapkan'}
               </button>
             </div>
           </div>
